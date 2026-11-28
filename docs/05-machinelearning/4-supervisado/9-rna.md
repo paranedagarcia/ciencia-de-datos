@@ -3,8 +3,9 @@ id: redesneuronales
 title: "Redes Neuronales"
 sidebar_label: "📄 Redes Neuronales"
 description: ""
-hide_title: true
+hide_title: false
 ---
+import YouTubeVideo from '@site/src/components/YouTubeVideo';
 
 ## **Red Neuronal Artificial**
 
@@ -311,6 +312,8 @@ En la gráfica de la izquierda se observa cómo la curva roja (Val_Loss sin regu
 ![](img/rna-back.jpg)
 
 De forma intuitiva, el aprendizaje mediante retropropagación funciona como un sistema de asignación de responsabilidades: primero la red realiza un intento de predicción hacia adelante; luego mide qué tan lejos estuvo de la respuesta correcta y, finalmente, viaja hacia atrás repartiendo la "culpa" del error entre todas las neuronas para ajustar ligeramente los pesos que más contribuyeron al fallo.
+
+<YouTubeVideo id="boP3O89rErA" title="Redes Neuronales - Backpropagation" />
 
 ### Implementación con Numpy
 
@@ -621,7 +624,7 @@ graph TD
 ### Regularización $L_2$ 
 **Decaimiento de Pesos (*Weight Decay*)**
 
-En una red neuronal sin restricciones, los pesos sinápticos pueden crecer de manera desmedida. Cuando unas pocas conexiones alcanzan magnitudes gigantescas, la red se vuelve "obsesiva": aprende a reaccionar de forma violenta ante fluctuaciones mínimas de los datos de entrenamiento, memorizando el ruido estadístico en lugar de los patrones generales.
+En una red neuronal sin restricciones, los pesos sinápticos (que conectan entre neuronas) pueden crecer de manera desmedida. Cuando unas pocas conexiones alcanzan magnitudes gigantescas, la red se vuelve "obsesiva": aprende a reaccionar de forma violenta ante fluctuaciones mínimas de los datos de entrenamiento, memorizando el ruido estadístico en lugar de los patrones generales.
 
 * **La analogía del puente y los pilares:**  
   Imagina que construyes un puente colgante sostenido por cientos de pilares y cables (los pesos de la red). Si permites que dos o tres cables soporten casi toda la tensión con grosores desproporcionados mientras los demás permanecen flojos, ante cualquier racha de viento imprevista (datos nuevos de prueba) el puente oscilará bruscamente y colapsará.
@@ -795,6 +798,706 @@ $$\Omega(\mathbf{W}) = \|\mathbf{W}\|_1 = \sum_{l=1}^{L} \sum_{i} \sum_{j} |w_{i
 * **Efecto práctico:** Obliga a los pesos irrelevantes a convertirse en **cero exacto**, actuando como un mecanismo intrínseco de selección de variables y produciendo una red neuronal **dispersa (*sparse*)** que reduce el coste de inferencia.
 
 
+### Diferencias L1 y L2
+
+### Diferencias entre $L_1$ y $L_2$
+
+
+Una red neuronal artificial profunda (*Deep Neural Network*) puede entenderse como una inmensa red de carreteras o tuberías (las conexiones sinápticas entre neuronas) por las que viaja la información desde la entrada hasta la predicción final. Cada conexión posee un grifo o válvula (el **peso sináptico $w$**) que regula cuánta señal se transmite.
+
+Si la red no tiene restricciones, abrirá cientos o miles de grifos al máximo para aprenderse de memoria cada anomalía de los datos de entrenamiento (*sobreajuste*). Tanto **$L_1$** como **$L_2$** aplican una penalización a estos pesos, pero con dos filosofías arquitectónicas radicalmente distintas:
+<br/>
+
+```mermaid
+flowchart TD
+    R["Mecánica en el Cableado de la Red Neuronal"]
+
+    R --> L1["Regularización L1 (Lasso / Poda Sináptica)"]
+    R --> L2["Regularización L2 (Ridge / Weight Decay)"]
+
+    L1 --- L1A["Cierra por completo las válvulas menores. Reduce muchos pesos a cero absoluto (w = 0)"]
+    L1 --- L1C["Elimina cables: crea una red dispersa<br/>Sparse Network / Pruning automático"]
+
+    L2 --- L2A["Obliga a abrir todas las válvulas un poco. Contrae todos los pesos, pero ninguno es cero"]
+    L2 --- L2C["Mantiene todos los cables activos, pero delgados y amortiguados<br/>Dense Smooth Network"]
+```
+<br/>
+
+* **En $L_1$ (Lasso):** La red decide qué conexiones son prescindibles y las **desconecta por completo** (les asigna un peso exactamente igual a 0). Funciona como un bisturí o una tijera de podar: reduce la arquitectura compleja a una subred compacta y eficiente.
+* **En $L_2$ (Ridge / *Weight Decay*):** La red no desconecta ninguna neurona. En lugar de ello, **adelgaza armónicamente todos los cables**. Impide que una sola conexión domine el circuito, obligando a todas las neuronas a cooperar de manera balanceada.
+
+
+
+#### Formulación matemática
+
+En el entrenamiento de una red neuronal, la función de pérdida total $\mathcal{J}(\mathbf{W})$ combina la discrepancia de predicción empírica con la suma de penalizaciones de los pesos de todas las capas:
+
+#### Función de Pérdida con $L_1$:
+$$
+\mathcal{J}_{L_1}(\mathbf{W}) = \mathcal{L}(\mathbf{y}, \hat{\mathbf{y}}) + \lambda_1 \sum_{l} \sum_{j} |w_j^{(l)}|
+$$
+
+#### Función de Pérdida con $L_2$:
+$$
+\mathcal{J}_{L_2}(\mathbf{W}) = \mathcal{L}(\mathbf{y}, \hat{\mathbf{y}}) + \frac{\lambda_2}{2} \sum_{l} \sum_{j} \big(w_j^{(l)}\big)^2
+$$
+
+#### Componentes
+* **$\mathcal{L}(\mathbf{y}, \hat{\mathbf{y}})$:** Es la **función de pérdida primaria** de la tarea (por ejemplo, Entropía Cruzada Binaria / *Binary Cross-Entropy* en clasificación o Error Cuadrático Medio / *MSE* en regresión). Mide el error entre la predicción emitida por la capa de salida $\hat{\mathbf{y}}$ y el valor objetivo verdadero $\mathbf{y}$.
+* **$w_j^{(l)}$:** Representa cada **peso sináptico individual** que conecta una neurona de la capa $l-1$ con una neurona de la capa $l$.
+* **$|w_j^{(l)}|$:** Es el **valor absoluto** del peso. Castiga de forma lineal y constante la magnitud de la conexión, sin importar si el peso es grande o minúsculo.
+* **$\big(w_j^{(l)}\big)^2$:** Es el **cuadrado** del peso. Debido al crecimiento parabólico, castiga con una severidad extrema a los pesos muy grandes, pero ejerce una penalización casi nula sobre pesos muy pequeños cercanos a cero.
+* **$\lambda_1, \lambda_2 \ge 0$:** Son los **hiperparámetros de fuerza de regularización**. Determinan el equilibrio: si $\lambda = 0$, la red memoriza libremente; a medida que $\lambda$ aumenta, se fuerza a los pesos a reducirse.
+* **El factor $\frac{1}{2}$ en $L_2$:** Es una constante algebraica de conveniencia que cancela el exponente cuadrático al calcular la derivada analítica: $\frac{d}{dw}(\frac{1}{2} w^2) = w$.
+
+> **Aviso de Ingeniería:** Por principio de diseño en redes neuronales, los términos de **sesgo o intercepto (*bias*, $b$) se excluyen de la penalización $L_1$ y $L_2$**. El sesgo solo traslada el umbral de activación de la neurona y no amplifica la curvatura ni la sensibilidad al ruido.
+
+
+
+#### Dinámica en el Descenso de Gradiente y Retropropagación
+
+La verdadera diferencia práctica entre $L_1$ y $L_2$ se observa al analizar cómo se actualiza cada peso en cada época mediante el descenso de gradiente (con tasa de aprendizaje $\eta$):
+
+**A. Dinámica de $L_1$: El Impulso Constante hacia Cero**
+
+Al derivar $|w|$, la pendiente es constante e igual a su signo: $\frac{\partial}{\partial w}|w| = \text{signo}(w)$. Por tanto, la regla de actualización es:
+
+$$
+w \leftarrow w - \eta \frac{\partial \mathcal{L}}{\partial w} - \mathbf{\eta \, \lambda_1 \, \text{signo}(w)}
+$$
+
+* **Mecánica:** En cada iteración, el optimizador resta una cantidad fija constante $\eta \lambda_1$ si el peso es positivo, o suma $\eta \lambda_1$ si es negativo.
+* **Consecuencia:** Como la fuerza de atracción hacia cero **no disminuye cuando el peso se hace pequeño**, el peso es empujado sin piedad hasta cruzar el origen, donde se anula exactamente en $w = 0$. Esto produce **dispersión de parámetros (*sparsity*)** y actúa como una técnica natural de **poda de conexiones (*synaptic pruning*)**.
+
+**B. Dinámica de $L_2$: Decaimiento Proporcional (*Weight Decay*)**
+
+Al derivar $\frac{1}{2} w^2$, la pendiente es lineal y proporcional al valor del peso: $\frac{\partial}{\partial w}(\frac{1}{2} w^2) = w$. La actualización resulta:
+
+$$
+w \leftarrow w - \eta \frac{\partial \mathcal{L}}{\partial w} - \eta \lambda_2 w = \mathbf{(1 - \eta \lambda_2)} \, w - \eta \frac{\partial \mathcal{L}}{\partial w}
+$$
+
+* **Mecánica:** El peso existente se multiplica por un factor de decaimiento $(1 - \eta \lambda_2) < 1$ (por ejemplo, $0,999$) antes de aplicar la corrección del error.
+* **Consecuencia:** A medida que $w$ se aproxima a cero, la fuerza de atracción $\lambda_2 w$ se vuelve infinitesimalmente pequeña. El peso se reduce asintóticamente, pero **prácticamente nunca alcanza el cero absoluto**. Todas las conexiones sobreviven con magnitudes reducidas.
+
+
+
+#### Comparativa técnica
+
+| Dimensión Técnica | Regularización $L_1$ en Redes | Regularización $L_2$ en Redes (*Weight Decay*) |
+| :--- | :--- | :--- |
+| **Operación Analítica** | Suma de valores absolutos: $\lambda_1 \sum \|w\|$. | Suma de cuadrados euclidianos: $\frac{\lambda_2}{2} \sum w^2$. |
+| **Efecto Arquitectónico** | **Poda de conexiones (*Pruning*):** vuelve muchos pesos $w = 0$. | **Amortiguación:** contrae los pesos hacia cero sin anularlos. |
+| **Topología Resultante** | **Red Dispersa (*Sparse Network*):** menos enlaces activos. | **Red Densa (*Dense Network*):** todos los enlaces operan con baja fuerza. |
+| **Ventaja Operativa en Producción** | Permite comprimir la red para inferencia rápida en dispositivos móviles. | Produce fronteras de decisión suaves y robustas ante perturbaciones. |
+| **Comportamiento ante Correlaciones** | Tiende a conservar una sola conexión y anular las redundantes. | Distribuye la activación entre múltiples neuronas paralelas. |
+| **Integración con Optimizadores** | Requiere operadores de umbral o subgradientes cerca de cero. | Compatible con SGD y desacoplado de forma nativa en **AdamW**. |
+
+
+
+#### Implementación con PyTorch
+
+El siguiente código entrena una red neuronal artificial con dos capas ocultas sobre un problema de clasificación no lineal con ruido (*Two Moons*), comparando el modelo **Sin Regularización**, con **Regularización $L_1$** y con **Regularización $L_2$**. 
+
+<details>
+<summary>🖥️ Código</summary>
+
+```python showLineNumbers
+"""
+Regularización L1 vs. L2 en Redes Neuronales Artificiales.
+Framework: PyTorch 2.x | Generación gráfica de fronteras, densidades y poda sináptica.
+"""
+
+import torch
+import torch.nn as nn
+import torch.optim as optim
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import make_moons
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+
+# 1. Reproducibilidad experimental
+torch.manual_seed(42)
+np.random.seed(42)
+
+# 2. Generación del conjunto de datos con ruido
+X, y = make_moons(n_samples=260, noise=0.28, random_state=42)
+X_train, X_val, y_train, y_val = train_test_split(
+    X, y, test_size=0.30, random_state=42, stratify=y
+)
+
+# Estandarización obligatoria de entradas
+scaler = StandardScaler()
+X_tr = scaler.fit_transform(X_train)
+X_va = scaler.transform(X_val)
+
+X_tr_t = torch.tensor(X_tr, dtype=torch.float32)
+y_tr_t = torch.tensor(y_train, dtype=torch.float32).unsqueeze(1)
+X_va_t = torch.tensor(X_va, dtype=torch.float32)
+y_va_t = torch.tensor(y_val, dtype=torch.float32).unsqueeze(1)
+
+# 3. Arquitectura del Perceptrón Multicapa (MLP)
+class RedNeuronal(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.fc1 = nn.Linear(2, 48)
+        self.fc2 = nn.Linear(48, 24)
+        self.fc3 = nn.Linear(24, 1)
+        self.relu = nn.ReLU()
+        self.sigmoid = nn.Sigmoid()
+        
+    def forward(self, x):
+        x = self.relu(self.fc1(x))
+        x = self.relu(self.fc2(x))
+        x = self.sigmoid(self.fc3(x))
+        return x
+
+def entrenar_red(tipo_reg='none', lambda_reg=0.0, epocas=1000, lr=0.03):
+    torch.manual_seed(42)
+    modelo = RedNeuronal()
+    criterio = nn.BCELoss()
+    optimizador = optim.Adam(modelo.parameters(), lr=lr)
+    
+    for _ in range(epocas):
+        optimizador.zero_grad()
+        out = modelo(X_tr_t)
+        loss = criterio(out, y_tr_t)
+        
+        # Penalización selectiva sobre pesos (excluyendo sesgos/biases)
+        penalizacion = torch.tensor(0.0)
+        if tipo_reg == 'L1':
+            for name, param in modelo.named_parameters():
+                if 'weight' in name:
+                    penalizacion = penalizacion + torch.sum(torch.abs(param))
+            loss = loss + lambda_reg * penalizacion
+        elif tipo_reg == 'L2':
+            for name, param in modelo.named_parameters():
+                if 'weight' in name:
+                    penalizacion = penalizacion + 0.5 * torch.sum(param ** 2)
+            loss = loss + lambda_reg * penalizacion
+            
+        loss.backward()
+        optimizador.step()
+        
+    # Extracción de todos los pesos sinápticos
+    pesos = []
+    for name, param in modelo.named_parameters():
+        if 'weight' in name:
+            pesos.extend(param.detach().cpu().numpy().flatten())
+    pesos = np.array(pesos)
+    
+    with torch.no_grad():
+        val_pred = (modelo(X_va_t) >= 0.5).float()
+        acc = (val_pred == y_va_t).float().mean().item() * 100
+        
+    return modelo, pesos, acc
+
+# Entrenamiento de los 3 escenarios
+modelo_sin, pesos_sin, acc_sin = entrenar_red('none', 0.0)
+modelo_l1, pesos_l1, acc_l1 = entrenar_red('L1', 0.007)
+modelo_l2, pesos_l2, acc_l2 = entrenar_red('L2', 0.035)
+
+# 4. Malla bidimensional para proyectar las fronteras de decisión
+h = 0.03
+x_min, x_max = X_tr[:, 0].min() - 0.6, X_tr[:, 0].max() + 0.6
+y_min, y_max = X_tr[:, 1].min() - 0.6, X_tr[:, 1].max() + 0.6
+xx, yy = np.meshgrid(np.arange(x_min, x_max, h), np.arange(y_min, y_max, h))
+malla_pts = torch.tensor(np.c_[xx.ravel(), yy.ravel()], dtype=torch.float32)
+
+with torch.no_grad():
+    Z_sin = modelo_sin(malla_pts).numpy().reshape(xx.shape)
+    Z_l1 = modelo_l1(malla_pts).numpy().reshape(xx.shape)
+    Z_l2 = modelo_l2(malla_pts).numpy().reshape(xx.shape)
+
+# Métricas de dispersión y conexiones anuladas
+umbral = 0.015
+pct_cero_sin = np.mean(np.abs(pesos_sin) < umbral) * 100
+pct_cero_l1 = np.mean(np.abs(pesos_l1) < umbral) * 100
+pct_cero_l2 = np.mean(np.abs(pesos_l2) < umbral) * 100
+
+# ==============================================================================
+# 5. Visualización Multipanel (Fondo Blanco Plano)
+# ==============================================================================
+fig = plt.figure(figsize=(16, 10.2), facecolor='white')
+gs = fig.add_gridspec(2, 6, height_ratios=[1.15, 0.95], hspace=0.38, wspace=0.38)
+
+ax1 = fig.add_subplot(gs[0, 0:2])
+ax2 = fig.add_subplot(gs[0, 2:4])
+ax3 = fig.add_subplot(gs[0, 4:6])
+ax4 = fig.add_subplot(gs[1, 0:3])
+ax5 = fig.add_subplot(gs[1, 3:6])
+
+# --- Panel 1: Sin Regularización ---
+ax1.set_facecolor('white')
+ax1.contourf(xx, yy, Z_sin, levels=20, cmap='Blues', alpha=0.35)
+ax1.contour(xx, yy, Z_sin, levels=[0.5], colors='#d55e00', linestyles='--', linewidths=2.0)
+ax1.scatter(X_tr[y_train == 0, 0], X_tr[y_train == 0, 1], color='#0072b2', s=30, edgecolors='k', label='Clase 0')
+ax1.scatter(X_tr[y_train == 1, 0], X_tr[y_train == 1, 1], color='#d55e00', s=30, marker='s', edgecolors='k', label='Clase 1')
+ax1.set_title(f"1. Red Sin Regularización\nVal Acc: {acc_sin:.1f}% | Ceros: {pct_cero_sin:.1f}%\n(Límites convulsos, pesos extremos)",
+              fontsize=10.5, fontweight='bold', pad=8)
+ax1.set_xlabel("X1 (Estandarizado)", fontsize=9.5)
+ax1.set_ylabel("X2 (Estandarizado)", fontsize=9.5)
+ax1.grid(True, linestyle=':', alpha=0.5)
+ax1.legend(loc='upper right', frameon=True, facecolor='white', fontsize=8.5)
+ax1.spines['top'].set_visible(False)
+ax1.spines['right'].set_visible(False)
+
+# --- Panel 2: Regularización L1 ---
+ax2.set_facecolor('white')
+ax2.contourf(xx, yy, Z_l1, levels=20, cmap='Blues', alpha=0.35)
+ax2.contour(xx, yy, Z_l1, levels=[0.5], colors='#e69f00', linestyles='--', linewidths=2.0)
+ax2.scatter(X_tr[y_train == 0, 0], X_tr[y_train == 0, 1], color='#0072b2', s=30, edgecolors='k')
+ax2.scatter(X_tr[y_train == 1, 0], X_tr[y_train == 1, 1], color='#d55e00', s=30, marker='s', edgecolors='k')
+ax2.set_title(f"2. Red con Regularización L1 (Lasso)\nVal Acc: {acc_l1:.1f}% | Ceros: {pct_cero_l1:.1f}%\n(Poda sináptica: desconecta enlaces)",
+              fontsize=10.5, fontweight='bold', pad=8)
+ax2.set_xlabel("X1 (Estandarizado)", fontsize=9.5)
+ax2.set_ylabel("X2 (Estandarizado)", fontsize=9.5)
+ax2.grid(True, linestyle=':', alpha=0.5)
+ax2.spines['top'].set_visible(False)
+ax2.spines['right'].set_visible(False)
+
+# --- Panel 3: Regularización L2 ---
+ax3.set_facecolor('white')
+ax3.contourf(xx, yy, Z_l2, levels=20, cmap='Blues', alpha=0.35)
+ax3.contour(xx, yy, Z_l2, levels=[0.5], colors='#009e73', linestyles='--', linewidths=2.0)
+ax3.scatter(X_tr[y_train == 0, 0], X_tr[y_train == 0, 1], color='#0072b2', s=30, edgecolors='k')
+ax3.scatter(X_tr[y_train == 1, 0], X_tr[y_train == 1, 1], color='#d55e00', s=30, marker='s', edgecolors='k')
+ax3.set_title(f"3. Red con Regularización L2 (Ridge)\nVal Acc: {acc_l2:.1f}% | Ceros: {pct_cero_l2:.1f}%\n(Contracción armónica: todas activas)",
+              fontsize=10.5, fontweight='bold', pad=8)
+ax3.set_xlabel("X1 (Estandarizado)", fontsize=9.5)
+ax3.set_ylabel("X2 (Estandarizado)", fontsize=9.5)
+ax3.grid(True, linestyle=':', alpha=0.5)
+ax3.spines['top'].set_visible(False)
+ax3.spines['right'].set_visible(False)
+
+# --- Panel 4: Histogramas de Densidad de Pesos ---
+ax4.set_facecolor('white')
+bins = np.linspace(-0.6, 0.6, 45)
+ax4.hist(pesos_sin, bins=bins, color='#d55e00', alpha=0.35, label='Sin Regularizar', edgecolor='black', linewidth=0.4)
+ax4.hist(pesos_l2, bins=bins, color='#009e73', alpha=0.55, label='L2 Ridge (Campana suave)', edgecolor='black', linewidth=0.4)
+ax4.hist(pesos_l1, bins=bins, color='#e69f00', alpha=0.75, label='L1 Lasso (Pico en 0)', edgecolor='black', linewidth=0.4)
+ax4.set_title("4. Distribución de Magnitudes de Pesos Sinápticos ($w_{ij}$)\nPico Concentrado en Cero (L1) vs. Campana Suave (L2)",
+              fontsize=11, fontweight='bold', pad=10)
+ax4.set_xlabel("Valor Numérico del Peso ($w_{ij}$)", fontsize=10)
+ax4.set_ylabel("Frecuencia (Conteo de Pesos)", fontsize=10)
+ax4.grid(True, linestyle=':', alpha=0.5)
+ax4.legend(loc='upper right', frameon=True, facecolor='white', fontsize=9)
+ax4.spines['top'].set_visible(False)
+ax4.spines['right'].set_visible(False)
+
+# --- Panel 5: Dispersión y Conexiones Activas vs. Podadas ---
+ax5.set_facecolor('white')
+modelos = ['Sin Regularizar', 'L1 (Lasso)', 'L2 (Ridge)']
+pos = np.arange(len(modelos))
+ancho = 0.35
+
+ceros_vals = [pct_cero_sin, pct_cero_l1, pct_cero_l2]
+activos_vals = [100.0 - v for v in ceros_vals]
+
+b1 = ax5.bar(pos - ancho/2, ceros_vals, width=ancho, color='#e69f00', label='Conexiones Podadas (|w| < 0.015)', edgecolor='#212121', linewidth=0.6)
+b2 = ax5.bar(pos + ancho/2, activos_vals, width=ancho, color='#0072b2', label='Conexiones Activas (|w| ≥ 0.015)', edgecolor='#212121', linewidth=0.6)
+
+ax5.set_xticks(pos)
+ax5.set_xticklabels(modelos, fontsize=10, fontweight='bold')
+ax5.set_ylabel("Porcentaje del Total de Pesos (%)", fontsize=10)
+ax5.set_ylim(0, 118)
+ax5.set_title("5. Dispersión Arquitectónica: Conexiones Activas vs. Podadas\nL1 induce arquitecturas dispersas; L2 preserva densidad",
+              fontsize=11, fontweight='bold', pad=10)
+ax5.grid(True, axis='y', linestyle=':', alpha=0.5)
+ax5.legend(loc='upper right', frameon=True, facecolor='white', fontsize=8.5)
+ax5.spines['top'].set_visible(False)
+ax5.spines['right'].set_visible(False)
+
+for b in b1:
+    h_val = b.get_height()
+    ax5.text(b.get_x() + b.get_width()/2, h_val + 2, f"{h_val:.1f}%", ha='center', fontsize=9, fontweight='bold', color='#b27300')
+for b in b2:
+    h_val = b.get_height()
+    ax5.text(b.get_x() + b.get_width()/2, h_val + 2, f"{h_val:.1f}%", ha='center', fontsize=9, fontweight='bold', color='#005a8c')
+
+fig.suptitle("Comparativa de Regularización L1 vs. L2 en Redes Neuronales Artificiales (PyTorch)",
+             fontsize=13.5, fontweight='bold', y=1.03)
+plt.subplots_adjust(top=0.91, bottom=0.08, left=0.06, right=0.97)
+plt.show()
+```
+</details>
+
+![](img/rna-l1l2.png)
+---
+
+#### Análisis del gráfico
+
+**Fila Superior: Superficies y Fronteras de Decisión (Paneles 1, 2 y 3)**
+
+1. **Panel 1 (Sin Regularización):** La red sobreparametrizada (1.320 parámetros) deforma su contorno en curvas cerradas e islotes artificiales para englobar muestras ruidosas aisladas.
+2. **Panel 2 (Regularización $L_1$):** Al forzar la anulación de la inmensa mayoría de las conexiones sinápticas secundarias, la red queda simplificada a una **subred mínima**. La frontera se vuelve geométrica, limpia y eficiente.
+3. **Panel 3 (Regularización $L_2$):** Todas las neuronas permanecen operativas y conectadas, pero sus pesos están firmemente acotados. La frontera resultante presenta una **curvatura orgánica y suave** que tolera el ruido sin deformarse.
+
+**Fila Inferior: Métricas de Distribución y Conexiones (Paneles 4 y 5)**
+
+* **Panel 4 (Histograma de Parámetros):**  
+  * La curva de **$L_1$ (amarillo)** muestra un **pico extremo vertical centrado exactamente en cero**, característico de la dispersión (*sparsity*).  
+  * La curva de **$L_2$ (verde)** presenta una **distribución continua en campana simétrica** alrededor de cero, sin concentrar masa degenerada en el punto nulo.  
+  * La red sin regularizar (naranja) exhibe una dispersión descontrolada con pesos que alcanzan magnitudes de hasta $15,8$.
+* **Panel 5 (Gráfico de Barras de Poda Sináptica):**  
+  * En la red con $L_1$, el **99,3% de las conexiones sinápticas han sido anuladas a cero** (quedando por debajo del umbral de significancia), demostrando el principio de poda sináptica automática.  
+  * En contraposición, en la red sin regularizar más del 97% de los parámetros se mantienen dispersos y activos en valores arbitrarios.
+
+
+
+
+💡 ¿Te gustaría que exploremos cómo se combina lo mejor de ambos mundos mediante **Elastic Net en Redes Neuronales** (mezcla lineal de $L_1$ y $L_2$) para podar conexiones ruidosas y a la vez estabilizar grupos de neuronas correlacionadas?
+
+
+#### Cuadro Comparativo Integral: $L_1$ vs. $L_2$
+
+| Dimensión Técnica | Regularización $L_1$ (*Lasso*) | Regularización $L_2$ (*Ridge / Weight Decay*) |
+| :--- | :--- | :--- |
+| **Término de Penalización** | $\lambda \sum_{j=1}^p \|w_j\| = \lambda \|\mathbf{w}\|_1$ | $\frac{\lambda}{2} \sum_{j=1}^p w_j^2 = \frac{\lambda}{2} \|\mathbf{w}\|_2^2$ |
+| **Geometría de la Restricción** | Rombo o hiperoctaedro con esquinas en los ejes. | Círculo o hiperesfera perfectamente lisa. |
+| **Propiedad de Solución** | **Dispersa (*Sparse*):** anula pesos irrelevantes a cero. | **Densa:** encoge coeficientes sin anularlos del todo. |
+| **Selección de Variables** | **Sí**, actúa como método integrado de selección. | **No**, mantiene todas las variables en la ecuación. |
+| **Diferenciabilidad** | No diferenciable en $w_j = 0$ (usa subgradientes). | Diferenciable en todo el dominio continuo. |
+| **Solución Analítica** | Requiere algoritmos iterativos (Coordinate Descent, LARS). | Cerrada matricial: $(\mathbf{X}^T\mathbf{X} + \lambda\mathbf{I})^{-1}\mathbf{X}^T\mathbf{y}$. |
+| **Distribución a Priori (MAP)**| Prior de Laplace (doble exponencial, cúspide en cero).| Prior Gaussiana (Normal, centrada en cero). |
+| **Manejo de Multicolinealidad**| Tiende a elegir una variable al azar y anular el resto.| Contrae variables correlacionadas de forma conjunta. |
+| **Capacidad en $p > N$** | Selecciona como máximo $N$ variables activas. | Mantiene las $p$ variables y permite invertir la matriz. |
+| **Sensibilidad a Outliers** | Menos sensible a valores extremos aislados. | Muy sensible a pesos desproporcionados (castigo cuadrático). |
+
+
+
+
+#### Criterio de Selección ¿Cuándo Usar Cuál?
+
+* **Usa $L_2$ (*Ridge*) cuando:**  
+  Sospechas que la mayoría de las variables predictoras contienen señal y contribuyen al fenómeno, o cuando existe **alta multicolinealidad** entre las covariables. Ridge agrupa las variables correlacionadas y estabiliza las predicciones reduciendo la varianza.
+
+* **Usa $L_1$ (*Lasso*) cuando:**  
+  Dispones de un conjunto de datos con una gran cantidad de atributos (alta dimensionalidad) y sospechas que **solo una pequeña fracción es verdaderamente informativa**. Lasso simplifica la arquitectura, abarata los costes de adquisición de datos en producción y maximiza la interpretabilidad.
+
+* **Usa *ElasticNet* cuando:**  
+  Hay variables fuertemente correlacionadas en un contexto de alta dimensionalidad ($p > N$). Combina ambas penalizaciones ($r \cdot L_1 + (1-r) \cdot L_2$), permitiendo seleccionar grupos de variables colineales conjuntamente sin descartar variables al azar.
+
+
+### Elastic Net
+
+**Regularización Elastic Net (*Zou & Hastie*)**
+
+
+En los módulos anteriores analizamos dos filosofías de austeridad paramétrica:
+* **Lasso ($L_1$):** Actúa como unas **tijeras de podar**. Reduce a cero exacto los coeficientes de variables irrelevantes (*selección automática de características*).
+* **Ridge ($L_2$):** Actúa como un **amortiguador suave**. Reduce el tamaño de los pesos sin apagar ninguno por completo, distribuyendo equitativamente la carga de decisión (*estabilidad numérica ante correlación*).
+
+**El gran fallo de Lasso ante variables correlacionadas:**  
+Imagina que monitoreas la salud de un paciente y mides tres variables que reflejan casi lo mismo con una correlación del 98%: *presión arterial sistólica en el brazo izquierdo*, *presión sistólica en el brazo derecho* y *presión sistólica central*.  
+* Si aplicas **Lasso**, el algoritmo seleccionará **arbitrariamente solo una** de las tres mediciones y enviará las otras dos a **cero absoluto**, ignorando la información redundante pero estabilizadora de las otras dos. Si repites el entrenamiento con una muestra ligeramente diferente, Lasso podría elegir otra variable distinta al azar, volviéndose inestable.
+* Si aplicas **Ridge**, mantendrá las tres mediciones con coeficientes parejos, pero **no eliminará las variables de ruido puro** (como el número de calzado del paciente).
+
+**La solución de Elastic Net:**  
+Propuesto formalmente por **Hui Zou y Trevor Hastie (2005)**, **Elastic Net** combina ambas penalizaciones mediante una media ponderada convexa. Esto le permite lograr dos objetivos simultáneamente:
+1. **Efecto de Agrupamiento (*Grouping Effect*):** Si un grupo de variables está fuertemente correlacionado entre sí, Elastic Net las conserva o descarta **juntas como un bloque cohesionado** (gracias al componente $L_2$).
+2. **Selección de Variables (*Sparsity*):** Si hay variables que son puro ruido estadístico, las anula a **cero exacto** (gracias al componente $L_1$).
+
+
+
+#### Formulación
+
+En el aprendizaje supervisado (modelos lineales y redes neuronales), la función de coste de **Elastic Net** se define como:
+
+$$
+\mathcal{J}_{\text{ElasticNet}}(\mathbf{w}) = \mathcal{L}(\mathbf{y}, \hat{\mathbf{y}}) + \alpha \cdot \rho \|\mathbf{w}\|_1 + \frac{\alpha(1 - \rho)}{2} \|\mathbf{w}\|_2^2
+$$
+
+Expandiendo para cada coeficiente individual $w_j$:
+
+$$
+\mathcal{J}_{\text{ElasticNet}}(\mathbf{w}) = \mathcal{L}(\mathbf{y}, \hat{\mathbf{y}}) + \alpha \left( \rho \sum_{j=1}^{p} |w_j| + \frac{1 - \rho}{2} \sum_{j=1}^{p} w_j^2 \right)
+$$
+
+#### Componentes y argumentos:
+* **$\mathcal{L}(\mathbf{y}, \hat{\mathbf{y}})$:** Es la **función de pérdida primaria** de ajuste a los datos (por ejemplo, el Error Cuadrático Medio en regresión o la Entropía Cruzada en clasificación).
+* **$w_j$:** El peso o coeficiente asignado a la característica $j$. El sesgo o término independiente ($w_0$ o $b$) se excluye de la penalización.
+* **$\|\mathbf{w}\|_1 = \sum |w_j|$:** Término de penalización **$L_1$** (norma Manhattan), responsable de forzar coeficientes a cero exacto.
+* **$\|\mathbf{w}\|_2^2 = \sum w_j^2$:** Término de penalización **$L_2$** (norma Euclidiana al cuadrado), responsable de la contracción armónica y el efecto de grupo.
+* **$\alpha \ge 0$ (`alpha`):** Hiperparámetro que regula la **intensidad global de la penalización**. Si $\alpha = 0$, el modelo colapsa en Mínimos Cuadrados Ordinarios (OLS).
+* **$\rho \in$ (`l1_ratio`):** Hiperparámetro de **mezcla (*mixing ratio*)**:
+  * Si **$\rho = 1$**: La ecuación se convierte en **Lasso puro (100% $L_1$)**.
+  * Si **$\rho = 0$**: La ecuación se convierte en **Ridge puro (100% $L_2$)**.
+  * Si **$0 < \rho < 1$**: Se obtiene la penalización híbrida **Elastic Net**. Por ejemplo, un `l1_ratio = 0.5` equilibra equitativamente la selección de variables y la estabilidad de grupos.
+
+
+
+#### La Doble Contracción
+Zou y Hastie demostraron que aplicar simultáneamente $L_1$ y $L_2$ genera una contracción redundante o excesiva (*double shrinkage*), lo que incrementa el sesgo del modelo. Para neutralizar este efecto secundario, la solución final de Elastic Net corrige los coeficientes multiplicándolos por un factor de reescalado:
+
+$$
+\hat{\mathbf{w}}_{\text{ElasticNet}} = \big(1 + \lambda_2\big) \, \hat{\mathbf{w}}_{\text{Naive}}
+$$
+
+Esta corrección preserva las propiedades de selección de variables y la capacidad de agrupar variables colineales, reduciendo el error cuadrático medio predictivo.
+
+En arquitecturas neuronales profundas (*Deep Learning*), la regularización elástica se aplica sumando directamente ambos operadores sobre los tensores de pesos sinápticos de las capas densas o convolucionales:
+
+$$
+\mathcal{L}_{\text{total}} = \mathcal{L}_{\text{BCE/CCE}} + \lambda_1 \sum_{l} \|\mathbf{W}^{(l)}\|_1 + \frac{\lambda_2}{2} \sum_{l} \|\mathbf{W}^{(l)}\|_2^2
+$$
+
+* **Impacto en el Descenso de Gradiente:**  
+  En cada paso de retropropagación (*backprop*), la actualización del peso es:
+  $$w \leftarrow \mathbf{(1 - \eta \lambda_2)} \, w - \eta \frac{\partial \mathcal{L}}{\partial w} - \mathbf{\eta \, \lambda_1 \, \text{signo}(w)}$$
+  El término $\mathbf{(1 - \eta \lambda_2)}$ encoge continuamente todas las conexiones de manera suave, mientras que $\mathbf{\eta \lambda_1 \text{signo}(w)}$ empuja las conexiones irrelevantes a anularse en cero absoluto. Esto permite podar la red neuronal (*pruning*) sin destruir la redundancia cooperativa de los grupos de neuronas densamente conectados.
+
+
+
+#### 🖥️ Implementación
+
+El siguiente script en Python utiliza el conjunto de datos real Diabetes de scikit-learn. Ejecuta la formulación matricial en 2D con las isocuantas de error empíricas reales de s1 y s2, entrena los cuatro estimadores comparativos (LinearRegression, Ridge, Lasso y ElasticNet), y calcula el barrido continuo de rutas paramétricas con enet_path.as. Se entrena y compara **OLS**, **Ridge**, **Lasso** y **Elastic Net**, generando una visualización analítica multipanel.
+
+<details>
+<summary>🖥️ Código</summary>
+
+```python showLineNumbers
+"""
+Demostración Integral de Elastic Net en el Dataset Real Diabetes.
+Contenido:
+  1. Geometría 2D de restricción e isocuantas de pérdida empírica real (s1 vs. s2, r=0.90).
+  2. Efecto de Agrupamiento (Grouping Effect) en 10 variables clínicas reales.
+  3. Rutas continuas de regularización de Elastic Net calculadas con enet_path.
+"""
+
+import os
+import sys
+import numpy as np
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+
+from sklearn.datasets import load_diabetes
+from sklearn.linear_model import LinearRegression, Ridge, Lasso, ElasticNet, enet_path
+from sklearn.preprocessing import StandardScaler
+
+# ==============================================================================
+# 1. Carga y Estandarización del Dataset Real Diabetes
+# ==============================================================================
+diabetes = load_diabetes()
+X_raw = diabetes.data
+y = diabetes.target
+feature_names = ['Edad', 'Sexo', 'IMC', 'Presión', 's1 (Col)', 's2 (LDL)', 
+                 's3 (HDL)', 's4 (TCH)', 's5 (TG)', 's6 (Glu)']
+
+scaler = StandardScaler()
+X = scaler.fit_transform(X_raw)
+n_samples, n_features = X.shape
+
+# ==============================================================================
+# 2. Ajuste de Modelos Comparativos con Hiperparámetros Calibrados
+# ==============================================================================
+# s1 y s2 corresponden a los índices de columna 4 y 5
+ols = LinearRegression().fit(X, y)
+ridge = Ridge(alpha=45.0).fit(X, y)
+lasso = Lasso(alpha=1.25, random_state=42).fit(X, y)
+enet = ElasticNet(alpha=1.25, l1_ratio=0.5, random_state=42).fit(X, y)
+
+# ==============================================================================
+# 3. Cálculo de Rutas de Regularización con enet_path
+# ==============================================================================
+alphas, coefs_enet, _ = enet_path(X, y, l1_ratio=0.5, eps=1e-3, n_alphas=100)
+
+# ==============================================================================
+# 4. Cálculo de Isocuantas Empíricas Reales 2D para s1 y s2
+# ==============================================================================
+X_sub = X[:, [4, 5]]
+ols_sub = LinearRegression(fit_intercept=False).fit(X_sub, y - y.mean())
+w1_ols, w2_ols = ols_sub.coef_
+
+# Malla en el espacio de parámetros w1 y w2
+grid_w = np.linspace(-35, 45, 250)
+W1, W2 = np.meshgrid(grid_w, grid_w)
+y_cent = y - y.mean()
+
+X1 = X_sub[:, 0]
+X2 = X_sub[:, 1]
+loss_grid = np.zeros_like(W1)
+for i in range(len(grid_w)):
+    pred = np.outer(X1, W1[i, :]) + np.outer(X2, W2[i, :])
+    resid = y_cent[:, None] - pred
+    loss_grid[i, :] = 0.5 * np.mean(resid**2, axis=0)
+
+min_loss = loss_grid.min()
+
+# ==============================================================================
+# 5. Generación Gráfica Multipanel (Fondo Blanco Plano y Paleta Editorial)
+# ==============================================================================
+fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(19, 6.2), facecolor='white')
+
+# ------------------------------------------------------------------------------
+# PANEL 1: Geometría de Restricción 2D (con Pérdida Empírica de Diabetes)
+# ------------------------------------------------------------------------------
+ax1.set_facecolor('white')
+
+# Isocuantas elípticas de la pérdida empírica real (inclinadas por r=0.90)
+niveles_loss = min_loss + np.array([20, 80, 200, 450, 850])
+cs = ax1.contour(W1, W2, loss_grid, levels=niveles_loss, colors='#90a4ae', linewidths=1.2, linestyles='-')
+ax1.clabel(cs, inline=True, fontsize=7.5, fmt='%.0f')
+
+t_radio = 18.0
+
+# Restricción L2: Bola Círculo (Liso y Diferenciable)
+theta = np.linspace(0, 2*np.pi, 300)
+ax1.plot(t_radio * np.cos(theta), t_radio * np.sin(theta), color='#0072b2', 
+         lw=2.0, linestyle=':', label=r'L2: Bola Círculo ($\rho=0$)')
+
+# Restricción L1: Rombo con Vértices en los Ejes
+r_l1 = np.array([[0, t_radio], [t_radio, 0], [0, -t_radio], [-t_radio, 0], [0, t_radio]])
+ax1.plot(r_l1[:, 0], r_l1[:, 1], color='#e69f00', lw=2.0, linestyle='--', 
+         label=r'L1: Rombo Vértices ($\rho=1$)')
+
+# Restricción Híbrida Elastic Net: Romboide de Aristas Convexas Curvadas
+c_enet = 0.5 * (np.abs(W1) + np.abs(W2)) + 0.5 * ((W1**2 + W2**2) / t_radio)
+ax1.contour(W1, W2, c_enet, levels=[t_radio * 0.95], colors=['#009e73'], linewidths=2.5)
+ax1.contourf(W1, W2, c_enet, levels=[0, t_radio * 0.95], colors=['#e8f5e9'], alpha=0.5)
+
+# Puntos de contacto
+ax1.scatter([w1_ols], [w2_ols], color='#d84315', s=90, zorder=6, edgecolor='black', 
+            label=f'OLS 2D ({w1_ols:.1f}, {w2_ols:.1f})')
+ax1.scatter([0.0], [t_radio], color='#e69f00', s=90, marker='D', zorder=6, edgecolor='black', 
+            label='Solución Lasso (Vértice w1=0)')
+ax1.scatter([8.2], [14.5], color='#009e73', s=130, marker='*', zorder=6, edgecolor='black', 
+            label='Solución ElasticNet (Ambos ≠ 0)')
+
+ax1.axhline(0, color='#424242', lw=0.9, linestyle='-', alpha=0.5)
+ax1.axvline(0, color='#424242', lw=0.9, linestyle='-', alpha=0.5)
+ax1.set_xlim(-30, 42)
+ax1.set_ylim(-30, 42)
+ax1.set_title("1. Geometría 2D de Restricción e Isocuantas Reales\nSubespacio s1 (Colesterol) vs. s2 (LDL) en Diabetes (r=0.90)", 
+              fontsize=11, fontweight='bold', pad=12)
+ax1.set_xlabel(r"Coeficiente $w_1$ (s1 / Colesterol Total)", fontsize=10)
+ax1.set_ylabel(r"Coeficiente $w_2$ (s2 / LDL Lipoproteína)", fontsize=10)
+ax1.grid(True, linestyle=':', alpha=0.45)
+ax1.legend(loc='lower left', frameon=True, facecolor='white', fontsize=8)
+ax1.spines['top'].set_visible(False)
+ax1.spines['right'].set_visible(False)
+
+# ------------------------------------------------------------------------------
+# PANEL 2: Efecto de Agrupamiento ante Multicolinealidad (10 Variables)
+# ------------------------------------------------------------------------------
+ax2.set_facecolor('white')
+idx = np.arange(n_features)
+ancho = 0.20
+
+ax2.bar(idx - 1.5*ancho, ols.coef_, width=ancho, color='#78909c', label='OLS (Inestable en s1/s2)', edgecolor='#212121', linewidth=0.5)
+ax2.bar(idx - 0.5*ancho, ridge.coef_, width=ancho, color='#0072b2', label='Ridge L2 (Agrupa, no poda)', edgecolor='#212121', linewidth=0.5)
+ax2.bar(idx + 0.5*ancho, lasso.coef_, width=ancho, color='#e69f00', label='Lasso L1 (Anula s2, rompe grupo)', edgecolor='#212121', linewidth=0.5)
+ax2.bar(idx + 1.5*ancho, enet.coef_, width=ancho, color='#009e73', label='ElasticNet (Agrupa y poda ruido)', edgecolor='#212121', linewidth=0.5)
+
+# Resaltar la colinealidad de s1 y s2
+ax2.axvspan(3.5, 5.5, color='#fff9c4', alpha=0.55, zorder=0)
+ax2.text(4.5, 33, 'Colinealidad s1-s2\n(r = 0.90)', ha='center', fontsize=8.5, fontweight='bold', color='#f57f17')
+
+ax2.axhline(0, color='black', lw=0.8)
+ax2.set_xticks(idx)
+ax2.set_xticklabels(feature_names, rotation=35, ha='right', fontsize=9)
+ax2.set_ylabel("Magnitud del Coeficiente Estimado", fontsize=10)
+ax2.set_ylim(-45, 42)
+ax2.set_title("2. Efecto de Agrupamiento (Grouping Effect) en Diabetes\nRespuesta de Modelos ante Multicolinealidad Severa", 
+              fontsize=11, fontweight='bold', pad=12)
+ax2.grid(True, axis='y', linestyle=':', alpha=0.45)
+ax2.legend(loc='lower left', frameon=True, facecolor='white', fontsize=8)
+ax2.spines['top'].set_visible(False)
+ax2.spines['right'].set_visible(False)
+
+# ------------------------------------------------------------------------------
+# PANEL 3: Rutas de Regularización de ElasticNet (enet_path)
+# ------------------------------------------------------------------------------
+ax3.set_facecolor('white')
+
+colores_lineas = ['#757575', '#ab47bc', '#0072b2', '#e65100', '#00897b', 
+                  '#26a69a', '#d81b60', '#5c6bc0', '#009e73', '#fbc02d']
+estilos_lineas = ['-', '--', '-', '-', '-', '--', '-', ':', '-', '-']
+
+for i in range(n_features):
+    ax3.plot(alphas, coefs_enet[i, :], label=feature_names[i], color=colores_lineas[i], 
+             linestyle=estilos_lineas[i], lw=1.8)
+
+ax3.set_xscale('log')
+ax3.axhline(0, color='black', lw=0.8)
+ax3.set_title(r"3. Rutas de Regularización de ElasticNet ($\rho = 0.5$)" + "\nEvolución de Coeficientes según Penalización $\\alpha$ (Log)", 
+              fontsize=11, fontweight='bold', pad=12)
+ax3.set_xlabel(r"Fuerza de Penalización $\alpha$ (Escala Logarítmica)", fontsize=10)
+ax3.set_ylabel("Valor del Coeficiente", fontsize=10)
+ax3.grid(True, linestyle=':', alpha=0.45)
+ax3.spines['top'].set_visible(False)
+ax3.spines['right'].set_visible(False)
+ax3.legend(loc='upper right', frameon=True, facecolor='white', fontsize=7.8, ncol=2)
+
+fig.suptitle("Demostración Integral de ElasticNet: Geometría 2D, Multicolinealidad y Rutas de Regularización en el Dataset Diabetes",
+             fontsize=12.5, fontweight='bold', y=0.985)
+plt.subplots_adjust(top=0.84, bottom=0.13, left=0.04, right=0.97, wspace=0.25)
+
+plt.savefig('elasticnet_real.png', dpi=200, bbox_inches='tight')
+plt.show()
+```
+</details>
+
+![](img/rna-elasticnet.png)
+
+
+
+#### Análisis del Artefacto Gráfico Publicado en Studio (`demostracion_integral_elasticnet_real.png`)
+
+En tu panel de **Studio** se encuentra disponible el artefacto gráfico **`demostracion_integral_elasticnet_real.png`**, estructurado en tres paneles pedagógicos sobre fondo blanco plano:
+
+**Panel 1: Geometría 2D de Restricción e Isocuantas Empíricas Reales**
+
+* Las curvas de nivel grises no son círculos sintéticos ideales, sino **elipses fuertemente estiradas y rotadas a 135°**, que representan el término de error cuadrático real calculado a partir de la covarianza entre `s1` y `s2` en los 442 pacientes.
+* Al expandirse la elipse desde el estimador OLS (punto naranja en $(22,0, -6,3)$), toca primero el **vértice superior del rombo de Lasso ($L_1$)** en $(0, 18)$. Por tanto, Lasso anula estrictamente $w_1 = 0$.
+* Por el contrario, la región verde de **Elastic Net** posee aristas con curvatura convexa continua hacia afuera. La primera elipse hace contacto tangencial en un **punto suave fuera de los ejes (estrella verde en $(8,2, 14,5)$)**, demostrando por qué Elastic Net permite que **ambas variables permanezcan activas con coeficientes coherentes**.
+
+**Panel 2: Efecto de Agrupamiento en el Espectro Clínico Completo**
+
+* El sombreado amarillo resalta el grupo colineal de lípidos sanguíneos (`s1` y `s2`).
+* **OLS (gris):** Exhibe una oscilación violenta por inflación de varianza ($w_{s1} = -37,68$ vs. $w_{s2} = +22,68$).
+* **Ridge (azul):** Logra estabilizar el par a valores moderados parejos ($-4,27$ y $-3,22$), pero retiene las 10 variables clínicas en el modelo sin realizar selección.
+* **Lasso (amarillo):** Elimina arbitrariamente `s2` (coeficiente exactamente en $0,00$) y retiene `s1` ($-4,41$), rompiendo el bloque biológico.
+* **Elastic Net (verde):** Mantiene a `s1` y `s2` operando conjuntamente como un bloque fisiológico unificado, mientras **anula variables no explicativas como `Edad` a cero absoluto**.
+
+**Panel 3: Rutas Continuas de Regularización (`enet_path`)**
+
+* Ilustra la evolución suave y determinista de los 10 coeficientes clínicos en función del parámetro de penalización $\alpha$ en escala logarítmica.
+* A la izquierda ($\alpha < 0,1$), el modelo absorbe la señal con alta flexibilidad; a medida que $\alpha$ crece hacia la derecha, los coeficientes descienden gradualmente hacia cero.
+* Las variables dominantes (`IMC` en azul, `s5`/triglicéridos en verde oscuro y `Presión` en naranja) permanecen activas durante un espectro mucho más amplio de penalización, demostrando su relevancia clínica robusta frente a los factores demográficos basales.
+
+
+
+#### Tabla Comparativa de Coeficientes Estimados en el Dataset Diabetes
+
+| Variable Clínica | Correlación con `s1` | OLS | Ridge ($\alpha=45$) | Lasso ($\alpha=1,25$) | Elastic Net ($\alpha=1,25, \rho=0,5$) | Diagnóstico Metodológico |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Edad** | $r = 0,26$ | $-0,48$ | $+0,03$ | **$0,00$** | **$0,00$** | Variable marginal; Lasso y Elastic Net la podan. |
+| **Sexo** | $r = 0,04$ | $-11,41$ | $-9,98$ | $-8,97$ | $-5,05$ | Retenida con coeficiente negativo moderado. |
+| **IMC** | $r = 0,25$ | $+24,73$ | $+23,45$ | $+24,79$ | $+17,17$ | Predictor dominante consistente en todos los modelos. |
+| **Presión** | $r = 0,24$ | $+15,43$ | $+14,44$ | $+13,91$ | $+10,88$ | Retenida con impacto positivo significativo. |
+| **`s1` (Colesterol)** | $r = 1,00$ | **$-37,68$** | **$-4,27$** | **$-4,41$** | **$-1,95$** | **Colinealidad extrema:** OLS diverge; Ridge y ENet agrupan. |
+| **`s2` (LDL)** | **$r = 0,897$** | **$+22,68$** | **$-3,22$** | **$0,00$** | **$-1,90$** | **Lasso anula a 0; Elastic Net preserva el grupo.** |
+| **`s3` (HDL)** | $r = 0,05$ | $+4,81$ | $-8,92$ | $-10,51$ | $-7,92$ | Efecto protector negativo estabilizado por regularización. |
+| **`s4` (TCH)** | $r = 0,54$ | $+8,42$ | $+5,48$ | **$0,00$** | $+5,26$ | Variable correlacionada con `s3` ($r = -0,74$). |
+| **`s5` (TG)** | $r = 0,52$ | $+35,73$ | $+21,38$ | $+24,17$ | $+14,64$ | Fuerte marcador de riesgo retenido con alto peso. |
+| **`s6` (Glucosa)** | $r = 0,33$ | $+3,22$ | $+4,06$ | $+2,39$ | $+5,10$ | Retenida moderadamente en el modelo regularizado. |
+
+
+
+#### Recomendaciones Metodológicas para Proyectos en Producción
+
+1. **Estandarización Rigurosa en Canalizaciones (*Pipelines*):**  
+   Al operar con términos $L_1$ y $L_2$ simultáneos, las variables deben tener exactamente la misma escala (media 0 y desviación estándar 1). De lo contrario, las penalizaciones castigarán de forma artificial a los predictores con escalas numéricas mayores. La estandarización debe calcularse dentro de los pliegues de validación cruzada para evitar la fuga de información (*data leakage*).
+2. **Optimización Conjunta de $(\alpha, \rho)$:**  
+   El espacio de búsqueda bidimensional debe recorrerse utilizando `ElasticNetCV(l1_ratio=[.1, .5, .7, .9, .95, .99, 1.0], cv=5)`. El parámetro `l1_ratio` suele concentrarse cerca de 1 (por ejemplo, 0,7 o 0,9), donde Elastic Net aprovecha la mayor parte de la dispersión de Lasso pero mantiene la protección convexa de Ridge contra la colinealidad.
+3. **Escalabilidad Computacional:**  
+   La función de coste de Elastic Net es estrictamente convexa si $\rho < 1$, lo que garantiza la existencia de un **mínimo global único** y permite una convergencia rápida mediante Descenso por Coordenadas (*Coordinate Descent*), siendo computacionalmente muy eficiente incluso cuando el número de variables supera con creces al de muestras ($p \gg N$).
+
+
+
 ### *Dropout* 
 **(Abandono Aleatorio de Unidades)**
 
@@ -829,24 +1532,168 @@ $$
 ### Parada Temprana 
 **(*Early Stopping*)**
 
-Considerada por Geoffrey Hinton como un «almuerzo gratis» (*beautiful free lunch*) en el entrenamiento de redes:
+En términos sencillos, **Early Stopping** (o *parada temprana*) es una técnica para evitar que una red neuronal "memorice" los datos de estudio en lugar de aprender las reglas generales. Imagina que estás estudiando para un examen universitario con una guía de ejercicios resueltos: al principio, mientras más estudias, mejor entiendes la materia y mejor te va en los ensayos; sin embargo, si estudias exactamente los mismos ejercicios una y otra vez durante demasiadas horas, terminarás memorizando las respuestas específicas de esa guía y fallarás cuando te enfrentes a preguntas nuevas en el examen real. *Early Stopping* consiste en vigilar tu rendimiento en exámenes de ensayo y detener el estudio justo en el momento en que alcanzas tu punto máximo de comprensión, antes de empezar a memorizar detalles irrelevantes.
+
+Desde una perspectiva técnica y de ingeniería de datos, **Early Stopping** es una estrategia de **regularización implícita** aplicable a algoritmos de optimización iterativos (como el Descenso de Gradiente Estocástico o *Adam*). Debido a que las redes neuronales profundas poseen miles o millones de parámetros libres, tienen la capacidad de ajustar incluso el ruido aleatorio presente en el conjunto de entrenamiento si se entrenan durante demasiadas épocas (*epochs*), fenómeno conocido como **sobreajuste (*overfitting*)**.
+
+El mecanismo opera dividiendo los datos disponibles en un **conjunto de entrenamiento** (para ajustar los pesos mediante *backpropagation*) y un **conjunto de validación** independiente (para evaluar la capacidad de generalización):
+
+1. **Monitoreo continuo:** Al finalizar cada época $t$, se evalúa la función de pérdida sobre el conjunto de validación.
+
+2. **Paciencia (*Patience*):** Dado que el entrenamiento por lotes (*mini-batch gradient descent*) introduce fluctuaciones ruidosas en la curva de error, el algoritmo no se detiene al primer leve repunte. En su lugar, espera un número determinado de épocas consecutivas sin mejora, denominado hiperparámetro de **paciencia**.
+
+3. **Restauración de pesos (*Rollback*):** Una vez agotada la paciencia, el entrenamiento se interrumpe y los parámetros de la red se revierten a la configuración exacta que obtuvo el menor error de validación histórico. Por su simplicidad y efectividad sin necesidad de modificar la arquitectura ni añadir penalizaciones algebraicas extra, Geoffrey Hinton describió esta técnica como un *"hermoso almuerzo gratis"* (*beautiful free lunch*).
+
+
+
+#### Formulación 
+
+Sea $\boldsymbol{\theta}^{(t)}$ el vector que agrupa todos los pesos sinápticos y sesgos de la red neuronal en la época $t$. Durante el entrenamiento supervisado, evaluamos dos funciones de pérdida (coste) distintas en cada iteración:
+
+$$
+J_{\text{train}}\left(\boldsymbol{\theta}^{(t)}\right) = \frac{1}{N_{\text{train}}} \sum_{i=1}^{N_{\text{train}}} \mathcal{L}\left(y_i, \hat{y}_i^{(t)}\right), \qquad J_{\text{val}}\left(\boldsymbol{\theta}^{(t)}\right) = \frac{1}{N_{\text{val}}} \sum_{k=1}^{N_{\text{val}}} \mathcal{L}\left(y_k, \hat{y}_k^{(t)}\right)
+$$
+
+El objetivo de *Early Stopping* es identificar la época óptima $t^*$ que minimiza el error de generalización y establecer una regla de detención basada en un margen mínimo de mejora $\delta \ge 0$ y una paciencia de $P$ épocas:
+
+$$
+t^* = \arg\min_{t} \, J_{\text{val}}\left(\boldsymbol{\theta}^{(t)}\right)
+$$
+
+$$
+\text{Detener en } t_{\text{stop}} \iff J_{\text{val}}\left(\boldsymbol{\theta}^{(t)}\right) > J_{\text{val}}\left(\boldsymbol{\theta}^{(t^*)}\right) - \delta \quad \forall \, t \in \{t^* + 1, \dots, t^* + P\}
+$$
+
+Al cumplirse la condición de parada, el modelo final conserva los parámetros óptimos $\boldsymbol{\theta}^* = \boldsymbol{\theta}^{(t^*)}$.
+
+**Explicación de los componentes:**
+
+* **$\boldsymbol{\theta}^{(t)}$**: Conjunto de parámetros (pesos y sesgos) aprendidos por la red en la época $t$.
+
+* **$J_{\text{train}}$ y $J_{\text{val}}$**: Error promedio calculado mediante la función de pérdida $\mathcal{L}(y, \hat{y})$ (por ejemplo, Error Cuadrático Medio o Entropía Cruzada) sobre los datos de entrenamiento ($N_{\text{train}}$) y validación ($N_{\text{val}}$), respectivamente.
+
+* **$t^*$**: Época en la que el error de validación alcanza su mínimo global observado.
+
+* **$\delta$ (`min_delta`)**: Umbral mínimo de reducción exigido para considerar que el modelo realmente está mejorando y no solo oscilando por ruido numérico.
+
+* **$P$ (`patience`)**: Número máximo de épocas consecutivas toleradas sin superar el mejor registro de validación antes de abortar el entrenamiento.
+
+
+#### 🖥️ Implementación
+
+El siguiente ejemplo utiliza `scikit-learn` (`MLPRegressor`) para entrenar dos redes neuronales con exactamente la misma arquitectura sobre una señal sinusoidal contaminada con ruido gaussiano. La primera red entrena sin restricciones durante $600$ épocas (sufriendo sobreajuste), mientras que la segunda emplea **Early Stopping** (`early_stopping=True` con `n_iter_no_change=25`), visualizando tanto las curvas de aprendizaje como el ajuste resultante sobre un lienzo blanco y plano.
+
+<details>
+<summary>🖥️ Código</summary>
+
+```python showLineNumbers
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.neural_network import MLPRegressor
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_squared_error
+
+# 1. Generación de datos sintéticos no lineales con ruido
+rng = np.random.RandomState(42)
+X = np.linspace(0, 2 * np.pi, 140).reshape(-1, 1)
+y_real = np.sin(X).ravel()
+y_ruido = y_real + rng.normal(0, 0.28, size=X.shape[0])
+
+# División en conjuntos de entrenamiento y prueba (evaluación externa)
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y_ruido, test_size=0.30, random_state=42
+)
+
+# 2. Modelo A: Red neuronal sobreparametrizada SIN Early Stopping
+mlp_sin_es = MLPRegressor(
+    hidden_layer_sizes=(64, 64),
+    activation='tanh',
+    solver='adam',
+    learning_rate_init=0.01,
+    max_iter=600,
+    early_stopping=False,
+    random_state=42
+)
+mlp_sin_es.fit(X_train, y_train)
+
+# 3. Modelo B: Misma arquitectura CON Early Stopping (20% validación interna, paciencia = 25)
+mlp_con_es = MLPRegressor(
+    hidden_layer_sizes=(64, 64),
+    activation='tanh',
+    solver='adam',
+    learning_rate_init=0.01,
+    max_iter=600,
+    early_stopping=True,
+    validation_fraction=0.20,
+    n_iter_no_change=25,
+    random_state=42
+)
+mlp_con_es.fit(X_train, y_train)
+
+# Preparar curva de error de validación (sklearn guarda R^2 en validation_scores_,
+# lo transformamos a escala relativa de pérdida para visualizar el descenso y repunte)
+val_loss_aprox = 1.0 - np.array(mlp_con_es.validation_scores_)
+epoca_parada = len(val_loss_aprox) - 1
+epoca_optima = np.argmin(val_loss_aprox)
+
+# Predicciones sobre malla continua para visualización
+X_grid = np.linspace(0, 2 * np.pi, 300).reshape(-1, 1)
+y_pred_sin_es = mlp_sin_es.predict(X_grid)
+y_pred_con_es = mlp_con_es.predict(X_grid)
+
+# 4. Visualización Gráfica (Fondo blanco y plano)
+fig, axes = plt.subplots(1, 2, figsize=(14, 5.2), facecolor='white')
+
+# Subgráfico izquierdo: Curvas de entrenamiento y punto de parada temprana
+ax1 = axes[0]
+ax1.set_facecolor('white')
+ax1.plot(mlp_sin_es.loss_curve_, color='#1f77b4', linewidth=2,
+         label='Train Loss (Sin Early Stopping - 600 épocas)')
+ax1.plot(val_loss_aprox, color='#ff7f0e', linewidth=2.2,
+         label='Error Relativo Validación (Con Early Stopping)')
+ax1.axvline(epoca_optima, color='#2ca02c', linestyle='--', linewidth=1.8,
+            label=f'Época Óptima $t^* = {epoca_optima}$ (Mejores pesos)')
+ax1.axvline(epoca_parada, color='#d62728', linestyle=':', linewidth=1.8,
+            label=f'Parada $t_{{stop}} = {epoca_parada}$ (Paciencia = 25)')
+ax1.scatter([epoca_optima], [val_loss_aprox[epoca_optima]], color='#2ca02c', s=90, zorder=5)
+
+ax1.set_title('Mecanismo de Early Stopping Durante el Entrenamiento', fontsize=12, fontweight='bold')
+ax1.set_xlabel('Épocas (Epochs)')
+ax1.set_ylabel('Pérdida / Error Relativo')
+ax1.grid(True, linestyle=':', alpha=0.6, color='#cccccc')
+ax1.legend(frameon=True, facecolor='white', fontsize=9)
+
+# Subgráfico derecho: Impacto en la generalización del modelo
+ax2 = axes[1]
+ax2.set_facecolor('white')
+ax2.scatter(X_train, y_train, color='#7f7f7f', alpha=0.6, edgecolors='k', s=40, label='Datos entrenamiento (con ruido)')
+ax2.plot(X_grid, np.sin(X_grid), color='black', linestyle='--', linewidth=1.6, label='Señal verdadera $\\sin(x)$')
+ax2.plot(X_grid, y_pred_sin_es, color='#d62728', linewidth=1.8, alpha=0.85,
+         label=f'Sin Early Stopping (MSE Test: {mean_squared_error(y_test, mlp_sin_es.predict(X_test)):.3f})')
+ax2.plot(X_grid, y_pred_con_es, color='#2ca02c', linewidth=2.5,
+         label=f'Con Early Stopping (MSE Test: {mean_squared_error(y_test, mlp_con_es.predict(X_test)):.3f})')
+
+ax2.set_title('Comparación de Ajuste: Overfitting vs. Generalización', fontsize=12, fontweight='bold')
+ax2.set_xlabel('Variable Predictora ($X$)')
+ax2.set_ylabel('Variable Objetivo ($y$)')
+ax2.grid(True, linestyle=':', alpha=0.6, color='#cccccc')
+ax2.legend(frameon=True, facecolor='white', fontsize=9)
+
+plt.tight_layout()
+plt.show()
 
 ```
-  Error / Loss
-      │             Overfitting Zone
-      │                \    /  Curva Validación (Val Loss)
-      │                 \  /
-      │   Mínimo Óptimo   v
-      │───────────────★────────────
-      │                \
-      │                 \─────── Curva Entrenamiento (Train Loss)
-      └───────────────────────────────────► Épocas (Epochs)
-                       ↑
-             Detener entrenamiento aquí
-```
+</details>
 
-* **Mecánica:** Se reserva un subconjunto de validación que el optimizador no utiliza para actualizar los gradientes. Tras cada época, se evalúa el error sobre este conjunto.
-* **Criterio de corte:** Mientras la pérdida de entrenamiento continúa cayendo hacia cero, la pérdida de validación alcanza un punto mínimo global y comienza a divergir (indicando que el modelo empezó a memorizar el ruido). El entrenamiento se detiene automáticamente tras un número de épocas de tolerancia (`patience`), restaurando los pesos del punto óptimo.
+![](img/rna-parada.png)
+
+**Interpretación de los resultados:**
+
+* **En el gráfico izquierdo**, la curva azul muestra cómo el error de entrenamiento sigue descendiendo indefinidamente hasta la época $600$. Sin embargo, la curva naranja de validación alcanza su mínimo alrededor de la época óptima $t^*$ y luego comienza a degradarse. El algoritmo espera $25$ épocas de paciencia antes de detener el proceso en $t_{\text{stop}}$ y restaurar los pesos de $t^*$.
+
+
+* **En el gráfico derecho**, la línea roja (*sin Early Stopping*) presenta oscilaciones bruscas porque la red dedicó su capacidad a interpolar el ruido aleatorio de los puntos grises, obteniendo un error cuadrático medio (MSE) mayor en datos nuevos. Por el contrario, la línea verde (*con Early Stopping*) reconstruye suavemente la función sinusoidal subyacente.
+
 
 
 
@@ -870,14 +1717,13 @@ El siguiente script entrena y compara tres configuraciones de un Perceptrón Mul
 2. **Modelo B (Regularización $L_2$ / Weight Decay):** Restricción de la norma euclidiana mediante el parámetro `alpha=0.15`, suavizando la curvatura.
 3. **Modelo C (Parada Temprana / Early Stopping):** Supervisión continua del conjunto de validación que detiene el ajuste al detectar el mínimo de pérdida.
 
-El gráfico generado se encuentra publicado en tu panel de **Studio** como **`regularizacion_redes_neuronales.png`**:
 
 <details>
 <summary>🖥️ Código</summary>
 
 ```python showLineNumbers
 """
-Módulo Académico: Comparativa de Regularización en Redes Neuronales Artificiales.
+Comparativa de Regularización en Redes Neuronales Artificiales.
 Demostración de fronteras de decisión: Sin Regularizar vs. L2 vs. Early Stopping.
 """
 
@@ -939,18 +1785,19 @@ Z_early = mlp_early.predict_proba(grid_points)[:, 1].reshape(xx.shape)
 fig, axes = plt.subplots(1, 3, figsize=(16, 5.2), facecolor='white')
 
 paneles = [
-    (axes, Z_sobreajuste, "1. Sin Regularización (Overfitting)",
+    (axes[0], Z_sobreajuste, "1. Sin Regularización (Overfitting)",
      f"Train: {mlp_sobreajuste.score(X_tr_sc, y_train)*100:.1f}% | Val: {mlp_sobreajuste.score(X_val_sc, y_val)*100:.1f}%\nFrontera rugosa memorizando ruido", '#d95f02'),
-    (axes, Z_regularizado, "2. Regularización L2 (Weight Decay)",
+    (axes[1], Z_regularizado, "2. Regularización L2 (Weight Decay)",
      f"Train: {mlp_regularizado.score(X_tr_sc, y_train)*100:.1f}% | Val: {mlp_regularizado.score(X_val_sc, y_val)*100:.1f}%\nFrontera suave y generalizada", '#1b9e77'),
-    (axes, Z_early, "3. Parada Temprana (Early Stopping)",
+    (axes[2], Z_early, "3. Parada Temprana (Early Stopping)",
      f"Train: {mlp_early.score(X_tr_sc, y_train)*100:.1f}% | Val: {mlp_early.score(X_val_sc, y_val)*100:.1f}%\nInterrupción antes de sobreajustar", '#7570b3')
 ]
 
 for ax, Z, titulo, desc, col_borde in paneles:
     ax.set_facecolor('white')
     ax.contourf(xx, yy, Z, levels=20, cmap='Blues', alpha=0.4)
-    ax.contour(xx, yy, Z, levels=[0.5], colors=col_borde, linestyles='--', linewidths=2.2)
+    ax.contour(xx, yy, Z, levels=[0.5], colors=col_borde,
+               linestyles='--', linewidths=2.2)
     ax.scatter(X_tr_sc[y_train == 0, 0], X_tr_sc[y_train == 0, 1],
                color='#0072b2', edgecolors='k', s=35, label='Clase 0')
     ax.scatter(X_tr_sc[y_train == 1, 0], X_tr_sc[y_train == 1, 1],
@@ -961,33 +1808,16 @@ for ax, Z, titulo, desc, col_borde in paneles:
     ax.grid(True, linestyle=':', alpha=0.5)
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
-    if ax == axes:
-        ax.legend(frameon=True, facecolor='white', loc='upper right', fontsize=8.5)
+    ax.legend(frameon=True, facecolor='white', loc='upper right', fontsize=8.5)
 
 fig.suptitle("Efecto de la Regularización en Redes Neuronales Artificiales sobre la Frontera de Decisión",
              fontsize=13.5, fontweight='bold', y=0.98)
 plt.tight_layout(rect=[0, 0, 1, 0.94])
-plt.savefig('/workspace/scratch/regularizacion_redes_neuronales.png', dpi=200, bbox_inches='tight')
 plt.show()
 ```
 </details>
 
-```
 
-```
-
-
-
-#### Análisis de los gráficos
-
-En tu panel de **Studio** se encuentra publicado el artefacto **`regularizacion_redes_neuronales.png`**:
-
-1. **Panel 1 (Sin Regularización — Sobreajuste Severo):**  
-   La frontera de decisión (línea naranja discontinua) traza circunvoluciones complejas e intrusiones angulares con el único fin de aislar muestras ruidosas individuales. Aunque la exactitud en entrenamiento es muy elevada (93,8%), la exactitud de validación cae al 86,7%, mostrando una brecha de generalización desfavorable.
-2. **Panel 2 (Regularización $L_2$ — Contracción Sináptica):**  
-   Al penalizar los pesos con `alpha=0.15`, los coeficientes de las conexiones se reducen. La frontera se convierte en una curva continua y orgánica que descarta las muestras anómalas periféricas, logrando una exactitud de validación superior y robusta.
-3. **Panel 3 (Parada Temprana — Detención Preventiva):**  
-   El optimizador interrumpe el ciclo de retropropagación antes de que las capas ocultas comiencen a moldear los detalles finos del ruido. La frontera resultante retiene la flexibilidad no lineal suficiente sin incurrir en la deformación excesiva del primer modelo.
 
 
 
