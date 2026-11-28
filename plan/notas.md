@@ -11,6 +11,9 @@ utiliza un rango de 0 a 100 para establecer el nivel comparativo de uso. Agrega 
 TASK:
 Crea un diagrama tipo radar utilizando mermaid, para comparar el nivel de uso de cada rol
 
+## iconos
+📑​📦​📚​📄​📁​📂​📈​📉​📊​📋​📌​📐​🛠️​​⚙️​🗜️​
+
 ```mermaid
 ---
 config:
@@ -28,6 +31,9 @@ config:
 
 ```
 </details>
+```
+
+```
 
 --- columnas
 <div class="container">
@@ -318,3 +324,14 @@ Explícame las ventajas de Random Forest frente a árboles individuales
 ¿Qué métricas de distancia existen además de la euclidiana?
 ¿Cómo influye la ponderación por distancia en k-NN?
 ¿Qué es la maldición de la dimensionalidad?
+
+## RNA
+
+Explícame cómo funciona el algoritmo de retropropagación
+
+¿Cómo se aplica la regularización L2 en una red neuronal?
+Explícame cómo funciona el Dropout
+
+¿Cómo se aplica el Early Stopping?
+
+¿Qué diferencias hay entre L1 y L2?

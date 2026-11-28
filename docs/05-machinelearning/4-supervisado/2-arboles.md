@@ -6,7 +6,7 @@ description: "Los modelos de árboles de decisión se engloban dentro de una cla
 hide_title: true
 ---
 
-## **Árboles de decisión**
+## 📑 **Árboles de decisión**
 
 ![](img/arboles.jpg)
 
@@ -381,8 +381,8 @@ for i, passenger in enumerate(sample_passengers):
 
 Los árboles de decisión son la base de algoritmos más avanzados como Random Forest y Gradient Boosting. Su principal ventaja es la interpretabilidad y facilidad de visualización, aunque pueden sobreajustar si no se podan o regulan adecuadamente.
 
----
-## **Árboles Regresivos**
+
+## 📑 **Árboles Regresivos**
 
 En el aprendizaje supervisado tradicional, la mayoría de las personas asocian los árboles de decisión con problemas de **clasificación** (decidir si un paciente tiene o no una enfermedad, o si una transacción es fraude o legítima). Sin embargo, cuando la variable que queremos predecir no es una categoría, sino un **valor numérico continuo** (como el precio de una propiedad, el volumen de ventas, la presión arterial o la progresión clínica de una enfermedad), utilizamos un **Árbol de Decisión para Regresión (*Regression Tree*)**.
 
@@ -649,8 +649,8 @@ plt.show()
 </TabItem>
 </Tabs><br/>
 
-***
-## **Efecto de la profundidad**
+
+## 📑 **Efecto de la profundidad**
 
 ### El Dilema de la Complejidad
 
@@ -858,8 +858,7 @@ plt.show()
 3. **Control Práctico:** En problemas reales, se debe restringir la profundidad con `max_depth` (habitualmente entre 3 y 6 en árboles individuales) o utilizar técnicas de ensamble como **Random Forest** o **Gradient Boosted Trees** para mitigar la varianza residual.
 
 
-***
-## **La Poda**
+## 📑 **La Poda**
 
 Imagina que estás cultivando un árbol frutal en un huerto. Si dejas que el árbol crezca completamente libre, comenzará a generar ramas delgadas, enredadas y frágiles que intentan buscar hasta el más mínimo rayo de sol. Esas ramitas secundarias consumen energía, producen hojas secas y apenas sostienen frutos.
 
@@ -1110,8 +1109,8 @@ He generado y publicado en tu panel de **Studio** el artefacto visual **`mecanic
 | **Mecanismo de Selección** | Búsqueda por rejilla (*Grid Search*) sobre hiperparámetros con validación cruzada. | Identificación del punto de máxima precisión/mínimo error en la curva de validación sobre $\alpha$. |
 | **Fortaleza Principal** | Rápido y ligero de computar. | Inmune a la miopía voraz del algoritmo; preserva interacciones complejas profundas. |
 
-***
-## **Funciones Scikit-learn**
+
+## 📑 **Funciones Scikit-learn**
 
 En la librería `scikit-learn`, trabajar con árboles de decisión es como armar y operar un sistema de reglas de decisión automatizado. Para ello, la librería divide sus herramientas en tres grandes grupos de funciones y clases:
 
@@ -1506,9 +1505,10 @@ plt.tight_layout(rect=[0, 0, 1, 0.94])
 plt.show()
 ```
 </TabItem>
-</Tabs><br/>
+</Tabs>
 
 ### Diagnóstico médico
+
 <Tabs>
 <TabItem value="dm" label="Antecedentes" default>
 <div class="alert alert--primary">
@@ -1670,7 +1670,8 @@ plt.tight_layout()
 plt.show()
 ```
 </TabItem>
-</Tabs><br/>
+</Tabs>
+
 
 ### Segmentación de clientes
 <Tabs>
@@ -1879,7 +1880,7 @@ plt.tight_layout(rect=[0, 0, 1, 0.94])
 plt.show()
 ```
 </TabItem>
-</Tabs><br/>
+</Tabs>
 
 ### Predicción de precios
 <Tabs>

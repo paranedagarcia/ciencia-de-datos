@@ -1,92 +1,156 @@
-He generado el análisis visual y el script ejecutable para comparar el comportamiento del parámetro **`C`** en **SVM** con kernel RBF. Ambos archivos ya están sincronizados en tu panel lateral de Studio:
+# Manual de Estudio: Regularización $L_2$ (*Weight Decay*) en Redes Neuronales Artificiales
 
-1. **`svm_parametro_c_comparativa.png`**: Gráfico comparativo de tres paneles que ilustra cómo varía la frontera de decisión (línea sólida), las bandas de margen (líneas punteadas) y los vectores de soporte (círculos negros).
-2. **`svm_comparativa_c.py`**: Script en Python listo para ejecutar y replicar el experimento en tu entorno local.
 
----
+En una red neuronal sin restricciones, los pesos sinápticos pueden crecer de manera desmedida. Cuando unas pocas conexiones alcanzan magnitudes gigantescas, la red se vuelve "obsesiva": aprende a reaccionar de forma violenta ante fluctuaciones mínimas de los datos de entrenamiento, memorizando el ruido estadístico en lugar de los patrones generales.
 
-### **1. Resumen Comparativo de los Tres Regímenes de `C`**
+* **La analogía del puente y los pilares:**  
+  Imagina que construyes un puente colgante sostenido por cientos de pilares y cables (los pesos de la red). Si permites que dos o tres cables soporten casi toda la tensión con grosores desproporcionados mientras los demás permanecen flojos, ante cualquier racha de viento imprevista (datos nuevos de prueba) el puente oscilará bruscamente y colapsará.
+* **El efecto de la regularización $L_2$:**  
+  La regularización $L_2$ impone una **tasa impositiva al tamaño de los pesos**. Le dice al algoritmo de aprendizaje: *«Puedes aumentar la fuerza de una conexión para reducir el error de predicción, pero cuanto más grande la hagas, mayor será la penalización que deberás pagar en la función de coste»*. Esto obliga a la red a **distribuir la carga de decisión equitativamente entre muchas conexiones pequeñas y moderadas**, produciendo una superficie de predicción suave, estable y resistente a perturbaciones.
 
-Al entrenar un modelo SVM sobre un conjunto no lineal con solapamiento y ruido (150 muestras), el comportamiento de `C` se traduce en las siguientes métricas concretas:
 
-| Valor de `C` | Régimen | Precisión en Entrenamiento | Vectores de Soporte | Comportamiento del Margen | Diagnóstico |
-| :---: | :---: | :---: | :---: | :--- | :--- |
-| **`C = 0.01`** | **Alta Regularización** | **77.3%** | **148 de 150 (98.7%)** | Margen muy ancho; casi todos los puntos actúan como soporte. | **Subajuste (*Underfitting*)**: Alto sesgo, frontera casi lineal que ignora la curvatura real. |
-| **`C = 1.0`** | **Equilibrio Óptimo** | **94.7%** | **48 de 150 (32.0%)** | Margen balanceado; penaliza violaciones sin memorizar el ruido. | **Generalización Óptima**: Buen compromiso sesgo-varianza, captura la forma natural de los datos. |
-| **`C = 100.0`** | **Baja Regularización** | **98.0%** | **23 de 150 (15.3%)** | Margen extremadamente estrecho; se deforma para encerrar anomalías. | **Sobreajuste (*Overfitting*)**: Alta varianza, sensible a puntos aislados y ruido. |
 
----
+## 5. Implementación en Python y Visualización Gráfica
 
-### **2. Interpretación Visual del Gráfico (`svm_parametro_c_comparativa.png`)**
+El siguiente código entrena y compara dos redes neuronales (`MLPClassifier`) sobre un dataset no lineal con ruido (*Two Moons*):
+* **Modelo 1:** Red con alta capacidad y sin penalización (`alpha = 0.0`), que memoriza el ruido.
+* **Modelo 2:** Red regularizada con decaimiento de pesos $L_2$ (`alpha = 0.20`), que produce una frontera suave y contrae la dispersión de parámetros.
 
-```
-┌─────────────────────────┬─────────────────────────┬─────────────────────────┐
-│       C = 0.01          │         C = 1.0         │        C = 100.0        │
-│   (Margen muy blando)   │   (Frontera equilibrada)│   (Margen muy estricto) │
-│                         │                         │                         │
-│  Frontera suave         │  Curva suave            │  Islas y bolsas         │
-│  Tolera muchos errores  │  Aísla clases bien      │  Sensible a cada punto  │
-│  148 vectores soporte   │  48 vectores soporte    │  23 vectores soporte    │
-└─────────────────────────┴─────────────────────────┴─────────────────────────┘
-```
+El script genera una figura analítica de 3 paneles publicada en tu panel de **Studio** como **`regularizacion_l2_redes_neuronales.png`**:
 
-1. **Panel Izquierdo (`C = 0.01` — Penalización mínima por error):**
-   * El algoritmo prioriza maximizar la distancia del margen por encima de clasificar correctamente todas las muestras.
-   * **Consecuencia:** Como el margen es muy ancho, casi la totalidad de las muestras (148 de 150) caen dentro del margen o lo violan, convirtiéndose en vectores de soporte. La frontera es excesivamente rígida y no logra separar adecuadamente las curvas.
+<details>
+<summary>🖥️ Código</summary>
 
-2. **Panel Central (`C = 1.0` — Nivel estándar predeterminado de Scikit-Learn):**
-   * Logra un compromiso armónico entre no cometer demasiados errores y mantener una frontera regularizada.
-   * **Consecuencia:** Solo los puntos limítrofes entre ambas clases (48 muestras) son vectores de soporte; los puntos claramente pertenecientes a cada clase quedan fuera del margen y no ejercen influencia en la decisión.
+```python showLineNumbers
+"""
+Regularización L2 (Weight Decay) en Redes Neuronales Artificiales.
+Programa: Ciencia e Ingeniería de Datos.
+Demostración de fronteras de decisión y contracción de pesos sinápticos.
+"""
 
-3. **Panel Derecho (`C = 100.0` — Penalización severa por error):**
-   * El optimizador trata de que ninguna muestra de entrenamiento quede en el lado equivocado de la frontera.
-   * **Consecuencia:** La curva se vuelve sinuosa y crea "bolsas" o protuberancias para rodear muestras individuales que en realidad eran ruido, lo que provocará fallos cuando lleguen datos nuevos (*out-of-sample data*).
-
----
-
-### **3. Código de Implementación Clave**
-
-El siguiente extracto muestra cómo extraer los vectores de soporte y graficar tanto la frontera como los márgenes en Scikit-Learn:
-
-```python
 import numpy as np
 import matplotlib.pyplot as plt
-from sklearn.svm import SVC
-from sklearn.preprocessing import StandardScaler
 from sklearn.datasets import make_moons
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.neural_network import MLPClassifier
 
-# 1. Preparación de datos y escalado
-X, y = make_moons(n_samples=150, noise=0.25, random_state=42)
-X_scaled = StandardScaler().fit_transform(X)
+# ==============================================================================
+# 1. Generación de Datos con Ruido y Partición Estratificada
+# ==============================================================================
+X, y = make_moons(n_samples=260, noise=0.28, random_state=42)
+X_train, X_val, y_train, y_val = train_test_split(
+    X, y, test_size=0.30, random_state=42, stratify=y
+)
 
-# 2. Entrenamiento con C controlado
-modelo = SVC(C=1.0, kernel='rbf', gamma=0.5)
-modelo.fit(X_scaled, y)
+# Estandarización obligatoria: esencial para que la norma L2 penalice con justicia
+scaler = StandardScaler()
+X_tr = scaler.fit_transform(X_train)
+X_va = scaler.transform(X_val)
 
-# 3. Inspección de vectores de soporte
-vectores_soporte = modelo.support_vectors_
-indices_soporte = modelo.support_
-print(f"Total de vectores de soporte: {len(vectores_soporte)}")
+# ==============================================================================
+# 2. Configuración y Ajuste: Sin Regularización vs. Con Regularización L2
+# ==============================================================================
+# Modelo 1: Sin penalización L2 (alpha=0.0) -> Propenso a sobreajuste
+mlp_sin = MLPClassifier(hidden_layer_sizes=(80, 40), alpha=0.0, max_iter=2500, random_state=42)
+mlp_sin.fit(X_tr, y_train)
 
-# 4. Obtención de márgenes matemáticos (-1, 0, +1)
-# xx, yy representan la cuadrícula bidimensional de la gráfica
-# decision_function devuelve la distancia signada al hiperplano separador
-Z_distancia = modelo.decision_function(np.c_[xx.ravel(), yy.ravel()]).reshape(xx.shape)
+# Modelo 2: Con penalización L2 (alpha=0.20) -> Contracción de pesos sinápticos
+mlp_con = MLPClassifier(hidden_layer_sizes=(80, 40), alpha=0.20, max_iter=2500, random_state=42)
+mlp_con.fit(X_tr, y_train)
 
-# Nivel 0 = Hiperplano separador (frontera)
-# Niveles -1 y +1 = Planos que delimitan el ancho del margen
-plt.contour(xx, yy, Z_distancia, levels=[-1, 0, 1], 
-            linestyles=['--', '-', '--'], colors=['gray', 'black', 'gray'])
+# ==============================================================================
+# 3. Generación de la Malla 2D para Graficar Superficies Continuas
+# ==============================================================================
+h = 0.02
+x_min, x_max = X_tr[:, 0].min() - 0.6, X_tr[:, 0].max() + 0.6
+y_min, y_max = X_tr[:, 1].min() - 0.6, X_tr[:, 1].max() + 0.6
+xx, yy = np.meshgrid(np.arange(x_min, x_max, h), np.arange(y_min, y_max, h))
+grid_pts = np.c_[xx.ravel(), yy.ravel()]
+
+Z_sin = mlp_sin.predict_proba(grid_pts)[:, 1].reshape(xx.shape)
+Z_con = mlp_con.predict_proba(grid_pts)[:, 1].reshape(xx.shape)
+
+pesos_sin = np.concatenate([w.ravel() for w in mlp_sin.coefs_])
+pesos_con = np.concatenate([w.ravel() for w in mlp_con.coefs_])
+
+# ==============================================================================
+# 4. Construcción Gráfica (Fondo Blanco Plano y Paleta Contrastada)
+# ==============================================================================
+fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(18, 5.5), facecolor='white')
+
+# --- Panel 1: Frontera Sin Regularización L2 ---
+ax1.set_facecolor('white')
+ax1.contourf(xx, yy, Z_sin, levels=20, cmap='Blues', alpha=0.35)
+ax1.contour(xx, yy, Z_sin, levels=[0.5], colors='#d55e00', linestyles='--', linewidths=2.0)
+ax1.scatter(X_tr[y_train == 0, 0], X_tr[y_train == 0, 1], color='#0072b2', s=35, edgecolors='k', label='Clase 0')
+ax1.scatter(X_tr[y_train == 1, 0], X_tr[y_train == 1, 1], color='#d55e00', s=35, marker='s', edgecolors='k', label='Clase 1')
+ax1.set_title(
+    f"1. Sin Regularización L2 (alpha = 0.0)\nTrain: {mlp_sin.score(X_tr, y_train)*100:.1f}% | Val: {mlp_sin.score(X_va, y_val)*100:.1f}%\n(Frontera convulsa memorizando ruido)",
+    fontsize=11, fontweight='bold', pad=10
+)
+ax1.set_xlabel("X1 (Estandarizado)", fontsize=10)
+ax1.set_ylabel("X2 (Estandarizado)", fontsize=10)
+ax1.grid(True, linestyle=':', alpha=0.5)
+ax1.legend(loc='upper right', frameon=True, facecolor='white', fontsize=9)
+ax1.spines['top'].set_visible(False)
+ax1.spines['right'].set_visible(False)
+
+# --- Panel 2: Frontera Con Regularización L2 ---
+ax2.set_facecolor('white')
+ax2.contourf(xx, yy, Z_con, levels=20, cmap='Blues', alpha=0.35)
+ax2.contour(xx, yy, Z_con, levels=[0.5], colors='#009e73', linestyles='--', linewidths=2.0)
+ax2.scatter(X_tr[y_train == 0, 0], X_tr[y_train == 0, 1], color='#0072b2', s=35, edgecolors='k', label='Clase 0')
+ax2.scatter(X_tr[y_train == 1, 0], X_tr[y_train == 1, 1], color='#d55e00', s=35, marker='s', edgecolors='k', label='Clase 1')
+ax2.set_title(
+    f"2. Con Regularización L2 (alpha = 0.20)\nTrain: {mlp_con.score(X_tr, y_train)*100:.1f}% | Val: {mlp_con.score(X_va, y_val)*100:.1f}%\n(Frontera suave y generalizada)",
+    fontsize=11, fontweight='bold', pad=10
+)
+ax2.set_xlabel("X1 (Estandarizado)", fontsize=10)
+ax2.set_ylabel("X2 (Estandarizado)", fontsize=10)
+ax2.grid(True, linestyle=':', alpha=0.5)
+ax2.legend(loc='upper right', frameon=True, facecolor='white', fontsize=9)
+ax2.spines['top'].set_visible(False)
+ax2.spines['right'].set_visible(False)
+
+# --- Panel 3: Histograma Comparativo de Magnitud de Pesos ---
+ax3.set_facecolor('white')
+bins = np.linspace(-1.5, 1.5, 30)
+ax3.hist(pesos_sin, bins=bins, color='#d55e00', alpha=0.45, label=f'Sin L2 (std={np.std(pesos_sin):.2f})', edgecolor='black', linewidth=0.5)
+ax3.hist(pesos_con, bins=bins, color='#009e73', alpha=0.6, label=f'Con L2 (std={np.std(pesos_con):.2f})', edgecolor='black', linewidth=0.5)
+ax3.set_title(
+    "3. Contracción de Magnitudes de Pesos Sinápticos\nEfecto del Decaimiento de Pesos (Weight Decay)",
+    fontsize=11, fontweight='bold', pad=10
+)
+ax3.set_xlabel("Valor Numérico del Peso ($w_{ij}$)", fontsize=10)
+ax3.set_ylabel("Frecuencia (Conteo de Parámetros)", fontsize=10)
+ax3.grid(True, linestyle=':', alpha=0.5)
+ax3.legend(loc='upper right', frameon=True, facecolor='white', fontsize=9)
+ax3.spines['top'].set_visible(False)
+ax3.spines['right'].set_visible(False)
+
+fig.suptitle("Efecto Mecánico y Geométrico de la Regularización L2 en Redes Neuronales Artificiales",
+             fontsize=13.5, fontweight='bold', y=0.98)
+plt.tight_layout(rect=[0, 0, 1, 0.94])
+plt.show()
 ```
+</details>
 
 ---
 
-### **4. Regla Práctica para Elegir `C` en Proyectos Reales**
-
-* Si tu conjunto de datos tiene **mucho ruido o etiquetas dudosas**, usa valores **bajos de `C`** (`0.01` a `1.0`) para evitar que el clasificador intente aprender las anomalías.
-* Si el conjunto de datos está **muy limpio** y las clases están nítidamente separadas, puedes permitir valores **más altos de `C`** (`10` a `100`).
-* Cuando uses el kernel RBF, recuerda que **`C` y `gamma` interactúan**: un `gamma` alto hace que cada punto tenga un radio de influencia muy pequeño, lo que amplifica el efecto de un `C` elevado.
+### Análisis del Artefacto Gráfico Publicado en Studio (`regularizacion_l2_redes_neuronales.png`)
+1. **Panel 1 (Sin Regularización $L_2$):** La red intenta clasificar cada muestra anómala individual de entrenamiento, deformando la frontera de decisión en ángulos agudos e islotes innecesarios. La exactitud de validación se resiente debido al sobreajuste.
+2. **Panel 2 (Con Regularización $L_2$):** La penalización cuadrática actúa amortiguando las curvaturas excesivas. La frontera de probabilidad se transforma en una curva continua y natural que ignora los puntos ruidosos aislados, mejorando la generalización sobre datos no vistos.
+3. **Panel 3 (Histograma de Parámetros):** Ilustra el efecto directo del decaimiento de pesos (*Weight Decay*). Mientras que los pesos del modelo sin regularizar (color naranja) se dispersan ampliamente con una desviación estándar elevada ($\sigma = 0,39$), los pesos regularizados con $L_2$ (color verde) se agrupan firmemente en torno a cero con una dispersión mucho menor ($\sigma = 0,22$).
 
 ---
 
-🎯 ¿Te gustaría que probemos este mismo ajuste de `C` sobre el dataset real del Titanic para ver cómo impacta en la matriz de confusión y en la curva ROC de los pasajeros?
+## 6. Consideraciones Críticas en Ingeniería de Datos y MLOps
+
+1. **Estandarización Obligatoria de Características:**  
+   Dado que la norma $L_2$ suma directamente los cuadrados de los pesos ($w^2$), si una variable predictora de entrada tiene una escala numérica muy pequeña, su peso asociado necesitará ser gigantesco para generar impacto en la neurona. La regularización castigará y neutralizará desproporcionadamente a esa variable sin que sea redundante. Es indispensable aplicar `StandardScaler` (media 0 y varianza unitaria) a todos los atributos antes de alimentar la red.
+2. **Exclusión de Parámetros de Normalización (*BatchNorm*):**  
+   Al implementar arquitecturas profundas con *Batch Normalization* o *Layer Normalization*, los parámetros escalares de escala ($\gamma$) y desplazamiento ($\beta$) **no deben someterse a decaimiento de pesos**. Castigarlos perturba la estabilidad de las distribuciones internas que la propia normalización busca mantener.
+3. **Sintonización del Hiperparámetro $\lambda$:**  
+   En marcos de trabajo de producción, el valor de $\lambda$ (o `weight_decay`) típicamente se explora en escalas logarítmicas (por ejemplo, $10^{-5}, 10^{-4}, 10^{-3}, 10^{-2}$) mediante validación cruzada estratificada o búsqueda bayesiana, deteniendo el incremento en cuanto la pérdida de validación comience a subir por subajuste (*underfitting*).
+

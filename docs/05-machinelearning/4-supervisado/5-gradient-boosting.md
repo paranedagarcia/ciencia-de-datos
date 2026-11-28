@@ -22,7 +22,7 @@ La característica distintiva del gradient boosting es su enfoque de **ensamblad
 
 3. **Minimización de la Pérdida**: El método utiliza el concepto de **gradiente** (que es la pendiente de una función) para determinar la dirección en la que deben ajustarse los parámetros del modelo, con el objetivo de minimizar la función de pérdida. Este proceso es similar a cómo el algoritmo de Descenso de Gradiente (Gradient Descent) se utiliza en redes neuronales para optimizar los pesos.
 
-## Parámetros y Ventajas
+### Parámetros y Ventajas
 Los modelos de gradient boosting suelen utilizar árboles poco profundos (a menudo con una profundidad máxima de uno a cinco niveles) y dependen de una fuerte pre-poda, en lugar de la aleatoriedad, para controlar la complejidad.
 
 Dos parámetros clave para sintonizar este modelo son:
@@ -134,10 +134,8 @@ flowchart TD
 *   **Impacto Teórico:** **Reduce drásticamente el sesgo** del modelo construyendo un estimador fuerte a partir de componentes simples. Suelen ser los modelos tabulares más competitivos en la práctica y en competiciones de ciencia de datos.
 
 
-<br/>
 
 ### Bagging
-
 
 Tradicionalmente, en el **Gradient Boosting estándar**, cada nuevo árbol que se construye en la secuencia examina el **100% de los datos** y evalúa **todas las variables disponibles** para corregir los errores cometidos por los árboles anteriores. 
 
@@ -155,7 +153,6 @@ La incorporación del principio de Bagging (muestreo aleatorio de filas y column
 En un algoritmo de Gradient Boosting, el principio de **Bagging** se implementa principalmente a través de dos mecanismos de inyección de estocasticidad:
 
 <br/>
-
 
 | Submuestreo de filas | Submuestreo de columnas |
 | :--- | :---|
@@ -256,8 +253,6 @@ Es importante distinguir entre dos formas en las que los ingenieros de datos apl
 
 
 
-<br/>
-
 ### Boosting
 
 Para comprender qué es la técnica de **Boosting** (estimulación o refuerzo), resulta muy pedagógico compararla con la técnica de **Bagging** (*Random Forest*) que revisamos anteriormente:
@@ -282,16 +277,21 @@ Formalmente, el **Boosting** es un metaalgoritmo de aprendizaje supervisado por 
 #### ¿Cómo Opera Paso a Paso el *Boosting* en *Gradient Boosting*?
 
 El procedimiento secuencial se ejecuta mediante el siguiente ciclo determinista:
-
+<center>
 ```mermaid
+---
+config:
+  layout: grid
+---
 flowchart TD
         A["Paso 0: Predicción base constante F₀(x)<br/>Ejemplo: promedio de los datos"] --> B["Paso 1: Calcular residuos o pendientes de error<br/>rᵢ = yᵢ − Fₘ₋₁(xᵢ)"]
         B --> C["Paso 2: Entrenar un árbol nuevo hₘ(x)<br/>para predecir los residuos rᵢ"]
         C --> D["Paso 3: Actualizar el ensamble con shrinkage η<br/>Fₘ(x) = Fₘ₋₁(x) + η · hₘ(x)"]
-        D --> E("¿Se alcanzó M iteraciones<br/>o se activó la parada temprana?")
+        D --> E{"¿M iteraciones<br/>o parada temprana?"}
         E -- "No" --> B
-        E -- "Sí" --> F["Modelo final Fₘ(x) listo"]
+        E -- "Sí" --> F(["Modelo final Fₘ(x) listo"])
 ```
+</center>
 
 1. **Paso 0 — Inicialización:**  
    El ensamble comienza con una constante inicial $F_0(x)$ que minimiza la pérdida global. En problemas de regresión con pérdida cuadrática, esta constante es simplemente el **promedio de la variable objetivo** ($F_0(x) = \bar{y}$); en clasificación binaria, es el logaritmo de probabilidades a priori (*log-odds* base).
@@ -354,7 +354,7 @@ $$r_{im} = -\left[ \frac{\partial \mathcal{L}(y_i, F(x_i))}{\partial F(x_i)} \ri
 
 #### Implementación de Boosting
 
-
+...
 
 #### ¿Cómo se Construye la Frontera Ronda tras Ronda?
 

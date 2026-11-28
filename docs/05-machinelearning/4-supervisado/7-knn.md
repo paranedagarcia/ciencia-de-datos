@@ -18,8 +18,6 @@ El algoritmo **K-Nearest Neighbors** (abreviado **k-NN** o *k-Vecinos Más Cerca
 
 
 
-### Definición
-
 Formalmente, **k-NN** es un algoritmo de **aprendizaje supervisado** que clasifica o predice el valor de una nueva observación en función de la proximidad geométrica respecto a los datos previamente etiquetados. Pertenece a tres categorías teóricas fundamentales:
 
 ```
@@ -85,7 +83,7 @@ $$
 
 *(También puede formularse como un promedio ponderado inversamente por la distancia: $w_i = \frac{1}{d(x, q_i)}$, dando más peso a las muestras más próximas)*.
 
----
+
 
 ### El Hiperparámetro $k$ 
 **y el Dilema Sesgo-Varianza**
@@ -116,64 +114,11 @@ Valores Pequeños de k (ej. k = 1 o 2)                  Valores Grandes de k (ej
 3. **Alto Coste en Memoria e Inferencia:**  
    Al ser un estimador basado en instancias, requiere almacenar el dataset completo en memoria RAM. Para mitigar la latencia de búsqueda en grandes volúmenes de datos se recurre a estructuras de datos indexadas en árbol como **KD-Trees** o **Ball Trees**.
 
----
 
-### Implementación de Referencia
 
-```python showLineNumbers
-"""
-Ejemplo Académico de k-Nearest Neighbors con Estandarización y Validación Cruzada.
-"""
-from sklearn.datasets import load_iris
-from sklearn.model_selection import train_test_split, GridSearchCV
-from sklearn.preprocessing import StandardScaler
-from sklearn.pipeline import Pipeline
-from sklearn.neighbors import KNeighborsClassifier
-from sklearn.metrics import accuracy_score, classification_report
+## **El Dilema Sesgo-Varianza**
 
-# 1. Carga de datos reales
-iris = load_iris()
-X, y = iris.data, iris.target
-
-# 2. Partición estratificada (75% Train, 25% Test)
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.25, random_state=42, stratify=y
-)
-
-# 3. Pipeline: Escalado estándar seguido del clasificador k-NN
-pipeline_knn = Pipeline([
-    ('scaler', StandardScaler()),
-    ('knn', KNeighborsClassifier(metric='euclidean'))
-])
-
-# 4. Búsqueda de hiperparámetros para k (GridSearchCV)
-parametros = {'knn__n_neighbors':}
-grid = GridSearchCV(pipeline_knn, param_grid=parametros, cv=5, scoring='accuracy')
-grid.fit(X_train, y_train)
-
-# 5. Evaluación en el conjunto de prueba independiente
-mejor_modelo = grid.best_estimator_
-y_pred = mejor_modelo.predict(X_test)
-
-print(f"Mejor valor de k encontrado: {grid.best_params_['knn__n_neighbors']}")
-print(f"Exactitud en Test Set: {accuracy_score(y_test, y_pred) * 100:.2f}%\n")
-print(classification_report(y_test, y_pred, target_names=iris.target_names))
-```
-
-## 
-
-# Manual de Estudio: El Dilema Sesgo-Varianza en *K-Nearest Neighbors* (k-NN)
-
-**Programa Académico:** Ciencia e Ingeniería de Datos  
-**Nivel:** Pregrado Avanzado / Postgrado  
-**Módulo:** Fronteras de Decisión no Lineales, Complejidad de Modelos y Calibración del Hiperparámetro $k$  
-**Dataset Utilizado:** *Wine Recognition Dataset* (Dos biomarcadores químicos continuos: *Flavonoides* e *Intensidad de Color*)
-
----
-
-## 1. Fundamentos Conceptuales: ¿Cómo Afecta $k$ a la Frontera de Decisión?
-
-### A. Explicación en Términos Sencillos: El Radio de Confianza de los Vecinos
+#### A. El Radio de Confianza de los Vecinos
 Imagina que te encuentras en un mapa topográfico donde conviven tres grupos distintos de agricultores (*Cultivar 1, Cultivar 2 y Cultivar 3*). Para decidir a qué grupo pertenece un nuevo terreno, consultas a los vecinos circundantes:
 
 1. **Cuando consultas a solo 1 vecino ($k = 1$ — Sobreajuste o Paranoia Local):**  
@@ -183,9 +128,8 @@ Imagina que te encuentras en un mapa topográfico donde conviven tres grupos dis
 3. **Cuando consultas a demasiados vecinos ($k = 30$ — Subajuste o Pérdida de Detalle):**  
    Si amplías tanto el radio de búsqueda que consultas a 30 vecinos a la vez, el grupo mayoritario de la región terminará ganando casi siempre por simple densidad poblacional. Las bolsas locales legítimas y los detalles finos de la frontera se borran, produciendo una línea divisoria **excesivamente simplificada y rígida**.
 
----
 
-### B. Fundamentación Técnica y Formulación Matemática
+#### B. Formulación Matemática
 
 En el algoritmo **k-NN**, el hiperparámetro $k$ controla de forma inversamente proporcional los **grados de libertad efectivos** del modelo. A diferencia de los modelos paramétricos (donde la complejidad aumenta con el número de parámetros), en k-NN:
 
@@ -196,9 +140,9 @@ $$\text{Grados de Libertad Efectivos} \approx \frac{N}{k}$$
 * **$k$:** Número de vecinos considerados para la votación.
 * **Interpretación:** Cuando $k = 1$, los grados de libertad son $N$ (máxima flexibilidad y complejidad; el modelo puede adaptarse a cada punto individual). A medida que $k \to N$, los grados de libertad colapsan hacia $1$, convirtiendo al modelo en una constante global (la clase mayoritaria de todo el dataset).
 
----
 
-#### 2. Estimación de Probabilidad a Posteriori:
+
+#### Estimación de Probabilidad a Posteriori:
 Dado un punto de consulta $x$ y su vecindario $\mathcal{N}_k(x)$, la probabilidad condicional de pertenecer a la clase $c$ es:
 
 $$
@@ -211,13 +155,50 @@ $$
 * **$\mathbb{I}(y_i = c)$:** Función indicadora binaria; vale $1$ si el vecino $i$ pertenece a la categoría $c$, y $0$ si pertenece a otra.
 * **$\frac{1}{k}$:** Promedio de votos. Si $k=5$ y 4 vecinos son de la clase 1, la probabilidad estimada es $\frac{4}{5} = 0,80$ (80%).
 
----
 
-## 2. Implementación Completa en Python y Generación Gráfica
+### 🖥️ Implementación en Python
+
+<Tabs>
+<TabItem value="mnp" label="Antecedentes" default>
+<div class="alert alert--primary">
+**Dataset Wine**
+
+(Dos biomarcadores químicos continuos: *Flavonoides* e *Intensidad de Color*)
 
 El siguiente código estandariza las variables, ajusta los clasificadores para $k=1$, $k=5$ y $k=30$, evalúa la curva de sesgo-varianza en $k \in$ y genera el gráfico comparativo multipanel:
 
-```python
+![](img/knn-wine.png)
+
+#### Análisis del gráfico
+
+**Fila Superior: Geometría de las Fronteras de Decisión (Paneles 1, 2 y 3)**
+1. **Panel 1 ($k = 1$ — Mosaicos de Voronoi y Sobreajuste):**  
+   * La frontera de decisión está fragmentada y llena de ángulos rectos e incisiones agudas.
+   * En el sector inferior central (región de cuadrados amarillos del *Cultivar 2*), se aprecian **pequeñas "islas" o penínsulas azules y rojas** creadas exclusivamente para envolver a puntos aislados o atípicos.
+   * La exactitud en entrenamiento es un engañoso **100,0%**, pero en datos nuevos la frontera es hipersensible a pequeñas perturbaciones.
+2. **Panel 2 ($k = 5$ — Suavizado por Votación):**  
+   * Las islas artificiales desaparecen. La frontera se convierte en una serie de curvas continuas y suaves que delimitan con claridad el triángulo superior rojo (*Cultivar 3*), la franja derecha azul (*Cultivar 1*) y la zona inferior amarilla (*Cultivar 2*).
+   * La exactitud de prueba se mantiene robusta y la frontera resiste el ruido de medición.
+3. **Panel 3 ($k = 30$ — Aplanamiento por Subajuste):**  
+   * La frontera divisoria entre el *Cultivar 2* y el *Cultivar 1* se aplana en una línea casi vertical uniforme.
+   * El límite se desplaza en perjuicio de las zonas de menor densidad de puntos: los puntos de borde son "tragados" por la masa de 30 vecinos circundantes, provocando que la exactitud caiga a su nivel más bajo (**85,2%**).
+
+
+**Fila Inferior: Dinámica del Dilema Sesgo-Varianza (Paneles 4 y 5)**
+* **Panel 4 (La Curva Clásica del Aprendizaje):**  
+   * **Curva de Entrenamiento (Azul):** Desciende de forma monótona desde el 100% en $k=1$ hacia el 92% a medida que $k$ crece, reflejando cómo el modelo pierde la capacidad de memorizar cada muestra.
+   * **Curva de Prueba (Naranja):** Presenta la forma cóncava clásica de libro de texto:
+     * En la **Zona Azul ($k \le 3$)**, la exactitud sufre por sobreajuste.
+     * En la **Zona Verde ($k \in$)**, la exactitud alcanza su máximo histórico global (alcanzando hasta un **92,6% en $k=9$**).
+     * En la **Zona Rosa ($k > 20$)**, la exactitud decae de forma constante hasta el 85%, manifestando el subajuste por sesgo excesivo.
+* **Panel 5 (Brecha Cuantitativa de Generalización):**  
+   * Muestra visualmente la discrepancia $\Delta = |Train - Test|$: para $k=1$ la brecha es de **9,3 puntos porcentuales**, mientras que para $k=30$ la brecha se reduce a **5,1 puntos**, pero a costa de un modelo excesivamente torpe que rinde mal tanto en entrenamiento como en prueba.
+
+</div>
+</TabItem>
+<TabItem value="mnp-python" label="🖥️ Código">
+
+```python showLineNumbers
 """
 Visualización Comparativa de Fronteras de Decisión en k-NN.
 Dilema Sesgo-Varianza: Impacto de k (k=1, k=5, k=30) sobre el Wine Dataset.
@@ -239,9 +220,13 @@ from sklearn.metrics import accuracy_score
 # ==============================================================================
 wine = load_wine()
 # Seleccionamos Flavonoides (col 6) e Intensidad de Color (col 9) para mapeo 2D
-X = wine.data[:,]
+X = wine.data[:, [6, 9]]
 y = wine.target
 nombres_clases = ['Cultivar 1', 'Cultivar 2', 'Cultivar 3']
+# imprime de los primeros 5 registros
+print(X[:5])
+print(y[:5])
+print([nombres_clases[i] for i in y[:5]])
 
 # Partición Estratificada (70% Train, 30% Test)
 X_train, X_test, y_train, y_test = train_test_split(
@@ -372,9 +357,9 @@ ks = ['k = 1', 'k = 5', 'k = 30']
 x_b = np.arange(len(ks))
 w = 0.35
 
-tr_vals = [resultados_k['train'], resultados_k['train'], resultados_k['train']]
-te_vals = [resultados_k['test'], resultados_k['test'], resultados_k['test']]
-brechas = [tr_vals[i] - te_vals[i] for i in range(3)]
+tr_vals = [resultados_k[k]['train'] for k in (1, 5, 30)]
+te_vals = [resultados_k[k]['test'] for k in (1, 5, 30)]
+brechas = [abs(tr_vals[i] - te_vals[i]) for i in range(3)]
 
 ax_barras.bar(x_b - w/2, tr_vals, width=w, color='#0277bd', label='Train Acc', edgecolor='#212121', linewidth=0.5)
 ax_barras.bar(x_b + w/2, te_vals, width=w, color='#d84315', label='Test Acc', edgecolor='#212121', linewidth=0.5)
@@ -401,13 +386,15 @@ fig.suptitle("Análisis Experimental de Fronteras de Decisión en K-Nearest Neig
              fontsize=14, fontweight='bold', y=0.985)
 plt.subplots_adjust(top=0.90, bottom=0.08, left=0.06, right=0.97)
 
-plt.savefig('/workspace/scratch/knn_fronteras_decision_comparativa.png', dpi=200, bbox_inches='tight')
+#plt.savefig('/workspace/scratch/knn_fronteras_decision_comparativa.png', dpi=200, bbox_inches='tight')
 plt.show()
 ```
+</TabItem>
+</Tabs>
 
----
 
-## 3. Análisis Cuantitativo de los Resultados
+
+#### Análisis de los Resultados
 
 Al evaluar los tres escenarios en el conjunto de datos de prueba independiente ($N = 54$), se obtienen las siguientes métricas exactas:
 
@@ -417,39 +404,8 @@ Al evaluar los tres escenarios en el conjunto de datos de prueba independiente (
 | **$k = 5$** | **96,77%** | **88,89%** | **7,88%** | **Zona Óptima / Balance:** La frontera neutraliza fluctuaciones locales y preserva la curvatura general. |
 | **$k = 30$** | **90,32%** | **85,19%** | **5,13%** | **Subajuste (*High Bias*):** Caída en test; la vecindad masiva absorbe regiones válidas de clases minoritarias. |
 
----
 
-## 4. Análisis del Artefacto Gráfico Publicado en Studio
-
-El gráfico analítico generado ha sido publicado en tu panel de **Studio** como **`knn_fronteras_decision_comparativa.png`**:
-
-### Fila Superior: Geometría de las Fronteras de Decisión (Paneles 1, 2 y 3)
-1. **Panel 1 ($k = 1$ — Mosaicos de Voronoi y Sobreajuste):**  
-   * La frontera de decisión está fragmentada y llena de ángulos rectos e incisiones agudas.
-   * En el sector inferior central (región de cuadrados amarillos del *Cultivar 2*), se aprecian **pequeñas "islas" o penínsulas azules y rojas** creadas exclusivamente para envolver a puntos aislados o atípicos.
-   * La exactitud en entrenamiento es un engañoso **100,0%**, pero en datos nuevos la frontera es hipersensible a pequeñas perturbaciones.
-2. **Panel 2 ($k = 5$ — Suavizado por Votación):**  
-   * Las islas artificiales desaparecen. La frontera se convierte en una serie de curvas continuas y suaves que delimitan con claridad el triángulo superior rojo (*Cultivar 3*), la franja derecha azul (*Cultivar 1*) y la zona inferior amarilla (*Cultivar 2*).
-   * La exactitud de prueba se mantiene robusta y la frontera resiste el ruido de medición.
-3. **Panel 3 ($k = 30$ — Aplanamiento por Subajuste):**  
-   * La frontera divisoria entre el *Cultivar 2* y el *Cultivar 1* se aplana en una línea casi vertical uniforme.
-   * El límite se desplaza en perjuicio de las zonas de menor densidad de puntos: los puntos de borde son "tragados" por la masa de 30 vecinos circundantes, provocando que la exactitud caiga a su nivel más bajo (**85,2%**).
-
----
-
-### Fila Inferior: Dinámica del Dilema Sesgo-Varianza (Paneles 4 y 5)
-* **Panel 4 (La Curva Clásica del Aprendizaje):**  
-   * **Curva de Entrenamiento (Azul):** Desciende de forma monótona desde el 100% en $k=1$ hacia el 92% a medida que $k$ crece, reflejando cómo el modelo pierde la capacidad de memorizar cada muestra.
-   * **Curva de Prueba (Naranja):** Presenta la forma cóncava clásica de libro de texto:
-     * En la **Zona Azul ($k \le 3$)**, la exactitud sufre por sobreajuste.
-     * En la **Zona Verde ($k \in$)**, la exactitud alcanza su máximo histórico global (alcanzando hasta un **92,6% en $k=9$**).
-     * En la **Zona Rosa ($k > 20$)**, la exactitud decae de forma constante hasta el 85%, manifestando el subajuste por sesgo excesivo.
-* **Panel 5 (Brecha Cuantitativa de Generalización):**  
-   * Muestra visualmente la discrepancia $\Delta = |Train - Test|$: para $k=1$ la brecha es de **9,3 puntos porcentuales**, mientras que para $k=30$ la brecha se reduce a **5,1 puntos**, pero a costa de un modelo excesivamente torpe que rinde mal tanto en entrenamiento como en prueba.
-
----
-
-## 5. Tabla Resumen: Comparativa de Extremos en k-NN
+**Tabla Resumen: Comparativa de Extremos en k-NN**
 
 | Dimensión Técnica | $k$ Pequeño ($k = 1$) | $k$ Intermedio ($k = 5 \text{ a } 15$) | $k$ Grande ($k = 30+$) |
 | :--- | :--- | :--- | :--- |
@@ -460,7 +416,7 @@ El gráfico analítico generado ha sido publicado en tu panel de **Studio** como
 
 <br/>
 
-## Selección K óptimo
+## **Selección K óptimo**
 
 
 En **k-NN**, el valor de $k$ no es un parámetro que el algoritmo aprenda por sí solo a partir de los datos, sino un **hiperparámetro** que el científico o ingeniero de datos debe calibrar. Determina cuántos vecinos cercanos emitirán su voto para clasificar una nueva muestra.
@@ -473,9 +429,8 @@ En **k-NN**, el valor de $k$ no es un parámetro que el algoritmo aprenda por s�
 **¿Cómo encontramos el valor óptimo?**  
 No existe un número mágico universal, ya que el $k$ ideal depende de la complejidad de la frontera, el nivel de ruido y la cantidad de datos disponibles. Por tanto, la selección se realiza de manera empírica probando sistemáticamente un rango de valores de $k$ y midiendo su capacidad real de generalización sobre datos no vistos.
 
----
 
-## 2. Métodos Principales para Determinar el $k$ Óptimo
+### Métodos Principales
 
 ```
                         Metodologías de Selección de k
@@ -486,7 +441,7 @@ No existe un número mágico universal, ya que el $k$ ideal depende de la comple
    k ≈ √N (orden de magnitud)      Gráfica empírica de codo        Validación cruzada estratificada (K-Fold)
 ```
 
-### A. Regla Heurística Empírica de Referencia
+#### A. Regla Heurística Empírica de Referencia
 Una guía inicial clásica en la literatura estadística consiste en fijar el orden de magnitud inicial de $k$ en función del tamaño del conjunto de entrenamiento:
 
 $$k \approx \sqrt{N}$$
@@ -496,17 +451,17 @@ $$k \approx \sqrt{N}$$
   * **Uso práctico:** Si disponemos de $N = 100$ muestras, un rango razonable de búsqueda inicial se sitúa alrededor de $\sqrt{100} = 10$.  
   * **Regla de paridad:** En problemas de **clasificación binaria**, se eligen siempre **valores impares de $k$** (ej. 3, 5, 7, 9) para evitar empates matemáticos en la votación. En problemas multiclase, se procura que $k$ no sea múltiplo del número de clases $C$.
 
----
 
-### B. El Método de la Curva de Error / Exactitud
+
+#### B. El Método de la Curva de Error / Exactitud
 Consiste en entrenar el clasificador para cada valor entero $k \in [1, K_{\max}]$, evaluar su desempeño tanto en el conjunto de entrenamiento como en el de validación o prueba, y graficar las curvas resultantes:
 1. Conforme $k$ crece desde 1, el error de validación suele descender rápidamente porque se amortigua el ruido local.
 2. Se alcanza un punto mínimo de error (o pico de exactitud): **la zona óptima**.
 3. Si $k$ sigue aumentando, el error de validación comienza a subir nuevamente debido a la pérdida de flexibilidad del modelo (subajuste). El valor óptimo es aquel que minimiza este error de validación.
 
----
 
-### C. El Estándar Riguroso: Búsqueda Exhaustiva con Validación Cruzada (*GridSearchCV*)
+
+#### C. El Estándar Riguroso: Búsqueda Exhaustiva con Validación Cruzada (*GridSearchCV*)
 Probar diferentes valores de $k$ directamente sobre el conjunto de prueba final (*test set*) introduce **fuga de información (*data leakage*)**: el hiperparámetro terminaría sobreajustándose a ese conjunto específico. 
 
 El estándar en ingeniería de datos es aplicar **Validación Cruzada en $K$ Pliegues (*Stratified K-Fold Cross-Validation*)** sobre el subconjunto de entrenamiento:
@@ -539,9 +494,9 @@ $$
 k^* = \arg\max_{k \in \mathcal{K}} \text{CV}(k)
 $$
 
----
 
-## 3. Implementación Práctica en Python con `scikit-learn`
+
+### Implementación con `scikit-learn`
 
 El siguiente script aplica una canalización (*Pipeline*) con estandarización obligatoria de variables (`StandardScaler`), realiza un barrido de hiperparámetros para $k \in$ usando `GridSearchCV` sobre el dataset real **Wine**, y genera la gráfica para ubicar visualmente el $k$ óptimo:
 
@@ -657,14 +612,15 @@ plt.tight_layout()
 plt.show()
 ```
 
----
 
-## 4. Criterios de Selección y Buenas Prácticas en Ingeniería de Datos
+### Buenas prácticas
 
 1. **Estandarizar dentro de cada pliegue (*Pipelines*):**  
    Nunca apliques `fit_transform` sobre todo el dataset antes de la validación cruzada. Utilizar un `Pipeline` garantiza que la media y la desviación estándar se calculen únicamente con los datos del pliegue de entrenamiento correspondiente, evitando la fuga de información hacia los datos de validación.
+
 2. **Uso de la Regla del Error Estándar (*1-SE Rule*):**  
    Si varios valores de $k$ obtienen precisiones muy similares, es buena práctica aplicar el principio de parsimonia: **elegir el valor de $k$ más grande que se encuentre dentro de una desviación estándar del mejor resultado**. Un $k$ mayor produce un modelo con límites más suaves, menor varianza y mayor tolerancia al ruido en producción.
+   
 3. **Optimización Conjunta de la Ponderación:**  
    Al buscar el $k$ óptimo en `GridSearchCV`, es recomendable evaluar simultáneamente el parámetro `weights`:
    * `weights='uniform'`: Todos los $k$ vecinos tienen el mismo peso en la votación.
