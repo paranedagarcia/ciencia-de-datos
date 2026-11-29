@@ -11,6 +11,10 @@ utiliza un rango de 0 a 100 para establecer el nivel comparativo de uso. Agrega 
 TASK:
 Crea un diagrama tipo radar utilizando mermaid, para comparar el nivel de uso de cada rol
 
+import YouTubeVideo from '@site/src/components/YouTubeVideo';
+
+<YouTubeVideo id="iNoOj41oRYY" title="Etica y regulación en la IA" />
+
 ## iconos
 📑​📦​📚​📄​📁​📂​📈​📉​📊​📋​📌​📐​🛠️​​⚙️​🗜️​
 
@@ -335,3 +339,13 @@ Explícame cómo funciona el Dropout
 ¿Cómo se aplica el Early Stopping?
 
 ¿Qué diferencias hay entre L1 y L2?
+¿Cómo se aplica la regularización en redes profundas?
+
+¿Qué es el descenso de gradiente estocástico?
+
+Muéstrame un ejemplo con ElasticNet
+¿Cómo se optimizan los hiperparámetros de ElasticNet con validación cruzada?
+
+Muéstrame un ejemplo de ElasticNet aplicado en una red neuronal con PyTorch
+
+¿Qué diferencias hay entre Ridge, Lasso y ElasticNet ante multicolinealidad?
