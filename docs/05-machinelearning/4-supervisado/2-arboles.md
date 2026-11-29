@@ -382,6 +382,342 @@ for i, passenger in enumerate(sample_passengers):
 Los árboles de decisión son la base de algoritmos más avanzados como Random Forest y Gradient Boosting. Su principal ventaja es la interpretabilidad y facilidad de visualización, aunque pueden sobreajustar si no se podan o regulan adecuadamente.
 
 
+## 📌 **Cómo leer un árbol**
+
+Un **árbol de decisión** funciona de manera análoga al clásico juego de las "20 preguntas": divide progresivamente un conjunto de datos mediante reglas lógicas simples (*si ocurre X, ve por la izquierda; de lo contrario, ve por la derecha*) hasta aislar grupos homogéneos y emitir una predicción. En este contexto, cada **nodo** (caja rectangular) actúa como una estación de inspección donde se evalúa qué tan mezclados están los datos que llegaron hasta ese punto y qué pregunta permite separarlos mejor.
+
+![](img/arbol-titanic.png)
+
+En un árbol de clasificación generado con `scikit-learn` (como el de la imagen del Titanic), cada caja contiene hasta **cinco líneas de información** y un código de color. Tomando como referencia el **nodo raíz** (el rectángulo superior), cada elemento se interpreta de la siguiente manera:
+
+1. **Regla o condición de división (`Sex_male <= 0.5`)**
+    * **Qué indica:** Es la prueba lógica (*test*) que el algoritmo seleccionó como la más informativa para partir los datos en dos subconjuntos.
+
+    * **Cómo leerla:** Como los algoritmos requieren entradas numéricas, la variable categórica sexo fue transformada mediante *One-Hot Encoding* en una variable binaria (`Sex_male`), donde $0$ representa mujer y $1$ representa hombre. Evaluar `Sex_male <= 0.5` equivale a preguntar: *"¿Es el pasajero una mujer?"*.
+
+    * **Dirección de las ramas:** Por convención en `scikit-learn`, si la condición es **verdadera (`True`)**, los datos viajan hacia el nodo hijo izquierdo (mujeres); si es **falsa (`False`)**, viajan hacia el nodo hijo derecho (hombres).
+
+    * **Nota sobre los nodos hoja:** Observarás que los cuatro rectángulos inferiores **no tienen esta primera línea**. Esto se debe a que son **nodos terminales u hojas (*leaf nodes*)**: puntos donde el árbol detiene su crecimiento y entrega la decisión final sin volver a dividir los datos.
+
+
+
+2. **Índice de impureza Gini (`gini = 0.439`)**
+    * **Qué indica:** Mide el grado de desorden o mezcla de clases dentro del nodo. Un valor de **$0.0$** significa **pureza total** (todos los registros del nodo pertenecen a una única clase), mientras que en un problema binario el valor máximo de impureza es **$0.5$** (una mezcla exacta de $50\%$ y $50\%$).
+
+    * **Definición matemática:** Para un nodo con $C$ clases distintas, la impureza Gini ($G$) se calcula como:
+
+    $$
+    G = 1 - \sum_{i=1}^{C} p_i^2
+    $$
+
+    Donde:
+    * $C$: Número total de clases de la variable objetivo (en el Titanic, $C = 2$: sobrevivir o no sobrevivir).
+    * $p_i$: Proporción (probabilidad empírica) de observaciones que pertenecen a la clase $i$ dentro de ese nodo específico.
+
+
+    * **Verificación en el nodo raíz:** Con $1016$ pasajeros que no sobrevivieron y $491$ que sí lo hicieron sobre un total de $1507$:
+
+$$
+G = 1 - \left(\frac{1016}{1507}\right)^2 - \left(\frac{491}{1507}\right)^2 = 1 - (0.6742)^2 - (0.3258)^2 \approx 0.439
+$$
+
+
+3. **Cantidad de muestras (`samples = 1507`)**
+    * **Qué indica:** El número total de registros (pasajeros) del conjunto de entrenamiento que han llegado hasta ese nodo tras superar los filtros de los nodos superiores.
+
+    * **Propiedad de conservación:** La suma de las muestras de los nodos hijos siempre es igual a las muestras de su nodo padre. En el primer nivel, $336\text{ (izquierda)} + 1171\text{ (derecha)} = 1507$.
+
+
+4. **Distribución por clase (`value = [1016.0, 491.0]`)**
+    * **Qué indica:** Es un vector que desglosa cuántas observaciones de cada categoría existen dentro del nodo, ordenadas según el índice interno de las clases (`[Clase 0, Clase 1]`).
+
+
+    * **Cómo leerlo:** En el nodo raíz hay **$1016$ pasajeros de la clase `No**` (no sobrevivieron) y **$491$ pasajeros de la clase `Si**` (sobrevivieron). La suma de los elementos de este vector siempre coincide con el valor de `samples` ($1016 + 491 = 1507$). (Nota: los decimales `.0` suelen aparecer cuando el modelo se entrenó aplicando pesos de balanceo `class_weight` o mediante muestreo ponderado).
+
+
+5. **Clase asignada (`class = No`)**
+    * **Qué indica:** Es la predicción que emitiría el modelo si el recorrido se detuviera en ese nodo. Se determina por **votación mayoritaria** (la clase con el valor más alto en el vector `value`). Como $1016 > 491$, la etiqueta asignada en la raíz es `No`.
+
+
+6. **Codificación visual mediante colores**
+    * El tono naranja representa la clase mayoritaria `No` y el azul representa la clase `Si`. La **intensidad o saturación del color** es inversamente proporcional al índice `gini`: cuanto más puro es el nodo (menor `gini`), más intenso es su color; cuanto más cercano a $0.5$ está el índice Gini, más pálido o cercano al blanco se vuelve el rectángulo (como ocurre en la hoja inferior izquierda con `gini = 0.468`, donde hay $37$ `No` frente a $62$ `Si`).
+
+
+
+
+### Trazabilidad de una predicción
+
+Para consolidar la lectura del diagrama, observemos cómo el modelo clasifica a un **niño varón de 3 años** (`Sex_male = 1`, `Age = 3.0`):
+
+| Paso en el árbol | Nodo evaluado | Evaluación de la regla | Resultado y ruta | Estado del subgrupo |
+| --- | --- | --- | --- | --- |
+| **1. Inicio** | **Nodo Raíz** | ¿`Sex_male <= 0.5`? ($1 \le 0.5$) | **False** $\rightarrow$ Rama derecha | Descarta a las $336$ mujeres; quedan $1171$ hombres (`class = No`). |
+| **2. Nivel 1** | **Nodo Derecho** | ¿`Age <= 4.5`? ($3.0 \le 4.5$) | **True** $\rightarrow$ Rama izquierda | Filtra solo a los niños hombres menores de 4.5 años ($21$ casos). |
+| **3. Final** | **Hoja 3** | *Sin regla (nodo terminal)* | **Predicción: `class = Si**` | De los $21$ niños en este grupo, $15$ sobrevivieron y $6$ no (`gini = 0.408`). |
+
+Este recorrido ilustra la regla histórica de *"mujeres y niños primero"*: aunque ser hombre reduce inicialmente la probabilidad de supervivencia (`value = [927.0, 244.0]`), al descender al grupo de niños pequeños (`Age <= 4.5`) la proporción se invierte y el modelo predice la supervivencia con un $\frac{15}{21} \approx 71.4\%$ de confianza empírica.
+
+
+
+### Ganancia de información
+**Cómo se eligió sex_male como el nodo raíz**
+
+
+Imagina que tienes una caja cerrada con $1507$ fichas mezcladas de dos colores: $1016$ naranjas (`No`) y $491$ azules (`Si`). Si metes la mano sin mirar para adivinar el color de una ficha, existe un alto nivel de **incertidumbre** o desorden. Ahora bien, supón que te permiten hacer una sola pregunta para separar las fichas en dos cajas más pequeñas antes de adivinar.
+
+Si haces una pregunta irrelevante (por ejemplo, *"¿El número de boleto termina en cifra par?"*), ambas cajas seguirán teniendo exactamente la misma mezcla desordenada que al principio: **no habrás ganado información**. En cambio, si preguntas *"¿Es mujer?"* (`Sex_male <= 0.5`), en una caja quedarán mayoritariamente fichas azules y en la otra mayoritariamente naranjas. La **Ganancia de Información** mide precisamente cuánto disminuyó la incertidumbre total después de dividir los datos con esa pregunta.
+
+#### Definición técnica
+
+En el aprendizaje con árboles de decisión, la construcción del modelo sigue una estrategia voraz (*greedy recursive binary splitting*). En cada nodo padre $D_p$, el algoritmo evalúa todas las variables predictoras disponibles y todos sus posibles puntos de corte (umbrales), seleccionando aquella partición que maximiza la **Ganancia de Información ($IG$)**, definida formalmente como la reducción ponderada de la impureza entre el nodo padre y los nodos hijos resultantes.
+
+Es importante destacar una distinción metodológica clave en Ciencia de Datos:
+
+* **Ganancia de Información clásica ($IG_H$):** Empleada originalmente en los algoritmos ID3 y C4.5, utiliza la **Entropía de Shannon** como medida de incertidumbre.
+
+
+* **Ganancia de Gini ($\Delta I_G$):** Empleada por defecto en el algoritmo CART (implementado en `scikit-learn`, como en la imagen del Titanic), sustituye la entropía por el **Índice de Impureza Gini**, buscando minimizar la función de coste de clasificación.
+
+
+### Formulación
+
+La ecuación general de la Ganancia de Información (o reducción de impureza) para una partición binaria de un nodo padre $D_p$ mediante una característica $f$ es:
+
+$$
+IG(D_p, f) = I(D_p) - \left( \frac{N_{\text{izq}}}{N_p} I(D_{\text{izq}}) + \frac{N_{\text{der}}}{N_p} I(D_{\text{der}}) \right)
+$$
+
+Cuando se utiliza la **Entropía de Shannon** como métrica de impureza $I(\cdot)$, esta se define como:
+
+$$
+H(t) = -\sum_{i=1}^{C} p_i \log_2(p_i)
+$$
+
+**Explicación de los componentes:**
+
+* **$IG(D_p, f)$**: Ganancia de información obtenida al dividir el conjunto de datos del nodo padre $D_p$ usando la regla basada en la variable $f$.
+
+
+* **$I(D_p)$**: Impureza del nodo padre antes de realizar la división (medida mediante Entropía $H$ o Índice Gini $G$).
+
+
+* **$N_p$**: Número total de muestras (`samples`) presentes en el nodo padre.
+
+
+* **$N_{\text{izq}}$ y $N_{\text{der}}$**: Cantidad de muestras que viajan hacia el nodo hijo izquierdo (`True`) y el nodo hijo derecho (`False`), respectivamente, cumpliéndose que $N_{\text{izq}} + N_{\text{der}} = N_p$.
+
+
+* **$I(D_{\text{izq}})$ e $I(D_{\text{der}})$**: Impureza individual de cada subconjunto hijo tras aplicar el filtro.
+
+
+* **$p_i$**: Proporción de observaciones pertenecientes a la clase $i$ dentro del nodo $t$ evaluado.
+
+
+* **$C$**: Número total de clases de la variable objetivo ($C = 2$ en el problema del Titanic).
+
+
+
+#### Cálculo Paso a Paso con los Datos del Titanic
+
+Observando los valores extraídos directamente de los tres primeros nodos de la imagen del Titanic, contamos con los siguientes datos:
+
+* **Nodo Raíz ($D_p$)**: $N_p = 1507$, distribución `[1016, 491]`, `gini = 0.439`.
+* **Hijo Izquierdo (`Sex_male <= 0.5` es `True`, mujeres)**: $N_{\text{izq}} = 336$, distribución `[89, 247]`, `gini = 0.389`.
+* **Hijo Derecho (`Sex_male <= 0.5` es `False`, hombres)**: $N_{\text{der}} = 1171$, distribución `[927, 244]`, `gini = 0.330`.
+
+A continuación, calculamos el criterio de selección tanto con los valores Gini mostrados en la gráfica como mediante la Entropía clásica.
+
+#### 1. Cálculo de la Ganancia de Gini ($\Delta I_G$) — Criterio utilizado en el gráfico
+
+El algoritmo pondera la impureza Gini de cada rama hija según el porcentaje de pasajeros que cayó en ella y la resta a la impureza inicial del nodo raíz:
+
+1. **Impureza ponderada de los hijos ($I_{G,\text{hijos}}$):**
+
+$$I_{G,\text{hijos}} = \left(\frac{336}{1507} \times 0.389\right) + \left(\frac{1171}{1507} \times 0.330\right)$$
+
+
+$$I_{G,\text{hijos}} = (0.22296 \times 0.389) + (0.77704 \times 0.330) = 0.08673 + 0.25642 = 0.34315$$
+
+
+2. **Ganancia de Gini total:**
+
+$$
+\Delta I_G = 0.439 - 0.34315 = \mathbf{0.09585}
+$$
+
+
+
+#### 2. Cálculo de la Ganancia de Información con Entropía ($IG_H$) — Enfoque Teoría de la Información
+
+Si el árbol se hubiera configurado con `criterion='entropy'`, el cálculo en **bits** de información sería:
+
+1. **Entropía del Nodo Raíz $H(D_p)$:**
+
+$$
+H(D_p) = -\left[ \frac{1016}{1507}\log_2\left(\frac{1016}{1507}\right) + \frac{491}{1507}\log_2\left(\frac{491}{1507}\right) \right]
+$$
+
+
+$$
+H(D_p) = -\left[ 0.67419 \times (-0.56878) + 0.32581 \times (-1.61790) \right] = \mathbf{0.9106\text{ bits}}
+$$
+
+
+2. **Entropía del Hijo Izquierdo $H(D_{\text{izq}})$:**
+
+$$
+H(D_{\text{izq}}) = -\left[ \frac{89}{336}\log_2\left(\frac{89}{336}\right) + \frac{247}{336}\log_2\left(\frac{247}{336}\right) \right] = \mathbf{0.8340\text{ bits}}
+$$
+
+
+3. **Entropía del Hijo Derecho $H(D_{\text{der}})$:**
+
+$$
+H(D_{\text{der}}) = -\left[ \frac{927}{1171}\log_2\left(\frac{927}{1171}\right) + \frac{244}{1171}\log_2\left(\frac{244}{1171}\right) \right] = \mathbf{0.7384\text{ bits}}
+$$
+
+
+4. **Ganancia de Información ($IG_H$):**
+
+$$
+IG_H = 0.9106 - \left( \frac{336}{1507} \times 0.8340 + \frac{1171}{1507} \times 0.7384 \right)
+$$
+
+
+$$
+IG_H = 0.9106 - (0.18595 + 0.57377) = 0.9106 - 0.75972 = \mathbf{0.1509\text{ bits}}
+$$
+
+
+#### ¿Por qué este cálculo justifica elegir `Sex_male <= 0.5` como nodo raíz?
+
+Antes de construir el primer nivel, `scikit-learn` ejecuta exactamente este mismo procedimiento para **todas** las columnas y posibles umbrales (por ejemplo: `Age <= 4.5`, `Age <= 21.5`, `Fare <= 50.0`, `Pclass <= 1.5`, etc.). Al comparar todas las ganancias obtenidas, ninguna otra variable logra reducir tanto la impureza global como el sexo biológico ($\Delta I_G = 0.09585$ o $IG_H = 0.1509\text{ bits}$), razón por la cual el algoritmo la corona como la pregunta principal en la cima del árbol.
+
+
+
+#### 🖥️ Implementación y visualización en Python
+
+El siguiente código reproduce los cálculos exactos anteriores y genera un diagrama comparativo sobre fondo blanco que ilustra cómo cae la impureza tras aplicar la división en el nodo raíz:
+
+<details>
+<summary>🖥️ Código</summary>
+
+```python showLineNumbers
+import matplotlib.pyplot as plt
+import numpy as np
+
+
+def calcular_gini(conteos):
+  total = sum(conteos)
+  probs = [c / total for c in conteos]
+  return 1.0 - sum(p**2 for p in probs)
+
+
+def calcular_entropia(conteos):
+  total = sum(conteos)
+  probs = [c / total for c in conteos if c > 0]
+  return -sum(p * np.log2(p) for p in probs)
+
+
+# Distribuciones exactas del árbol del Titanic: [No, Si]
+raiz = [1016, 491]
+izq_mujeres = [89, 247]
+der_hombres = [927, 244]
+
+n_total = sum(raiz)
+w_izq = sum(izq_mujeres) / n_total
+w_der = sum(der_hombres) / n_total
+
+# Cálculos de Gini
+g_raiz = calcular_gini(raiz)
+g_izq = calcular_gini(izq_mujeres)
+g_der = calcular_gini(der_hombres)
+g_ponderado = w_izq * g_izq + w_der * g_der
+ganancia_gini = g_raiz - g_ponderado
+
+# Cálculos de Entropía
+h_raiz = calcular_entropia(raiz)
+h_izq = calcular_entropia(izq_mujeres)
+h_der = calcular_entropia(der_hombres)
+h_ponderada = w_izq * h_izq + w_der * h_der
+ganancia_info = h_raiz - h_ponderada
+
+print(f"Gini Raíz: {g_raiz:.4f} | Gini Ponderado Hijos: {g_ponderado:.4f}")
+print(f"--> Ganancia de Gini (Reducción de impureza): {ganancia_gini:.5f}\n")
+print(
+    f"Entropía Raíz: {h_raiz:.4f} bits | Entropía Ponderada Hijos:"
+    f" {h_ponderada:.4f} bits"
+)
+print(f"--> Ganancia de Información (IG): {ganancia_info:.4f} bits")
+
+# Visualización gráfica sobre fondo blanco y plano
+fig, ax = plt.subplots(figsize=(8, 4.8), facecolor="white")
+ax.set_facecolor("white")
+
+categorias = [
+    "Nodo Raíz\n(Sin dividir)",
+    "Hijo Izquierdo\n(Mujeres: 22.3%)",
+    "Hijo Derecho\n(Hombres: 77.7%)",
+    "Impureza Ponderada\nPost-División",
+]
+valores_gini = [g_raiz, g_izq, g_der, g_ponderado]
+colores = ["#E59866", "#5DADE2", "#EB984E", "#58D68D"]
+
+barras = ax.bar(
+    categorias, valores_gini, color=colores, edgecolor="#333333", width=0.52
+)
+
+# Línea de referencia para visualizar la ganancia
+ax.axhline(g_raiz, color="#C0392B", linestyle="--", linewidth=1.2, alpha=0.8)
+ax.annotate(
+    f"Ganancia de Gini = {ganancia_gini:.4f}",
+    xy=(3, g_ponderado),
+    xytext=(2.15, 0.405),
+    arrowprops=dict(arrowstyle="->", color="#1E8449", lw=1.5),
+    fontsize=10,
+    fontweight="bold",
+    color="#1E8449",
+)
+
+for barra in barras:
+  altura = barra.get_height()
+  ax.text(
+      barra.get_x() + barra.get_width() / 2,
+      altura + 0.01,
+      f"{altura:.3f}",
+      ha="center",
+      va="bottom",
+      fontsize=10,
+      fontweight="bold",
+  )
+
+ax.set_ylim(0, 0.52)
+ax.set_ylabel("Índice de Impureza Gini", fontsize=11)
+ax.set_title(
+    "Reducción de Impureza en el Nodo Raíz (Sex_male <= 0.5)",
+    fontsize=12,
+    fontweight="bold",
+    pad=12,
+)
+ax.spines["top"].set_visible(False)
+ax.spines["right"].set_visible(False)
+ax.grid(axis="y", linestyle=":", alpha=0.5)
+
+plt.tight_layout()
+plt.show()
+
+```
+</details>
+```
+Gini Raíz: 0.4393 | Gini Ponderado Hijos: 0.3432
+--> Ganancia de Gini (Reducción de impureza): 0.09614
+
+Entropía Raíz: 0.9106 bits | Entropía Ponderada Hijos: 0.7597 bits
+--> Ganancia de Información (IG): 0.1509 bits
+```
+![](img/arbol-ganancia.png)
+
+
 ## 📑 **Árboles Regresivos**
 
 En el aprendizaje supervisado tradicional, la mayoría de las personas asocian los árboles de decisión con problemas de **clasificación** (decidir si un paciente tiene o no una enfermedad, o si una transacción es fraude o legítima). Sin embargo, cuando la variable que queremos predecir no es una categoría, sino un **valor numérico continuo** (como el precio de una propiedad, el volumen de ventas, la presión arterial o la progresión clínica de una enfermedad), utilizamos un **Árbol de Decisión para Regresión (*Regression Tree*)**.

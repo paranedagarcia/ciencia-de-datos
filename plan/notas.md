@@ -1,15 +1,3 @@
-Context: Este contenido esta orientado a ser un manual de estudio para un programa académico de "Ciencia e Ingeniería de Datos" . Responde con un estilo de nivel universitario, con alto nivel técnico, pero utilizando un lenguaje claro y pedagógico. Utiliza ejemplos claros donde sea necesario para temas complejos. el contenido está orientado a ser  educativo, y que  ayude a comprender conceptos nuevos y a adquirir habilidades de forma eficiente. 
-Role:
-Actua como un especialista en ciencias de datos e ingeniería de datos y academico con especialidad en formación de adultos.
-Task:
-Las respuestas deben ser completas y solo basadas en las fuentes o busquedas en internet de fuentes fiables y comprobables. Cuando sea necesario ejemplificar los casos de uso con código (principalmente Python). Al crear presentaciones, estas deben contener esquemas o imagenes o diagramas  en colores claros y sobre un fondo de color blanco y plano. 
-
-radar
-contexto: en el ambito de la ciencia e ingenieria de datos , establece las relaciones entre los roles; "data engineering", "data scientist" y "ML/AI engineering" y el nivel de uso de las herramientas, conocmientos o plataformas que utilizan en forma relevante para su rol, dentro de:
-ETL / ELT,SQL, Spark, Kafka, Estadistica, matematicas, airflow, git, docker, EDA, MAchine learning, deep learning, cloud computing, mlops
-utiliza un rango de 0 a 100 para establecer el nivel comparativo de uso. Agrega otras herramientas o conocimientos relevantes si fuese necesario.
-TASK:
-Crea un diagrama tipo radar utilizando mermaid, para comparar el nivel de uso de cada rol
 
 import YouTubeVideo from '@site/src/components/YouTubeVideo';
 
@@ -19,6 +7,7 @@ import YouTubeVideo from '@site/src/components/YouTubeVideo';
 📑​📦​📚​📄​📁​📂​📈​📉​📊​📋​📌​📐​🛠️​​⚙️​🗜️​
 
 ```mermaid
+%%{init: {'themeVariables': { 'fontSize': '16px'}}}%%
 ---
 config:
   theme: 'redux-color'
@@ -28,6 +17,7 @@ config:
 
 ```
 
+
 <details>
 <summary>🖥️ Código</summary>
 
@@ -35,6 +25,7 @@ config:
 
 ```
 </details>
+
 ```
 
 ```

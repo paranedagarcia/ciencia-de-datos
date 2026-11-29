@@ -7,6 +7,260 @@ hide_title: false
 ---
 import YouTubeVideo from '@site/src/components/YouTubeVideo';
 
+## **El Perceptron**
+
+![](img/perceptron.jpg)
+
+En términos sencillos, un **perceptrón** es la unidad básica y más simple de una red neuronal artificial: es un "tomador de decisiones" matemático inspirado en el funcionamiento de una neurona biológica. Así como una neurona en nuestro cerebro recibe señales eléctricas a través de sus dendritas, las procesa en su cuerpo celular y decide si "dispara" o no un impulso hacia otra neurona por el axón, un perceptrón recibe varios datos numéricos de entrada, evalúa qué tan importante es cada uno y decide si el resultado pertenece a una categoría o a otra (por ejemplo: *Sí* o *No*, *Spam* o *Correo válido*, *Gato* o *Perro*).
+
+![](img/rna-neurona.jpg)
+
+Desde una perspectiva técnica y de ingeniería de datos, el perceptrón —inventado por **Frank Rosenblatt** en 1957-1958 basándose en el modelo lógico de McCulloch y Pitts— es un **clasificador lineal binario supervisado** (también denominado *Unidad Lógica de Umbral* o **TLU**). Su objetivo es encontrar un **hiperplano de separación** en un espacio $n$-dimensional que divida perfectamente dos clases de datos, siempre y cuando estas sean **linealmente separables** (es decir, que puedan dividirse mediante una línea recta en 2D o un plano en 3D).
+
+Su arquitectura y flujo de procesamiento constan de cuatro elementos esenciales:
+
+* **Entradas ($x_i$):** Vector de características o variables predictoras que describen cada muestra del conjunto de datos.
+
+<center>
+<figure>
+![](img/rna-pesos.jpg)
+<figcaption>**Pesos sinápticos ($w_i$):** Coeficientes reales asociados a cada entrada que ponderan su grado de influencia o importancia en la decisión final.</figcaption>
+</figure>
+</center>
+
+
+<center>
+<figure>
+![](img/rna-sesgo.jpg)
+<figcaption>**Sesgo o *Bias* ($b$):** Término constante adicional que permite desplazar el umbral de decisión fuera del origen, otorgando libertad geométrica al hiperplano.</figcaption>
+</figure>
+</center>
+
+
+
+<center>
+<figure>
+![](img/rna-activacion.jpg)
+<figcaption>**Función de activación escalón ($\phi$):** Función no lineal (clásicamente la función escalón de *Heaviside*) que transforma la suma ponderada en una salida discreta binaria (por ejemplo, $\{0, 1\}$ o $\{-1, +1\}$).</figcaption>
+</figure>
+</center>
+
+
+### Formulación matemática
+
+#### Función de Predicción (Propagación hacia adelante)
+
+Para un vector de entrada $\mathbf{x} = (x_1, x_2, \dots, x_n)$, el perceptrón calcula primero una combinación lineal denominada **entrada neta** ($z$) y luego aplica la función escalón de Heaviside $\phi(z)$:
+
+$$
+z = \sum_{i=1}^{n} w_i x_i + b = \mathbf{w}^T \mathbf{x} + b
+$$
+
+$$
+\hat{y} = \phi(z) = \begin{cases} 1 & \text{si } z \ge 0 \\ 0 & \text{si } z < 0 \end{cases}
+$$
+
+**Explicación de los componentes:**
+
+* $x_i$: Valor de la $i$-ésima variable de entrada (atributo) de la instancia evaluada.
+
+* $w_i$: Peso asociado a la entrada $x_i$; un peso positivo correlaciona la variable con la clase $1$, mientras que uno negativo la inclina hacia la clase $0$.
+
+* $b$: Sesgo (*bias*), equivalente al negativo del umbral de activación ($b = -\theta$).
+
+* $z$: Entrada neta o preactivación resultante de la suma ponderada más el sesgo.
+
+* $\hat{y}$: Clase binaria predicha por el perceptrón ($1$ si la neurona se dispara, $0$ si permanece inactiva).
+
+<center>
+<figure>
+![](img/rna-matematica.jpg)
+<figcaption>Una combinación lineal procesada por una función no lineal.</figcaption>
+</figure>
+</center>
+
+#### Algoritmo de Entrenamiento 
+**(Regla de Aprendizaje de Rosenblatt)**
+
+El perceptrón utiliza un aprendizaje **en línea impulsado por el error** (*error-driven*). Los pesos se inicializan en cero o con valores aleatorios pequeños y se iteran las muestras de entrenamiento una por una. Si la predicción $\hat{y}$ coincide con la etiqueta real $y$, no se realiza ningún cambio; si hay error, los pesos y el sesgo se ajustan para girar el hiperplano hacia la muestra mal clasificada:
+
+$$
+w_i^{(t+1)} = w_i^{(t)} + \eta \, (y - \hat{y}) \, x_i
+$$
+
+$$
+b^{(t+1)} = b^{(t)} + \eta \, (y - \hat{y})
+$$
+
+**Explicación de los componentes:**
+
+* $\eta$ (*eta*): **Tasa de aprendizaje** (*learning rate*), hiperparámetro positivo que controla la magnitud del ajuste en cada corrección.
+
+
+* $(y - \hat{y})$: Error de clasificación; vale $0$ si acierta, $+1$ si predijo $0$ debiendo ser $1$ (aumenta los pesos), y $-1$ si predijo $1$ debiendo ser $0$ (disminuye los pesos).
+
+
+:::info
+**Limitación fundamental:** Según el *Teorema de Convergencia del Perceptrón*, el algoritmo garantiza encontrar una solución en un número finito de pasos **únicamente si los datos son linealmente separables**. Si el problema no es lineal (como la compuerta lógica **XOR**), un solo perceptrón oscilará indefinidamente sin converger, lo que motiva el uso de **Perceptrones Multicapa (MLP)**.
+:::
+
+
+### 🖥️ Ejemplo en Python
+
+A continuación, implementaremos un **Perceptrón desde cero** utilizando únicamente `NumPy` y `Matplotlib` (sin librerías de Machine Learning) para resolver un problema clásico de clasificación binaria: aprender la **compuerta lógica AND** y visualizar tanto la convergencia de los errores por época como la **frontera de decisión lineal** resultante.
+
+<details>
+<summary>🖥️ Código</summary>
+
+```python showLineNumbers
+import numpy as np
+import matplotlib.pyplot as plt
+
+# ==============================================================================
+# 1. IMPLEMENTACIÓN DE LA CLASE PERCEPTRÓN DESDE CERO
+# ==============================================================================
+class Perceptron:
+    def __init__(self, learning_rate=0.1, epochs=20):
+        self.eta = learning_rate
+        self.epochs = epochs
+        self.weights = None
+        self.bias = None
+        self.errors_history = []
+
+    def activation_function(self, z):
+        """Función escalón de Heaviside."""
+        return np.where(z >= 0, 1, 0)
+
+    def fit(self, X, y):
+        """Entrenamiento mediante la regla de aprendizaje de Rosenblatt."""
+        n_samples, n_features = X.shape
+        # Inicialización de pesos y sesgo en cero
+        self.weights = np.zeros(n_features)
+        self.bias = 0.0
+        self.errors_history = []
+
+        for epoch in range(self.epochs):
+            errors = 0
+            for xi, target in zip(X, y):
+                # 1. Propagación hacia adelante (cálculo de salida)
+                z = np.dot(xi, self.weights) + self.bias
+                y_pred = self.activation_function(z)
+                
+                # 2. Cálculo del error y actualización si hubo fallo
+                update = self.eta * (target - y_pred)
+                self.weights += update * xi
+                self.bias += update
+                
+                # Contabilizar si existió error en esta muestra
+                errors += int(update != 0.0)
+            
+            self.errors_history.append(errors)
+            # Detención temprana si ya clasificó todo sin errores (convergencia)
+            if errors == 0:
+                print(f"Convergencia alcanzada en la época {epoch + 1}.")
+                break
+
+    def predict(self, X):
+        """Predicción para nuevas muestras."""
+        z = np.dot(X, self.weights) + self.bias
+        return self.activation_function(z)
+
+
+# ==============================================================================
+# 2. CONJUNTO DE DATOS: COMPUERTA LÓGICA AND (LINEALMENTE SEPARABLE)
+# ==============================================================================
+# Entradas (x1, x2) y salidas esperadas (y)
+X_and = np.array([
+    [0, 0],
+    [0, 1],
+    [1, 0],
+    [1, 1]
+], dtype=float)
+
+y_and = np.array([0, 0, 0, 1])  # Solo es 1 cuando ambas entradas son 1
+
+# Instanciar y entrenar el modelo
+modelo = Perceptron(learning_rate=0.2, epochs=15)
+modelo.fit(X_and, y_and)
+
+# Mostrar parámetros finales y predicciones
+predicciones = modelo.predict(X_and)
+print(f"Pesos finales (w1, w2): {modelo.weights}")
+print(f"Sesgo final (b): {modelo.bias:.2f}")
+print(f"Predicciones del modelo: {predicciones} | Reales: {y_and}")
+
+
+# ==============================================================================
+# 3. VISUALIZACIÓN GRÁFICA (FONDO BLANCO Y PLANO)
+# ==============================================================================
+fig, axes = plt.subplots(1, 2, figsize=(12, 5), facecolor='white')
+
+# --- Panel Izquierdo: Frontera de Decisión Lineal ---
+ax1 = axes[0]
+ax1.set_facecolor('white')
+
+# Crear malla para colorear las regiones de decisión
+xx, yy = np.meshgrid(np.linspace(-0.3, 1.3, 200), np.linspace(-0.3, 1.3, 200))
+Z = modelo.predict(np.c_[xx.ravel(), yy.ravel()]).reshape(xx.shape)
+ax1.contourf(xx, yy, Z, alpha=0.15, colors=['#d9534f', '#2ca02c'])
+
+# Graficar puntos de cada clase
+ax1.scatter(X_and[y_and == 0, 0], X_and[y_and == 0, 1],
+            color='#d9534f', marker='s', s=120, edgecolors='black', label='Clase 0 (Falso)')
+ax1.scatter(X_and[y_and == 1, 0], X_and[y_and == 1, 1],
+            color='#2ca02c', marker='o', s=130, edgecolors='black', label='Clase 1 (Verdadero)')
+
+# Ecuación de la recta frontera: w1*x1 + w2*x2 + b = 0  =>  x2 = -(w1*x1 + b) / w2
+x1_vals = np.linspace(-0.3, 1.3, 100)
+x2_vals = -(modelo.weights[0] * x1_vals + modelo.bias) / modelo.weights[1]
+ax1.plot(x1_vals, x2_vals, color='#1b365d', linestyle='--', linewidth=2.2,
+         label='Frontera de Decisión ($w^Tx + b = 0$)')
+
+ax1.set_title('Clasificación Compuerta AND', fontsize=12, fontweight='bold')
+ax1.set_xlabel('Entrada $x_1$')
+ax1.set_ylabel('Entrada $x_2$')
+ax1.set_xlim(-0.25, 1.25)
+ax1.set_ylim(-0.25, 1.25)
+ax1.grid(True, linestyle=':', alpha=0.6, color='#cccccc')
+ax1.legend(loc='upper left', frameon=True, facecolor='white')
+
+# --- Panel Derecho: Curva de Aprendizaje (Errores por Época) ---
+ax2 = axes[1]
+ax2.set_facecolor('white')
+epocas_eje = range(1, len(modelo.errors_history) + 1)
+ax2.plot(epocas_eje, modelo.errors_history, marker='o', color='#1b365d', linewidth=2.2, markersize=8)
+ax2.set_title('Convergencia del Entrenamiento', fontsize=12, fontweight='bold')
+ax2.set_xlabel('Época (Iteración completa sobre los datos)')
+ax2.set_ylabel('Número de Clasificaciones Erróneas')
+ax2.set_xticks(epocas_eje)
+ax2.set_ylim(-0.2, max(modelo.errors_history) + 0.5)
+ax2.grid(True, linestyle=':', alpha=0.6, color='#cccccc')
+
+plt.tight_layout()
+plt.show()
+
+```
+</details>
+
+```
+Convergencia alcanzada en la época 4.
+Pesos finales (w1, w2): [0.4 0.2]
+Sesgo final (b): -0.40
+Predicciones del modelo: [0 0 0 1] | Reales: [0 0 0 1]
+```
+![](img/rna-perceptron.png)
+
+#### Interpretación de los Resultados
+
+1. **Panel Izquierdo (Frontera de Decisión):** La línea punteada azul representa el hiperplano lineal definido por la ecuación $w_1 x_1 + w_2 x_2 + b = 0$. Todos los puntos ubicados por encima y a la derecha de la recta arrojan $z \ge 0$ (zona verde, salida $1$), mientras que los puntos por debajo arrojan $z < 0$ (zona roja, salida $0$).
+
+
+2. **Panel Derecho (Convergencia):** Muestra cómo el número de errores desciende época tras época hasta llegar exactamente a **0**, momento en el cual el algoritmo detiene las actualizaciones porque todos los ejemplos han sido separados correctamente.
+
+
+
+
+
 ## **Red Neuronal Artificial**
 
 ![](img/rna.jpg)
@@ -61,7 +315,7 @@ Donde cada componente cumple una función específica:
 ![](img/rna-info.jpg)
 
 
-### Uso en Problemas de Clasificación vs. Regresión
+### Uso en Clasificación vs. Regresión
 
 La arquitectura interna (capas ocultas) de un Perceptrón Multicapa (*MLP*) funciona de manera análoga en ambos paradigmas. La diferencia fundamental sobre cómo se utiliza la red para **clasificar** o para **regresar** radica en el diseño de la **capa de salida** y en la **función de pérdida** elegida para medir el error durante el entrenamiento:
 
@@ -589,7 +843,6 @@ Las redes neuronales artificiales profundas suelen contar con cientos de miles o
   La regularización actúa como un **conjunto de frenos o restricciones metodológicas** que se imponen a la red durante su entrenamiento para forzarla a concentrarse en patrones estructurales y suaves, impidiendo que memorice el ruido estadístico o las anomalías locales del conjunto de entrenamiento.
 
 
-### Formulación matemática
 
 En su concepción formal, la regularización modifica la función de pérdida empírica original sumando un término que penaliza la complejidad del modelo:
 
@@ -786,19 +1039,248 @@ plt.show()
 3. **Panel 3 (Histograma de Parámetros):** Ilustra el efecto directo del decaimiento de pesos (*Weight Decay*). Mientras que los pesos del modelo sin regularizar (color naranja) se dispersan ampliamente con una desviación estándar elevada ($\sigma = 0,39$), los pesos regularizados con $L_2$ (color verde) se agrupan firmemente en torno a cero con una dispersión mucho menor ($\sigma = 0,22$).
 
 
+
 ### Regularización $L_1$ 
 **(Inducción de Dispersión / *Sparsity*)**
 
-Penaliza la suma de los valores absolutos de los pesos sinápticos:
 
-$$\Omega(\mathbf{W}) = \|\mathbf{W}\|_1 = \sum_{l=1}^{L} \sum_{i} \sum_{j} |w_{ij}^{(l)}|$$
+Imagina que estás diseñando el cableado eléctrico de una ciudad y cada metro de cable instalado tiene un impuesto fijo que debes pagar sin importar cuánta energía transporte. Si un cable apenas lleva corriente o conecta un edificio abandonado, pagar ese impuesto constante no vale la pena: te conviene **cortar el cable y dejarlo en cero**.
 
-#### Explicación y Gradiente Subdiferencial:
-* La derivada de $|w|$ es constante: $\text{signo}(w) \in \{-1, +1\}$. En cada paso, el optimizador resta una magnitud constante fija del peso independientemente de cuán pequeño sea este.
-* **Efecto práctico:** Obliga a los pesos irrelevantes a convertirse en **cero exacto**, actuando como un mecanismo intrínseco de selección de variables y produciendo una red neuronal **dispersa (*sparse*)** que reduce el coste de inferencia.
+En términos sencillos, la **regularización L1** (también conocida como penalización *Lasso*) funciona exactamente así dentro de una red neuronal. Durante el entrenamiento, le impone a la red un "impuesto" proporcional al valor absoluto de cada conexión (peso). Mientras que otras técnicas (como la regularización L2) reducen todos los pesos suavemente sin llegar a apagarlos por completo, la regularización L1 empuja los pesos de las conexiones poco útiles hasta convertirlos en **exactamente cero**. El resultado es una red neuronal más liviana, limpia y **dispersa (*sparse*)**, que apaga automáticamente las neuronas o variables de entrada irrelevantes.
 
 
-### Diferencias L1 y L2
+Desde una perspectiva técnica de Ciencia e Ingeniería de Datos, las redes neuronales profundas suelen estar sobreparametrizadas (poseen miles o millones de pesos sinápticos), lo que las hace altamente vulnerables al **sobreajuste (*overfitting*)** al memorizar el ruido de los datos de entrenamiento.
+
+La regularización L1 controla la complejidad del modelo añadiendo la **norma $\ell_1$** (la suma de los valores absolutos de todos los pesos) a la función de coste original. En el contexto de redes neuronales, su aplicación cumple tres funciones clave:
+
+* **Inducción de dispersión (*Sparsity*):** Obliga a que una gran fracción de los pesos sinápticos tome el valor exacto de $0$, eliminando conexiones redundantes entre capas.
+
+* **Selección automática de características (*Feature Selection*):** Cuando se aplica en la primera capa oculta, anula por completo los pesos asociados a variables de entrada ruidosas o sin poder predictivo.
+
+* **Compresión y poda (*Pruning*) de modelos:** Facilita la reducción del tamaño en memoria y acelera la inferencia al descartar conexiones nulas.
+
+* **Exclusión del sesgo (*Bias*):** Por estándar matemático y de ingeniería, la penalización L1 se aplica únicamente sobre las matrices de pesos ($W$) y **nunca sobre los términos de sesgo ($b$)**, ya que penalizar el sesgo desplazaría artificialmente el umbral de activación y perjudicaría el ajuste general.
+
+
+#### Especificación matemática
+
+Para evitar notaciones matriciales cargadas de subíndices por cada capa y neurona, podemos expresar la regularización L1 en toda la red de forma compacta en dos ecuaciones:
+
+#### 1. Función de Coste Regularizada
+
+Durante el entrenamiento, la red busca minimizar la suma del error de predicción más la penalización L1 sobre todos los pesos $w$ de la red:
+
+$$
+J_{\text{total}} = J_{\text{error}} + \lambda \sum \vert{}w\vert{}
+$$
+
+**Explicación de los componentes:**
+
+* $J_{\text{total}}$: Coste global que el algoritmo de optimización intenta minimizar.
+
+* $J_{\text{error}}$: Función de pérdida original de la red (por ejemplo, Error Cuadrático Medio para regresión o Entropía Cruzada para clasificación).
+
+* $\sum \vert{}w\vert{}$: Norma L1; es simplemente la suma de los valores absolutos (sin signo negativo) de todos los pesos de conexión de la red, excluyendo los sesgos.
+
+* $\lambda$ (*lambda*): Hiperparámetro positivo que controla la **fuerza de la regularización**; si $\lambda = 0$ no hay penalización, y a medida que $\lambda$ crece, más pesos son forzados a cero.
+
+
+#### 2. Regla de Actualización en el Descenso de Gradiente
+
+Al derivar la función anterior durante la retropropagación (*Backpropagation*), cada peso $w$ se actualiza en cada paso de entrenamiento mediante:
+
+$$
+w \leftarrow w - \eta \left( \frac{\partial J_{\text{error}}}{\partial w} + \lambda \cdot \text{signo}(w) \right)
+$$
+
+**Explicación de los componentes:**
+
+* $\eta$ (*eta*): Tasa de aprendizaje (*learning rate*) que define el tamaño del paso de actualización.
+
+* $\frac{\partial J_{\text{error}}}{\partial w}$: Gradiente del error, que indica cómo cambiar $w$ para mejorar las predicciones.
+
+* $\text{signo}(w)$: Vale $+1$ si el peso $w > 0$, y $-1$ si $w < 0$. A diferencia de L2 (cuyo gradiente se vuelve minúsculo cerca de cero), L1 resta una cantidad constante ($\eta \cdot \lambda$) sin importar cuán pequeño sea el peso, empujándolo directamente hasta $0$.
+
+
+#### Aplicación
+
+Al implementar regularización L1 en redes neuronales mediante frameworks modernos (como PyTorch, TensorFlow/Keras o implementaciones vectorizadas), se siguen tres pasos fundamentales:
+
+1. **Estandarización previa de los datos:** Es obligatorio escalar todas las variables de entrada (por ejemplo, media $0$ y varianza $1$) antes de entrenar; de lo contrario, L1 penalizaría injustamente los pesos asociados a variables con escalas numéricas pequeñas.
+
+2. **Adición explícita a la pérdida:** Mientras que la regularización L2 suele venir integrada en los optimizadores bajo el argumento `weight_decay`, en frameworks como **PyTorch** la regularización L1 se calcula manualmente sumando el valor absoluto de los tensores de pesos (filtrando los `bias`) y sumándolo a la pérdida principal (`loss = main_loss + lambda_l1 * l1_loss`). En **Keras/TensorFlow**, se declara directamente en cada capa mediante `kernel_regularizer=regularizers.l1(lambda_l1)`.
+
+3. **Calibración de $\lambda$:** Se suelen probar valores en escala logarítmica (como $10^{-4}, 10^{-3}, 10^{-2}$) observando el error de validación: un $\lambda$ demasiado alto apagará neuronas útiles provocando subajuste (*underfitting*).
+
+
+#### 🖥️ Ejemplo en Python
+
+En el siguiente experimento construiremos una red neuronal multicapa (MLP) desde cero con `NumPy` para resolver un problema de clasificación binaria con **10 variables de entrada**: solo las **2 primeras variables** contienen señal real útil para clasificar, mientras que las **8 restantes son puro ruido aleatorio**. Compararemos una red **sin regularización** frente a una red con **regularización L1**, visualizando cómo L1 apaga los pesos conectados al ruido sobre un lienzo blanco y plano.
+
+<details>
+<summary>🖥️ Código</summary>
+
+```python showLineNumbers
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Fijar semilla para reproducibilidad
+np.random.seed(42)
+
+# ==============================================================================
+# 1. GENERACIÓN DE DATOS: 2 VARIABLES ÚTILES + 8 VARIABLES DE RUIDO PURO
+# ==============================================================================
+n_samples = 300
+# 2 variables informativas (patrón no lineal circular)
+X_util = np.random.randn(n_samples, 2)
+y = ((X_util[:, 0]**2 + X_util[:, 1]**2) > 1.2).astype(float).reshape(-1, 1)
+
+# 8 variables irrelevantes (ruido gaussiano)
+X_ruido = np.random.randn(n_samples, 8)
+
+# Dataset combinado de 10 características (ya estandarizadas)
+X = np.hstack([X_util, X_ruido])
+
+
+# ==============================================================================
+# 2. RED NEURONAL MULTICAPA (MLP 10 -> 12 -> 1) CON REGULARIZACIÓN L1
+# ==============================================================================
+class RedNeuronalL1:
+    def __init__(self, input_dim=10, hidden_dim=12, lr=0.15, lambda_l1=0.0, epochs=1200):
+        self.lr = lr
+        self.lambda_l1 = lambda_l1
+        self.epochs = epochs
+        # Inicialización de pesos (W) y sesgos (b)
+        self.W1 = np.random.randn(input_dim, hidden_dim) * 0.3
+        self.b1 = np.zeros((1, hidden_dim))
+        self.W2 = np.random.randn(hidden_dim, 1) * 0.3
+        self.b2 = np.zeros((1, 1))
+
+    def sigmoid(self, z):
+        return 1.0 / (1.0 + np.exp(-np.clip(z, -20, 20)))
+
+    def relu(self, z):
+        return np.maximum(0, z)
+
+    def fit(self, X, y):
+        m = len(X)
+        for _ in range(self.epochs):
+            # --- Forward Pass ---
+            z1 = X @ self.W1 + self.b1
+            a1 = self.relu(z1)
+            z2 = a1 @ self.W2 + self.b2
+            y_hat = self.sigmoid(z2)
+
+            # --- Backpropagation (Gradientes del error) ---
+            dz2 = (y_hat - y) / m
+            dW2 = a1.T @ dz2
+            db2 = np.sum(dz2, axis=0, keepdims=True)
+
+            da1 = dz2 @ self.W2.T
+            dz1 = da1 * (z1 > 0)
+            dW1 = X.T @ dz1
+            db1 = np.sum(dz1, axis=0, keepdims=True)
+
+            # --- Aplicación de Regularización L1 (solo sobre pesos W, no en sesgos b) ---
+            if self.lambda_l1 > 0:
+                dW1 += self.lambda_l1 * np.sign(self.W1)
+                dW2 += self.lambda_l1 * np.sign(self.W2)
+
+            # Actualización de parámetros
+            self.W1 -= self.lr * dW1
+            self.b1 -= self.lr * db1
+            self.W2 -= self.lr * dW2
+            self.b2 -= self.lr * db2
+
+            # Umbral suave (soft-thresholding) para exactitud numérica en cero
+            if self.lambda_l1 > 0:
+                umbral = self.lr * self.lambda_l1 * 0.5
+                self.W1[np.abs(self.W1) < umbral] = 0.0
+                self.W2[np.abs(self.W2) < umbral] = 0.0
+
+
+# Entrenar ambos modelos
+red_sin_reg = RedNeuronalL1(lambda_l1=0.0, epochs=1500)
+red_sin_reg.fit(X, y)
+
+red_con_l1 = RedNeuronalL1(lambda_l1=0.015, epochs=1500)
+red_con_l1.fit(X, y)
+
+# Calcular porcentaje de pesos apagados (exactamente cero) en la primera capa
+zeros_sin = np.mean(red_sin_reg.W1 == 0) * 100
+zeros_l1 = np.mean(red_con_l1.W1 == 0) * 100
+print(f"Pesos en cero (Sin Regularización): {zeros_sin:.1f}%")
+print(f"Pesos en cero (Con Regularización L1): {zeros_l1:.1f}%")
+
+
+# ==============================================================================
+# 3. VISUALIZACIÓN GRÁFICA (FONDO BLANCO Y PLANO)
+# ==============================================================================
+fig, axes = plt.subplots(1, 3, figsize=(15, 4.8), facecolor='white')
+etiquetas_vars = ['Útil 1', 'Útil 2'] + [f'Ruido {i}' for i in range(1, 9)]
+
+# --- Panel 1: Mapa de calor de pesos W1 SIN regularización ---
+ax1 = axes[0]
+ax1.set_facecolor('white')
+im1 = ax1.imshow(np.abs(red_sin_reg.W1), cmap='Blues', aspect='auto', vmin=0, vmax=1.2)
+ax1.set_title('1. Sin Regularización ($\lambda = 0$)\nAbsorbe ruido en todas las variables', fontsize=10.5, fontweight='bold')
+ax1.set_yticks(range(10))
+ax1.set_yticklabels(etiquetas_vars, fontsize=9)
+ax1.set_xlabel('Neuronas de la Capa Oculta')
+ax1.axhline(1.5, color='#d9534f', linestyle='--', linewidth=1.5)
+plt.colorbar(im1, ax=ax1, fraction=0.046, pad=0.04, label='Magnitud $|w|$')
+
+# --- Panel 2: Mapa de calor de pesos W1 CON regularización L1 ---
+ax2 = axes[1]
+ax2.set_facecolor('white')
+im2 = ax2.imshow(np.abs(red_con_l1.W1), cmap='Blues', aspect='auto', vmin=0, vmax=1.2)
+ax2.set_title('2. Con Regularización L1 ($\lambda = 0.015$)\nApaga variables de ruido ($w = 0$)', fontsize=10.5, fontweight='bold')
+ax2.set_yticks(range(10))
+ax2.set_yticklabels(etiquetas_vars, fontsize=9)
+ax2.set_xlabel('Neuronas de la Capa Oculta')
+ax2.axhline(1.5, color='#d9534f', linestyle='--', linewidth=1.5)
+plt.colorbar(im2, ax=ax2, fraction=0.046, pad=0.04, label='Magnitud $|w|$')
+
+# --- Panel 3: Importancia media por variable de entrada ---
+ax3 = axes[2]
+ax3.set_facecolor('white')
+imp_sin = np.mean(np.abs(red_sin_reg.W1), axis=1)
+imp_l1 = np.mean(np.abs(red_con_l1.W1), axis=1)
+x_idx = np.arange(10)
+
+ax3.bar(x_idx - 0.18, imp_sin, width=0.36, color='#8c9ba5', label='Sin Regularización')
+ax3.bar(x_idx + 0.18, imp_l1, width=0.36, color='#1b365d', label='Con L1 (Disperso)')
+ax3.axvline(1.5, color='#d9534f', linestyle='--', linewidth=1.5, label='Límite Útil / Ruido')
+ax3.set_title('3. Selección de Características\nPeso promedio por variable de entrada', fontsize=10.5, fontweight='bold')
+ax3.set_xticks(x_idx)
+ax3.set_xticklabels(etiquetas_vars, rotation=45, ha='right', fontsize=8.5)
+ax3.set_ylabel('Magnitud media de pesos $|w|$')
+ax3.grid(True, axis='y', linestyle=':', alpha=0.6, color='#cccccc')
+ax3.legend(frameon=True, facecolor='white', fontsize=8.5)
+
+plt.tight_layout()
+plt.show()
+```
+</details>
+
+```
+Pesos en cero (Sin Regularización): 0.0%
+Pesos en cero (Con Regularización L1): 81.7%
+```
+![](img/rna-l1.png)
+
+#### Interpretación de los resultados
+
+1. **Panel 1 (Sin Regularización):** Por encima y por debajo de la línea roja punteada aparecen celdas sombreadas en azul; la red asigna pesos no nulos a las 8 variables de ruido, sobreajustándose a patrones aleatorios.
+
+
+2. **Panel 2 (Con Regularización L1):** Toda la región inferior a la línea roja queda completamente en blanco ($\vert{}w\vert{} = 0$). La penalización L1 eliminó más del $80\%$ de las conexiones inútiles y conservó activas únicamente las neuronas conectadas a `Útil 1` y `Útil 2`.
+
+
+3. **Panel 3 (Selección de Características):** Muestra cómo L1 actúa como un filtro automático: mantiene alta la relevancia de las dos primeras variables predictoras y aplasta literalmente a cero la contribución de las variables ruidosas.
+
+
+
 
 ### Diferencias entre $L_1$ y $L_2$
 
@@ -809,6 +1291,12 @@ Si la red no tiene restricciones, abrirá cientos o miles de grifos al máximo p
 <br/>
 
 ```mermaid
+---
+config:
+  theme: 'redux-color'
+  themeVariables:
+     fontSize: 16px
+---
 flowchart TD
     R["Mecánica en el Cableado de la Red Neuronal"]
 
@@ -1146,8 +1634,6 @@ plt.show()
 
 
 
-
-💡 ¿Te gustaría que exploremos cómo se combina lo mejor de ambos mundos mediante **Elastic Net en Redes Neuronales** (mezcla lineal de $L_1$ y $L_2$) para podar conexiones ruidosas y a la vez estabilizar grupos de neuronas correlacionadas?
 
 
 #### Cuadro Comparativo Integral: $L_1$ vs. $L_2$
@@ -1831,3 +2317,5 @@ plt.show()
 | **Early Stopping** | Monitorea la pérdida sobre datos de validación. | Computacionalmente gratuito; detiene el cálculo a tiempo. | Requiere reservar un conjunto de validación representativo. |
 | **Batch Normalization** | Normaliza activaciones intermedias por minilote. | Acelera la convergencia y aporta regularización estocástica leve. | Debe sincronizarse adecuadamente entre entrenamiento e inferencia. |
 
+
+## 🖥️ Ejemplos
