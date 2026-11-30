@@ -340,3 +340,7 @@ Muéstrame un ejemplo con ElasticNet
 Muéstrame un ejemplo de ElasticNet aplicado en una red neuronal con PyTorch
 
 ¿Qué diferencias hay entre Ridge, Lasso y ElasticNet ante multicolinealidad?
+
+## produccion
+
+💡 ¿Te gustaría que construyamos un microservicio con **FastAPI** que cargue este archivo `.joblib` y exponga un endpoint REST `/predict` con validación estricta de datos de entrada mediante esquemas de **Pydantic**?

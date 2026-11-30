@@ -1298,7 +1298,14 @@ Pesos en cero (Con Regularización L1): 81.7%
 
 3. **Panel 3 (Selección de Características):** Muestra cómo L1 actúa como un filtro automático: mantiene alta la relevancia de las dos primeras variables predictoras y aplasta literalmente a cero la contribución de las variables ruidosas.
 
+#### Cuando aplicar $L_1$ en redes neuronales
 
+| Escenario de Proyecto | ¿Conviene ${L}_{1}$? | Justificación Técnica |
+| :---- | :---- | :---- |
+| **Alta dimensionalidad con variables sospechosas de ruido** | **Sí** | Desconecta automáticamente las variables irrelevantes de la capa de entrada. |
+| **Compresión de modelos para Edge / Dispositivos Móviles** | **Sí** | Permite aplicar poda (*pruning*) estructural para acelerar la inferencia y reducir memoria. |
+| **Variables con correlación extrema entre sí (Colinealidad)** | **No** <br/>(Usar ${L}_{2}$ o ElasticNet) | ${L}_{1}$ tiende a conservar una variable al azar y apagar las demás, desestabilizando el entrenamiento. |
+| **Estabilización de gradientes en capas muy profundas** | **No**<br/>(Usar ${L}_{2}$ / AdamW) | La discontinuidad en cero puede dificultar la convergencia en arquitecturas con decenas de capas. |
 
 
 ### Diferencias entre $L_1$ y $L_2$
@@ -1314,7 +1321,7 @@ Si la red no tiene restricciones, abrirá cientos o miles de grifos al máximo p
 config:
   theme: 'redux-color'
   themeVariables:
-     fontSize: 16px
+     fontSize: 18px
 ---
 flowchart TD
     R["Mecánica en el Cableado de la Red Neuronal"]
