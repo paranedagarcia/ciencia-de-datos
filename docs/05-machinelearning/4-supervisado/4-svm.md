@@ -11,6 +11,10 @@ import YouTubeVideo from '@site/src/components/YouTubeVideo';
 
 ![](img/svm-info.jpg)
 
+:::info[🖥️ Código]
+[![](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1Faw8w5F0YCbyQlPBJo3AAOOd67SukMX7)
+:::
+
 Imagina que en un terreno plano hay dos grupos de personas con camisetas de distinto color (rojas y azules). Tu objetivo es construir una valla recta (una línea divisoria) para separarlas. Existen infinitas líneas posibles que no tocan a nadie; sin embargo, si construyes la valla muy cerca de una persona del grupo rojo, ante el menor paso que dé esa persona, cruzará la valla por error.
 
 Una Máquina de Soporte Vectorial (**Support Vector Machinee**) es un modelo fundamental dentro del **Aprendizaje de Máquina Supervisado** (Supervised Machine Learning). Se utiliza principalmente para problemas de clasificación, aunque también puede aplicarse a problemas de regresión. En términos sencillos, su trabajo es encontrar la mejor manera de separar diferentes grupos de datos.

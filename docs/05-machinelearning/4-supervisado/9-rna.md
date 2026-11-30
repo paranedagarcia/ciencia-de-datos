@@ -1,7 +1,7 @@
 ---
 id: redesneuronales
 title: "Redes Neuronales"
-sidebar_label: "📄 Redes Neuronales"
+sidebar_label: "📄 Redes Neuronales (RNA)"
 description: ""
 hide_title: false
 ---
@@ -15,35 +15,49 @@ En términos sencillos, un **perceptrón** es la unidad básica y más simple de
 
 ![](img/rna-neurona.jpg)
 
-Desde una perspectiva técnica y de ingeniería de datos, el perceptrón —inventado por **Frank Rosenblatt** en 1957-1958 basándose en el modelo lógico de McCulloch y Pitts— es un **clasificador lineal binario supervisado** (también denominado *Unidad Lógica de Umbral* o **TLU**). Su objetivo es encontrar un **hiperplano de separación** en un espacio $n$-dimensional que divida perfectamente dos clases de datos, siempre y cuando estas sean **linealmente separables** (es decir, que puedan dividirse mediante una línea recta en 2D o un plano en 3D).
+El perceptrón —inventado por **Frank Rosenblatt** en 1957-1958 basándose en el modelo lógico de McCulloch y Pitts— es un **clasificador lineal binario supervisado** (también denominado *Unidad Lógica de Umbral* o **TLU**). Su objetivo es encontrar un **hiperplano de separación** en un espacio $n$-dimensional que divida perfectamente dos clases de datos, siempre y cuando estas sean **linealmente separables** (es decir, que puedan dividirse mediante una línea recta en 2D o un plano en 3D).
 
 Su arquitectura y flujo de procesamiento constan de cuatro elementos esenciales:
 
-* **Entradas ($x_i$):** Vector de características o variables predictoras que describen cada muestra del conjunto de datos.
-
-<center>
-<figure>
-![](img/rna-pesos.jpg)
-<figcaption>**Pesos sinápticos ($w_i$):** Coeficientes reales asociados a cada entrada que ponderan su grado de influencia o importancia en la decisión final.</figcaption>
-</figure>
-</center>
 
 
-<center>
-<figure>
-![](img/rna-sesgo.jpg)
-<figcaption>**Sesgo o *Bias* ($b$):** Término constante adicional que permite desplazar el umbral de decisión fuera del origen, otorgando libertad geométrica al hiperplano.</figcaption>
-</figure>
-</center>
+<div class="container">
+  <div class="row">
+    <div class="col col--7">
+    ![](img/rna-pesos.jpg)
+    </div>
+    <div class="col col--5">
+    **Entradas ($x_i$):** Vector de características o variables predictoras que describen cada muestra del conjunto de datos.
+
+    **Pesos sinápticos ($w_i$):** Coeficientes reales asociados a cada entrada que ponderan su grado de influencia o importancia en la decisión final.
+    </div>
+  </div>
+</div>
 
 
+<div class="container">
+  <div class="row">
+    <div class="col col--7">
+    ![](img/rna-sesgo.jpg)
+    </div>
+    <div class="col col--5"><br/><br/>
+    **Sesgo o *Bias* ($b$):** Término constante adicional que permite desplazar el umbral de decisión fuera del origen, otorgando libertad geométrica al hiperplano.
+    </div>
+  </div>
+</div>
 
-<center>
-<figure>
-![](img/rna-activacion.jpg)
-<figcaption>**Función de activación escalón ($\phi$):** Función no lineal (clásicamente la función escalón de *Heaviside*) que transforma la suma ponderada en una salida discreta binaria (por ejemplo, $\{0, 1\}$ o $\{-1, +1\}$).</figcaption>
-</figure>
-</center>
+
+<div class="container">
+  <div class="row">
+    <div class="col col--7">
+    ![](img/rna-activacion.jpg)
+    </div>
+    <div class="col col--5"><br/><br/>
+    **Función de activación escalón ($\phi$):** Función no lineal (clásicamente la función escalón de *Heaviside*) que transforma la suma ponderada en una salida discreta binaria (por ejemplo, $\{0, 1\}$ o $\{-1, +1\}$).
+    </div>
+  </div>
+</div>
+
 
 
 ### Formulación matemática
@@ -267,7 +281,9 @@ Predicciones del modelo: [0 0 0 1] | Reales: [0 0 0 1]
 
 En términos sencillos, una **red neuronal artificial (RNA)** es un modelo computacional inspirado en el funcionamiento del cerebro humano. Así como el cerebro procesa información mediante millones de neuronas conectadas entre sí, una red neuronal está formada por unidades matemáticas simples (llamadas **neuronas** o **nodos**) organizadas en niveles o **capas**. En lugar de que un programador escriba reglas rígidas del tipo *"si ocurre A y B, entonces C"*, la red recibe ejemplos históricos, detecta por sí misma qué variables son más importantes asignándoles un "peso" y aprende a predecir resultados ante datos nuevos.
 
-Desde una perspectiva técnica, una red neuronal es un grafo dirigido compuesto por capas sucesivas que transforman un vector de entrada en una predicción mediante operaciones algebraicas y funciones no lineales:
+![](img/rna-rna.jpg)
+
+Una red neuronal es un grafo dirigido compuesto por capas sucesivas que transforman un vector de entrada en una predicción mediante operaciones algebraicas y funciones no lineales:
 * **Neurona Artificial (Unidad Básica):** Recibe un vector de entradas ($x$), pondera cada señal según su relevancia mediante pesos sinápticos ($w$), incorpora un término de sesgo ($b$) en la suma lineal ($\Sigma$) y aplica una función de activación no lineal ($\phi$, como ReLU o Sigmoide) para determinar la señal de salida.
 
 * **Capa de entrada (*Input Layer*):** Recibe los atributos o variables predictoras ($X$) del conjunto de datos sin realizar procesamiento matemático sobre ellos.
@@ -279,6 +295,8 @@ Desde una perspectiva técnica, una red neuronal es un grafo dirigido compuesto 
 * **Capa de salida (*Output Layer*):** Entrega el resultado final del modelo ($\hat{y}$), cuya estructura se diseña específicamente según si el problema es de clasificación o de regresión.
 
 * **Ciclo de Entrenamiento Supervisado:** El aprendizaje ocurre iterativamente en cuatro pasos: propagación hacia adelante (**Forward Propagation**) para estimar una salida, evaluación del error mediante la Función de Coste, cálculo de gradientes hacia atrás (**Backpropagation**) y actualización de los pesos mediante Descenso de Gradiente.
+
+![](img/rna-arquitecturas.jpg)
 
 * **Arquitecturas Especializadas:** Según la naturaleza de los datos, la topología se adapta en **MLP** (Multilayer Perceptron) para datos tabulares, **CNN** (Convolutional Neural Networks) para visión artificial e imágenes, y **RNN / LSTM** (Recurrent Neural Networks) para secuencias y series temporales.
 
@@ -307,9 +325,10 @@ Donde cada componente cumple una función específica:
 
 **¿Cómo aprende la red?** El entrenamiento supervisado ocurre en un ciclo iterativo de dos fases:
 
+![](img/rna-forward.jpg)
 1. **Propagación hacia adelante (*Forward Propagation*):** Los datos viajan desde la capa de entrada hacia la salida multiplicándose por los pesos actuales (inicializados al azar) hasta generar una predicción.
 
-
+![](img/rna-backward.jpg)
 2. **Retropropagación (*Backpropagation*) y Descenso de Gradiente:** Se compara la predicción ($\hat{y}$) contra el valor real ($y$) mediante una **función de coste o pérdida** (*Loss Function*). Luego, el algoritmo calcula las derivadas parciales del error respecto a cada peso (el gradiente) y viaja hacia atrás ajustando los pesos poco a poco (según una *tasa de aprendizaje* o *learning rate*) para minimizar el error global.
 
 ![](img/rna-info.jpg)
@@ -416,11 +435,11 @@ plt.show()
 En la gráfica de la izquierda, la activación no lineal en las capas ocultas permite que el clasificador trace una frontera curva (línea punteada donde la probabilidad de salida es $0.5$) que separa ambas clases intercaladas. En la gráfica de la derecha, la capa de salida lineal del regresor reconstruye suavemente la trayectoria continua de la señal sin necesidad de especificar manualmente términos polinómicos.
 
 
-## **Tensorflow**
+## **Tensorflow y Keras**
 
-En términos sencillos, **TensorFlow** es el motor matemático de alto rendimiento encargado de ejecutar millones de operaciones matriciales (especialmente aceleradas en tarjetas gráficas o GPU), mientras que **Keras** actúa como una interfaz amigable de alto nivel que permite ensamblar redes neuronales apilando bloques de construcción (capas) de forma secuencial, sin tener que programar manualmente el cálculo de derivadas ni el manejo de matrices de pesos. Para evitar que una red neuronal con muchas capas simplemente "memorice" los datos de estudio en lugar de aprender patrones generales, se utiliza la técnica de **Dropout**, que consiste en "apagar" temporalmente y al azar un porcentaje de neuronas en cada paso de entrenamiento, obligando al resto de la red a volverse más robusta e independiente.
+**TensorFlow** es un motor matemático de alto rendimiento encargado de ejecutar millones de operaciones matriciales (especialmente aceleradas en tarjetas gráficas o GPU), mientras que **Keras** actúa como una interfaz amigable de alto nivel que permite ensamblar redes neuronales apilando bloques de construcción (capas) de forma secuencial, sin tener que programar manualmente el cálculo de derivadas ni el manejo de matrices de pesos. Para evitar que una red neuronal con muchas capas simplemente "memorice" los datos de estudio en lugar de aprender patrones generales, se utiliza la técnica de **Dropout**, que consiste en "apagar" temporalmente y al azar un porcentaje de neuronas en cada paso de entrenamiento, obligando al resto de la red a volverse más robusta e independiente.
 
-Desde una perspectiva técnica y de ingeniería de datos, TensorFlow opera sobre **tensores** (generalizaciones multidimensionales de escalares, vectores y matrices) que fluyen a través de un grafo computacional optimizado. Mediante la API Sequential de Keras, definimos topologías donde cada capa transforma el tensor de entrada y lo pasa a la siguiente:
+TensorFlow opera sobre **tensores** (generalizaciones multidimensionales de escalares, vectores y matrices) que fluyen a través de un grafo computacional optimizado. Mediante la API Sequential de Keras, definimos topologías donde cada capa transforma el tensor de entrada y lo pasa a la siguiente:
 
 * **Época (*Epoch*):** Representa una pasada completa de todo el conjunto de datos de entrenamiento a través de la red neuronal (propagación hacia adelante y retropropagación).  
 * **Tamaño de lote (*Batch Size*):** Es el número de muestras procesadas simultáneamente antes de realizar una actualización de los pesos mediante el optimizador (por ejemplo, *Adam*).  
@@ -453,7 +472,7 @@ Al entrenar redes neuronales profundas, monitorear la evolución de la **funció
 
 ### Implementación con TensorFlow
 
-El siguiente ejemplo utiliza el conjunto de datos clínico Breast Cancer Wisconsin (load_breast_cancer) de scikit-learn para entrenar y comparar dos redes neuronales en **TensorFlow/Keras**: una red profunda sin regularización (propensa al sobreajuste) frente a una red regularizada con Dropout y parada temprana (EarlyStopping), visualizando las curvas de aprendizaje.
+Este ejemplo utiliza el conjunto de datos clínico Breast Cancer Wisconsin (load_breast_cancer) de scikit-learn para entrenar y comparar dos redes neuronales en **TensorFlow/Keras**: una red profunda sin regularización (propensa al sobreajuste) frente a una red regularizada con Dropout y parada temprana (EarlyStopping), visualizando las curvas de aprendizaje.
 
 <details>
 <summary>🖥️ Código</summary>
@@ -1682,8 +1701,9 @@ Imagina que monitoreas la salud de un paciente y mides tres variables que reflej
 
 **La solución de Elastic Net:**  
 Propuesto formalmente por **Hui Zou y Trevor Hastie (2005)**, **Elastic Net** combina ambas penalizaciones mediante una media ponderada convexa. Esto le permite lograr dos objetivos simultáneamente:
-1. **Efecto de Agrupamiento (*Grouping Effect*):** Si un grupo de variables está fuertemente correlacionado entre sí, Elastic Net las conserva o descarta **juntas como un bloque cohesionado** (gracias al componente $L_2$).
-2. **Selección de Variables (*Sparsity*):** Si hay variables que son puro ruido estadístico, las anula a **cero exacto** (gracias al componente $L_1$).
+    1. **Efecto de Agrupamiento (*Grouping Effect*):** Si un grupo de variables está fuertemente correlacionado entre sí, Elastic Net las conserva o descarta **juntas como un bloque cohesionado** (gracias al componente $L_2$). Contrae suavemente los pesos activos y distribuye de manera equilibrada la importancia entre variables altamente correlacionadas.
+
+    2. **Selección de Variables (*Sparsity*):** Si hay variables que son puro ruido estadístico,redundantes o poco informativas, anula los pesos de las conexiones a **cero exacto** (gracias al componente $L_1$).
 
 
 
@@ -2317,5 +2337,3 @@ plt.show()
 | **Early Stopping** | Monitorea la pérdida sobre datos de validación. | Computacionalmente gratuito; detiene el cálculo a tiempo. | Requiere reservar un conjunto de validación representativo. |
 | **Batch Normalization** | Normaliza activaciones intermedias por minilote. | Acelera la convergencia y aporta regularización estocástica leve. | Debe sincronizarse adecuadamente entre entrenamiento e inferencia. |
 
-
-## 🖥️ Ejemplos

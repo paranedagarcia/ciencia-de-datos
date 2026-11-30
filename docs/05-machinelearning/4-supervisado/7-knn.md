@@ -8,6 +8,9 @@ hide_title: true
 
 ## **K-Nearest Neighbors**
 
+:::info[🖥️ Código]
+[![](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1SCttJq9CrfIXiSyEhoUKWno6zW5_YaCg)
+:::
 
 El algoritmo **K-Nearest Neighbors** (abreviado **k-NN** o *k-Vecinos Más Cercanos*) se fundamenta en un principio intuitivo: *«dime con quién andas y te diré quién eres»*. 
 
