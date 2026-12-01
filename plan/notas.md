@@ -341,6 +341,12 @@ Muéstrame un ejemplo de ElasticNet aplicado en una red neuronal con PyTorch
 
 ¿Qué diferencias hay entre Ridge, Lasso y ElasticNet ante multicolinealidad?
 
+¿Cómo influye la tasa de aprendizaje en la actualización de pesos?
+
+¿Qué diferencia hay entre Backpropagation y el descenso de gradiente?
+
+¿Cómo se calculan los gradientes en las capas ocultas?
+
 ## produccion
 
 💡 ¿Te gustaría que construyamos un microservicio con **FastAPI** que cargue este archivo `.joblib` y exponga un endpoint REST `/predict` con validación estricta de datos de entrada mediante esquemas de **Pydantic**?
