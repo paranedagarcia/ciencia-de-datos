@@ -47,7 +47,20 @@ const config = {
   projectName: 'ciencia-de-datos', // Usually your repo name.
 
   onBrokenLinks: 'throw',
-
+  /*
+  stylesheets: [
+    {
+      href: 'https://pyscript.net',
+      type: 'text/css',
+    },
+  ],
+  scripts: [
+    {
+      src: 'https://pyscript.net',
+      type: 'module',
+    },
+  ],
+  */
   // Even if you don't use internationalization, you can use this field to set
   // useful metadata like html lang. For example, if your site is Chinese, you
   // may want to replace "en" with "zh-Hans".

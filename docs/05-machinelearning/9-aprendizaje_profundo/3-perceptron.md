@@ -11,6 +11,8 @@ import YouTubeVideo from '@site/src/components/YouTubeVideo';
 
 ![](img/perceptron.jpg)
 
+
+
 En términos sencillos, un **perceptrón** es la unidad básica y más simple de una red neuronal artificial: es un "tomador de decisiones" matemático inspirado en el funcionamiento de una neurona biológica. Así como una neurona en nuestro cerebro recibe señales eléctricas a través de sus dendritas, las procesa en su cuerpo celular y decide si "dispara" o no un impulso hacia otra neurona por el axón, un perceptrón recibe varios datos numéricos de entrada, evalúa qué tan importante es cada uno y decide si el resultado pertenece a una categoría o a otra (por ejemplo: *Sí* o *No*, *Spam* o *Correo válido*, *Gato* o *Perro*).
 
 ![](img/rna-neurona.jpg)
@@ -58,7 +60,17 @@ Su arquitectura y flujo de procesamiento constan de cuatro elementos esenciales:
   </div>
 </div>
 
+:::info[Ejecutar simulación]
+Descarga: [perceptron_pyscript.html](/files/perceptron_pyscript.html)
 
+En una carpeta, y luego accede a ella:
+```
+cd c:\proyectos\perceptron-lab
+python -m http.server 8000
+```
+
+Luego abre http://localhost:8000/perceptron_pyscript.html en tu navegador (requiere conexión a internet la primera vez para cargar PyScript y NumPy).
+:::
 
 ### Formulación matemática
 

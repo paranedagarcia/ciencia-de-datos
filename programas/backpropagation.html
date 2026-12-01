@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Backpropagation: repartir la culpa hacia atrás</title>
+<style>
+:root{--bg:#faf8f4;--fg:#1f2430;--mute:#5d6577;--card:#fff;--line:#e2ddd3;--acc:#d9531e;--acc2:#2a6f97;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181f;--fg:#ece9e2;--mute:#a0a7b6;--card:#1e222b;--line:#333948;--acc:#ff7a45;--acc2:#6bb6e0}}
+:root[data-theme="dark"]{--bg:#15181f;--fg:#ece9e2;--mute:#a0a7b6;--card:#1e222b;--line:#333948;--acc:#ff7a45;--acc2:#6bb6e0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 Georgia,"Times New Roman",serif}
+main{max-width:760px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:2rem;line-height:1.2;margin:.2em 0}
+h2{font-size:1.3rem;margin:1.8em 0 .4em;color:var(--acc)}
+.sub{color:var(--mute);font-style:italic}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0}
+.scroll{overflow-x:auto}
+canvas{width:100%;min-width:560px;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0;font-family:system-ui,sans-serif;font-size:.95rem}
+button{font:inherit;padding:8px 16px;border-radius:999px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+button.alt{background:transparent;color:var(--acc)}
+.read{font-family:system-ui,sans-serif;font-size:.95rem;min-height:4.4em}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.grid .card{margin:0}
+.n{display:inline-block;width:1.6em;height:1.6em;line-height:1.6em;text-align:center;border-radius:50%;background:var(--acc2);color:#fff;font-family:system-ui,sans-serif;font-size:.9rem;margin-right:.4em}
+</style>
+</head>
+<body>
+<main>
+<p class="sub">Continuación natural del descenso de gradiente</p>
+<h1>Backpropagation: cómo se reparte la culpa hacia atrás</h1>
+
+<h2>1. La analogía: la sopa salada</h2>
+<div class="card">
+<p>Una cocina tiene una cadena de tres cocineros: el primero prepara el caldo, el segundo lo sazona y el tercero lo sirve. El cliente prueba la sopa y dice: “¡Está demasiado salada!”.</p>
+<p>¿A quién se le reclama? No se le grita a uno solo: el jefe recorre la cadena <strong>hacia atrás</strong>. Pregunta al tercero cuánto influyó, luego al segundo, luego al primero. Quien más contribuyó a la sal recibe la corrección más fuerte, y cada uno ajusta su parte.</p>
+<p>Eso es backpropagation: un método para <strong>repartir la responsabilidad del error entre todas las piezas de un modelo</strong>, yendo de la salida hacia la entrada.</p>
+</div>
+
+<h2>2. Las ideas clave</h2>
+<div class="grid">
+<div class="card"><span class="n">1</span><strong>Adelante:</strong> el dato pasa por varias “perillas” (números ajustables) y sale una predicción.</div>
+<div class="card"><span class="n">2</span><strong>Error:</strong> se compara la predicción con la respuesta correcta.</div>
+<div class="card"><span class="n">3</span><strong>Atrás:</strong> el error viaja de regreso y cada perilla calcula su responsabilidad (su gradiente).</div>
+<div class="card"><span class="n">4</span><strong>Ajuste:</strong> cada perilla se mueve un poco para reducir el error. Es el descenso de gradiente.</div>
+</div>
+
+<h2>3. Míralo en movimiento</h2>
+<p>Esta mini “red” tiene tres perillas en cadena. Queremos que, al entrar un 1, salga un 2. Avanza fase por fase o deja que corra sola.</p>
+<div class="scroll"><canvas id="cv" width="700" height="300" aria-label="Animación de un dato que avanza por tres perillas y luego el error retrocede repartiendo responsabilidad"></canvas></div>
+<div class="ctl">
+<button id="next"></button>
+<button id="auto" class="alt">▶ Automático</button>
+<button id="reset" class="alt">↺ Reiniciar</button>
+<span id="iter"></span>
+</div>
+<div class="read" id="msg"></div>
+
+<div class="card">
+<strong>Qué observar:</strong>
+<ul>
+<li>Durante el viaje hacia atrás, la perilla con más “culpa” crece y se corrige más.</li>
+<li>Cada ronda reduce un poco el error (mira la curva inferior).</li>
+<li>Tras varias rondas la predicción se acerca a 2.</li>
+</ul>
+</div>
+
+<h2>4. ¿Por qué es tan importante?</h2>
+<p>Una red real tiene millones de perillas. Calcular la responsabilidad de cada una por separado sería inviable. Backpropagation lo resuelve reutilizando cálculos: al ir de atrás hacia adelante, cada eslabón aprovecha lo que ya se calculó en el siguiente. Por eso se puede entrenar la inteligencia artificial que traduce, reconoce rostros o conversa.</p>
+<p><strong>Relación con la clase anterior:</strong> backpropagation <em>calcula</em> hacia dónde mover cada perilla; el descenso de gradiente <em>da el paso</em>. Son dos mitades del mismo aprendizaje.</p>
+
+<h2>5. Preguntas para conversar</h2>
+<div class="card"><ol>
+<li>En un trabajo en equipo con un resultado malo, ¿cómo se reparte la responsabilidad de forma justa?</li>
+<li>¿Qué pasaría si todas las perillas se corrigieran por igual, sin importar su influencia?</li>
+<li>¿Por qué crees que es más eficiente ir de atrás hacia adelante que probar mover cada perilla una por una?</li>
+</ol></div>
+</main>
+
+<script>
+(function(){
+var c=document.getElementById('cv'),g=c.getContext('2d'),Y0=105;
+var X=[45,140,235,330,425,520,615],xin=1,TG=2,lr=0.1,W0=[.5,.8,.6];
+var w=W0.slice(),A,B,Yv,L,gr=[0,0,0],wOld=w.slice(),wNew=w.slice();
+var ph=0,t=0,auto=false,wait=0,iter=0,losses=[],last=0;
+var DUR=[0,1.6,1,1.8,1.2];
+var NB=['1 · Pasada hacia adelante ▶','2 · Medir el error ▶','3 · Propagar hacia atrás ▶','4 · Ajustar las perillas ▶'];
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function f2(n){return n.toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function calc(){A=xin*w[0];B=A*w[1];Yv=B*w[2];L=(Yv-TG)*(Yv-TG)}
+calc();losses=[L];
+function enter(){
+if(ph===1)calc();
+if(ph===3){var gy=2*(Yv-TG);gr[2]=gy*B;var gb=gy*w[2];gr[1]=gb*A;var ga=gb*w[1];gr[0]=ga*xin}
+if(ph===4){wOld=w.slice();wNew=w.map(function(v,i){return v-lr*gr[i]})}
+}
+function done(){return ph===0||t>=1}
+function next(){if(!done())return;if(ph===4)ph=0;ph=ph+1;t=0;enter();ui()}
+function ease(v){return v<.5?2*v*v:1-Math.pow(-2*v+2,2)/2}
+function ui(){
+var b=document.getElementById('next'),m=document.getElementById('msg');
+b.textContent=NB[ph===4?0:ph];
+document.getElementById('iter').textContent='Ronda '+(iter+1);
+var s=['Pulsa el botón para empezar. Entra un 1 y queremos que salga un 2; por ahora las perillas están mal ajustadas.',
+'Pasada hacia adelante: el dato entra y cada perilla lo multiplica. Sale la predicción.',
+'Error: la predicción es '+f2(Yv)+' y el objetivo es 2. El error es '+f2(L)+'. Es un número que queremos acercar a cero.',
+'Backpropagation: el error viaja hacia atrás. Cada perilla anota su responsabilidad: cuánto cambiaría el error si la movemos un poquito. Las más grandes tienen más culpa.',
+'Ajuste: cada perilla se mueve en sentido contrario a su culpa. Más culpa, más movimiento.'];
+if(ph===0&&iter>0)m.textContent='Ronda completa. El error bajó a '+f2(L)+'. Repite el ciclo para seguir mejorando.';
+else m.textContent=s[ph];
+}
+function finish(){w=wNew.slice();calc();losses.push(L);iter++;ph=0;t=1;ui()}
+function tick(dt){
+if(ph>0&&t<1){t=Math.min(1,t+dt/DUR[ph]);if(t>=1){if(ph===4)finish();wait=.7}}
+else if(auto){wait-=dt;if(wait<=0){next();wait=.4}}
+}
+function node(x,lab,val){
+g.fillStyle=css('--card');g.strokeStyle=css('--mute');g.lineWidth=1.5;
+g.beginPath();g.roundRect(x-30,Y0-17,60,34,8);g.fill();g.stroke();
+g.fillStyle=css('--mute');g.font='12px system-ui,sans-serif';g.textAlign='center';g.fillText(lab,x,Y0-26);
+if(val!==null){g.fillStyle=css('--fg');g.font='bold 14px system-ui,sans-serif';g.fillText(f2(val),x,Y0+5)}
+}
+function draw(){
+g.clearRect(0,0,700,300);g.textAlign='center';
+var p=ph===1?X[0]+(X[6]-X[0])*ease(t):ph===3?X[6]-(X[6]-X[0])*ease(t):-99;
+g.strokeStyle=css('--line');g.lineWidth=3;g.beginPath();g.moveTo(X[0],Y0);g.lineTo(X[6],Y0);g.stroke();
+function vis(x){return ph===1?p>=x-1:(ph>=2)}
+node(X[0],'entrada',xin);node(X[2],'a',vis(X[2])?A:null);node(X[4],'b',vis(X[4])?B:null);node(X[6],'predicción',vis(X[6])?Yv:null);
+g.fillStyle=css('--mute');g.font='12px system-ui,sans-serif';g.fillText('objetivo: 2,00',X[6],Y0+36);
+var wd=ph===4?wOld.map(function(v,i){return v+(wNew[i]-v)*ease(t)}):w;
+var mx=Math.max(.001,Math.abs(gr[0]),Math.abs(gr[1]),Math.abs(gr[2]));
+[1,3,5].forEach(function(xi,k){
+var X1=X[xi],sh=ph===3?(p<=X1+1):ph===4,r=22;
+if(sh)r=20+14*Math.abs(gr[k])/mx;
+g.fillStyle=sh?css('--acc'):css('--acc2');g.globalAlpha=sh?.9:1;
+g.beginPath();g.arc(X1,Y0,r,0,6.3);g.fill();g.globalAlpha=1;
+g.fillStyle='#fff';g.font='bold 15px system-ui,sans-serif';g.fillText('×'+f2(wd[k]),X1,Y0+5);
+g.fillStyle=css('--mute');g.font='12px system-ui,sans-serif';g.fillText('perilla '+(k+1),X1,Y0-r-6);
+if(sh){g.fillStyle=css('--acc');g.font='bold 13px system-ui,sans-serif';g.fillText('culpa '+f2(gr[k]),X1,Y0+r+18)}
+});
+if(p>-90){g.fillStyle=ph===1?css('--acc2'):css('--acc');g.beginPath();g.arc(p,Y0,7,0,6.3);g.fill();
+g.fillStyle=css('--mute');g.font='12px system-ui,sans-serif';g.fillText(ph===1?'dato →':'← error',p,Y0-52)}
+if(ph>=2){g.fillStyle=css('--acc');g.font='bold 15px system-ui,sans-serif';g.fillText('Error = (predicción − 2)² = '+f2(ph===4&&t>=1?L:L),350,185)}
+g.fillStyle=css('--mute');g.font='12px system-ui,sans-serif';g.textAlign='left';g.fillText('Error en cada ronda',40,212);
+var mxl=Math.max.apply(null,losses),n=losses.length;g.strokeStyle=css('--acc2');g.fillStyle=css('--acc2');g.lineWidth=2;g.beginPath();
+losses.forEach(function(v,i){var px=40+(n>1?i/(n-1):0)*(620*Math.min(1,(n-1)/12)),py=285-(v/mxl)*60;if(i===0)g.moveTo(px,py);else g.lineTo(px,py)});g.stroke();
+losses.forEach(function(v,i){var px=40+(n>1?i/(n-1):0)*(620*Math.min(1,(n-1)/12)),py=285-(v/mxl)*60;g.beginPath();g.arc(px,py,3,0,6.3);g.fill()});
+}
+function loop(ts){var dt=Math.min(.05,(ts-last)/1000||0);last=ts;tick(dt);draw();requestAnimationFrame(loop)}
+function reset(){w=W0.slice();calc();losses=[L];iter=0;ph=0;t=0;auto=false;document.getElementById('auto').textContent='▶ Automático';ui()}
+document.getElementById('next').onclick=next;
+document.getElementById('reset').onclick=reset;
+document.getElementById('auto').onclick=function(){auto=!auto;this.textContent=auto?'⏸ Pausar':'▶ Automático';wait=0};
+ui();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
