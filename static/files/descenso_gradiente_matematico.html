@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Descenso de gradiente: anatomía y matemáticas</title>
+<style>
+:root{--bg:#faf8f4;--fg:#1f2430;--mute:#5d6577;--card:#fff;--line:#e2ddd3;--acc:#d9531e;--acc2:#2a6f97;--bad:#c0392b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181f;--fg:#ece9e2;--mute:#a0a7b6;--card:#1e222b;--line:#333948;--acc:#ff7a45;--acc2:#6bb6e0;--bad:#ff6b5b}}
+:root[data-theme="dark"]{--bg:#15181f;--fg:#ece9e2;--mute:#a0a7b6;--card:#1e222b;--line:#333948;--acc:#ff7a45;--acc2:#6bb6e0;--bad:#ff6b5b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 Georgia,"Times New Roman",serif}
+main{max-width:940px;margin:0 auto;padding:20x}
+h1{font-size:2rem;line-height:1.2;margin:.2em 0}
+h2{font-size:1.3rem;margin:0;color:var(--acc)}
+.sub{color:var(--mute);font-style:italic}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0}
+.scroll{overflow-x:auto}
+canvas{width:100%;min-width:560px;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;cursor:crosshair}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0;font-family:system-ui,sans-serif;font-size:.92rem}
+.ctl label{display:flex;gap:6px;align-items:center}
+.ctl input[type=range]{width:140px;accent-color:var(--acc)}
+button{font:inherit;padding:8px 16px;border-radius:999px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+button.alt{background:transparent;color:var(--acc)}
+button.on{background:var(--acc2);border-color:var(--acc2);color:#fff}
+.read{font-family:system-ui,sans-serif;font-size:.95rem;min-height:3.2em}
+.fm{font-family:"Courier New",monospace;font-size:.95rem;background:var(--card);border:1px dashed var(--acc2);border-radius:10px;padding:10px 14px;margin:10px 0;overflow-x:auto}
+.big{font-size:1.15rem;text-align:center}
+table{border-collapse:collapse;width:100%;font-family:"Courier New",monospace;font-size:.85rem;margin:8px 0}
+th,td{border-bottom:1px solid var(--line);padding:3px 8px;text-align:right}
+th{color:var(--mute);font-weight:normal}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.grid .card{margin:0}
+.n{display:inline-block;width:1.6em;height:1.6em;line-height:1.6em;text-align:center;border-radius:50%;background:var(--acc2);color:#fff;font-family:system-ui,sans-serif;font-size:.9rem;margin-right:.4em}
+</style>
+</head>
+<body>
+<main>
+<h2>Simulador 1: una variable</h2>
+<p>Haz clic en el gráfico para elegir el punto inicial. La línea naranja es la tangente (la derivada) y la tabla muestra la regla aplicada paso a paso.</p>
+<div class="ctl">
+<button id="fp" class="on">Parábola θ²</button>
+<button id="fd" class="alt">Dos valles</button>
+<label>η = <b id="l1v"></b><input id="l1" type="range" min="0.01" max="1.1" step="0.01" value="0.10"></label>
+</div>
+<div class="scroll"><canvas id="cv1" width="700" height="300" aria-label="Curva de pérdida con una bolita que desciende siguiendo la pendiente"></canvas></div>
+<div class="ctl"><button id="s1">Un paso</button><button id="a1" class="alt">▶ Automático</button><button id="r1" class="alt">↺ Reiniciar</button></div>
+<div class="read" id="m1"></div>
+<table id="tb"></table>
+<div class="card"><strong>Retos:</strong>
+<ul>
+<li>En la parábola prueba η = 0,5, η = 1,0 y η = 1,1. ¿Coincide con la fórmula (1 − 2η)<sup>k</sup>?</li>
+<li>En “Dos valles”, empieza a la derecha y luego a la izquierda con el mismo η. ¿Llegas al mismo fondo? El descenso de gradiente encuentra un mínimo <em>local</em>, no necesariamente el mejor.</li>
+</ul></div>
+
+<h2>Simulador 2: dos variables y curvas de nivel</h2>
+<p>Vista desde arriba: cada elipse es un nivel de altura (como en un mapa topográfico) y el centro ★ es el mínimo. La flecha azul indica la dirección −∇L. Con la pendiente muy distinta en cada eje, el camino zigzaguea. El <strong>momentum</strong> agrega “inercia” (v ← βv − η∇L) y suaviza esos zigzags.</p>
+<div class="ctl">
+<label>η = <b id="l2v"></b><input id="l2" type="range" min="0.01" max="0.3" step="0.01" value="0.05"></label>
+<label>Alargamiento k = <b id="kv"></b><input id="k2" type="range" min="1" max="20" step="1" value="10"></label>
+<label>Momentum β = <b id="bv"></b><input id="b2" type="range" min="0" max="0.95" step="0.05" value="0"></label>
+</div>
+<div class="scroll"><canvas id="cv2" width="700" height="340" aria-label="Curvas de nivel elípticas con un camino de descenso en zigzag"></canvas></div>
+<div class="ctl"><button id="s2">Un paso</button><button id="a2" class="alt">▶ Automático</button><button id="r2" class="alt">↺ Reiniciar</button></div>
+<div class="read" id="m2"></div>
+<div class="card"><strong>Retos:</strong>
+<ul>
+<li>Con k = 10, sube η de 0,05 a 0,19. El zigzag crece hasta que, pasado η = 2/k = 0,2, el método diverge.</li>
+<li>Deja η = 0,05 y sube el momentum a 0,8. ¿Llega más rápido o se pasa del mínimo?</li>
+<li>Pon k = 1: las elipses son círculos y el camino va recto. Mientras más alargado el valle, más difícil.</li>
+</ul></div>
+
+<h2>Simulador 3: ajustar una recta a datos reales</h2>
+<p>Hasta aquí la “montaña” era una fórmula. En la práctica se construye con datos. Cada punto es un estudiante (horas de estudio frente a nota) y buscamos la recta ŷ = m·x + c que mejor los describe. Los parámetros son θ = (m, c) y la pérdida es el error cuadrático medio:</p>
+<div class="fm big">L(m, c) = (1/N) · Σ (m·x<sub>i</sub> + c − y<sub>i</sub>)²</div>
+<div class="fm">∂L/∂m = (2/N) · Σ (ŷ<sub>i</sub> − y<sub>i</sub>) · x<sub>i</sub> &nbsp;&nbsp;&nbsp; ∂L/∂c = (2/N) · Σ (ŷ<sub>i</sub> − y<sub>i</sub>)</div>
+<p>Los segmentos naranjas son los errores de cada punto; el descenso de gradiente mueve la recta para hacerlos más pequeños. La línea punteada es la solución exacta (mínimos cuadrados), a la que debería llegar.</p>
+<div class="ctl">
+<label>η = <b id="l3v"></b><input id="l3" type="range" min="0.001" max="0.035" step="0.001" value="0.02"></label>
+</div>
+<div class="scroll"><canvas id="cv3" width="700" height="300" aria-label="Puntos de datos con una recta que se ajusta mediante descenso de gradiente y la curva de pérdida"></canvas></div>
+<div class="ctl"><button id="s3">Un paso</button><button id="p3" class="alt">+20 pasos</button><button id="a3" class="alt">▶ Automático</button><button id="r3" class="alt">↺ Reiniciar recta</button><button id="n3" class="alt">Nuevos datos</button></div>
+<div class="read" id="m3"></div>
+<div class="card"><strong>Retos:</strong>
+<ul>
+<li>Mira la curva de pérdida: baja muy rápido al principio y luego lentamente. ¿Por qué? La pendiente m converge antes que la ordenada c, porque los valores de x son grandes. Es el mismo “valle alargado” del simulador 2.</li>
+<li>Sube η hasta cerca de 0,035. Con estos datos el límite de estabilidad es aproximadamente 0,03.</li>
+<li>Pulsa “Nuevos datos” varias veces. ¿Cambia la solución? ¿Cambia la forma en que aprende el método?</li>
+</ul>
+<p>En la práctica, esto se arregla normalizando los datos (por ejemplo, centrar x en cero), que redondea el valle y acelera el descenso.</p></div>
+
+<h2>En el mundo real</h2>
+<p>En aprendizaje automático, L es el error promedio sobre los datos de entrenamiento y θ son los pesos del modelo. Como los datos pueden ser millones, existen variantes: usar todos los datos en cada paso (lote completo), uno solo (estocástico) o grupos pequeños (mini-lote). El cálculo del gradiente en redes profundas se hace con <strong>backpropagation</strong>, y el paso de actualización es el que viste aquí.</p>
+
+<h2>Preguntas para conversar</h2>
+<div class="card"><ol>
+<li>¿Qué ocurre si el gradiente es exactamente cero? ¿Estamos siempre en un mínimo?</li>
+<li>¿Por qué no usar siempre un η enorme para llegar rápido?</li>
+<li>Si el terreno tiene muchos valles, ¿qué estrategias se te ocurren para no quedar atrapado en uno malo?</li>
+</ol></div>
+</main>
+
+<script>
+(function(){
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function f2(n){return n.toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function f3(n){return n.toLocaleString('es',{minimumFractionDigits:3,maximumFractionDigits:3})}
+function $(i){return document.getElementById(i)}
+/* ---------- Simulador 1 ---------- */
+var G1=$('cv1').getContext('2d');
+var F={par:{f:function(x){return x*x},d:function(x){return 2*x},x0:-4.5,y0:0,y1:26},
+dos:{f:function(x){return .04*Math.pow(x,4)-.5*x*x+.3*x},d:function(x){return .16*x*x*x-x+.3},x0:4.5,y0:-4,y1:15}};
+var cf=F.par,x1,dx1,trail1,it1,rows,t1=null;
+function lr1(){return +$('l1').value}
+function X1(x){return 30+(x+5)/10*640}
+function Y1(y){return 270-(Math.min(y,cf.y1+4)-cf.y0)/(cf.y1-cf.y0)*240}
+function stop1(){clearInterval(t1);t1=null;$('a1').textContent='▶ Automático'}
+function tb(){var h='<tr><th>iter</th><th>θ</th><th>L′(θ)</th><th>θ − η·L′(θ)</th></tr>';rows.forEach(function(r){h+='<tr><td>'+r.i+'</td><td>'+f3(r.x)+'</td><td>'+f3(r.g)+'</td><td>'+f3(r.n)+'</td></tr>'});$('tb').innerHTML=h}
+function rs1(x0){stop1();if(x0===undefined)x0=cf.x0;x1=x0;dx1=x0;trail1=[];it1=0;rows=[];tb();$('m1').textContent='Punto inicial θ₀ = '+f2(x1)+'. Pulsa «Un paso» o «Automático».'}
+function st1(){
+var g=cf.d(x1);if(Math.abs(g)<0.01){stop1();$('m1').textContent='Convergió: la pendiente es casi cero (L′ = '+f3(g)+'), θ ≈ '+f3(x1)+'.';return}
+if(Math.abs(x1)>8){stop1();$('m1').textContent='Divergió: el paso es demasiado grande y θ se aleja del mínimo.';return}
+var n=x1-lr1()*g;trail1.push(x1);if(trail1.length>25)trail1.shift();
+rows.push({i:it1,x:x1,g:g,n:n});if(rows.length>7)rows.shift();
+$('m1').textContent='Iteración '+it1+': θ = '+f3(x1)+', pendiente L′(θ) = '+f3(g)+', paso = −η·L′ = '+f3(-lr1()*g)+', nuevo θ = '+f3(n)+'.';
+x1=n;it1++;tb();if(it1>=200)stop1()}
+function d1(){
+G1.clearRect(0,0,700,300);G1.strokeStyle=css('--acc2');G1.lineWidth=3;G1.beginPath();
+for(var i=-5;i<=5.001;i+=.05){var px=X1(i),py=Y1(cf.f(i));if(i===-5)G1.moveTo(px,py);else G1.lineTo(px,py)}G1.stroke();
+dx1+=(Math.max(-9,Math.min(9,x1))-dx1)*.15;var d=Math.max(-5,Math.min(5,dx1));
+trail1.forEach(function(t,k){if(Math.abs(t)<=5){G1.globalAlpha=.2+.5*k/trail1.length;G1.fillStyle=css('--acc2');G1.beginPath();G1.arc(X1(t),Y1(cf.f(t)),4,0,6.3);G1.fill()}});G1.globalAlpha=1;
+var m=cf.d(d);G1.strokeStyle=css('--acc');G1.lineWidth=2.5;G1.beginPath();G1.moveTo(X1(d-1.3),Y1(cf.f(d)-m*1.3));G1.lineTo(X1(d+1.3),Y1(cf.f(d)+m*1.3));G1.stroke();
+G1.fillStyle=css('--acc');G1.beginPath();G1.arc(X1(d),Y1(cf.f(d)),10,0,6.3);G1.fill();
+G1.fillStyle=css('--mute');G1.font='12px system-ui,sans-serif';G1.textAlign='left';G1.fillText('L(θ)',8,16);G1.textAlign='right';G1.fillText('θ →',692,292);
+requestAnimationFrame(d1)}
+function sel(k,id){cf=F[k];$('fp').className=k==='par'?'on':'alt';$('fd').className=k==='dos'?'on':'alt';rs1()}
+$('fp').onclick=function(){sel('par')};$('fd').onclick=function(){sel('dos')};
+$('s1').onclick=st1;$('r1').onclick=function(){rs1(x1===undefined?cf.x0:cf.x0)};
+$('a1').onclick=function(){if(t1)stop1();else{t1=setInterval(st1,650);this.textContent='⏸ Pausar'}};
+$('l1').oninput=function(){$('l1v').textContent=f2(lr1())};$('l1v').textContent=f2(lr1());
+$('cv1').onclick=function(e){var r=this.getBoundingClientRect(),px=(e.clientX-r.left)*700/r.width,v=(px-30)/640*10-5;rs1(Math.max(-5,Math.min(5,v)))};
+sel('par');requestAnimationFrame(d1);
+/* ---------- Simulador 2 ---------- */
+var G2=$('cv2').getContext('2d'),a,b,va,vb,tr2,it2,t2=null;
+function K(){return +$('k2').value}
+function PA(v){return 20+(v+5)/10*660}
+function PB(v){return 170-v/2.4*150}
+function L2(){return .5*(a*a+K()*b*b)}
+function gn(){return Math.hypot(a,K()*b)}
+function stop2(){clearInterval(t2);t2=null;$('a2').textContent='▶ Automático'}
+function rs2(a0,b0){stop2();a=a0===undefined?-4:a0;b=b0===undefined?1.8:b0;va=0;vb=0;tr2=[[a,b]];it2=0;$('m2').textContent='Punto inicial: ('+f2(a)+'; '+f2(b)+'). Haz clic en el gráfico para cambiarlo.'}
+function st2(){
+var ga=a,gb=K()*b,lr=+$('l2').value,be=+$('b2').value;
+if(gn()<0.02){stop2();$('m2').textContent='Convergió en '+it2+' iteraciones: ‖∇L‖ ≈ '+f3(gn())+'.';return}
+if(L2()>1e5){stop2();$('m2').textContent='Divergió: η es demasiado grande para este valle (pasa del límite 2/k ≈ '+f3(2/K())+' sin momentum).';return}
+va=be*va-lr*ga;vb=be*vb-lr*gb;a+=va;b+=vb;it2++;tr2.push([a,b]);if(tr2.length>300)tr2.shift();
+$('m2').textContent='Iteración '+it2+': θ = ('+f2(a)+'; '+f2(b)+'), L = '+f2(L2())+', ‖∇L‖ = '+f2(gn())+'.';if(it2>=500)stop2()}
+function d2(){
+G2.clearRect(0,0,700,340);var k=K();G2.save();G2.beginPath();G2.rect(0,0,700,340);G2.clip();
+[.5,1.5,3,6,10,16,24,34,46,60].forEach(function(c,i){G2.strokeStyle=css('--mute');G2.globalAlpha=.25+.04*i;G2.lineWidth=1.2;G2.beginPath();G2.ellipse(PA(0),PB(0),Math.sqrt(2*c)*66,Math.sqrt(2*c/k)*62.5,0,0,6.3);G2.stroke()});G2.globalAlpha=1;
+G2.fillStyle=css('--fg');G2.font='16px system-ui,sans-serif';G2.textAlign='center';G2.fillText('★',PA(0),PB(0)+5);
+G2.strokeStyle=css('--acc');G2.lineWidth=2;G2.beginPath();tr2.forEach(function(p,i){if(i===0)G2.moveTo(PA(p[0]),PB(p[1]));else G2.lineTo(PA(p[0]),PB(p[1]))});G2.stroke();
+var ga=a,gb=k*b,nm=Math.hypot(ga,gb);
+if(nm>1e-6){var ux=-ga/nm,uy=-gb/nm,x0=PA(a),y0=PB(b),x2=x0+ux*45,y2=y0-uy*45,an=Math.atan2(y2-y0,x2-x0);
+G2.strokeStyle=css('--acc2');G2.fillStyle=css('--acc2');G2.lineWidth=3;G2.beginPath();G2.moveTo(x0,y0);G2.lineTo(x2,y2);G2.stroke();
+G2.beginPath();G2.moveTo(x2,y2);G2.lineTo(x2-10*Math.cos(an-.45),y2-10*Math.sin(an-.45));G2.lineTo(x2-10*Math.cos(an+.45),y2-10*Math.sin(an+.45));G2.fill()}
+G2.fillStyle=css('--acc');G2.beginPath();G2.arc(PA(a),PB(b),7,0,6.3);G2.fill();G2.restore();
+G2.fillStyle=css('--mute');G2.font='12px system-ui,sans-serif';G2.textAlign='left';G2.fillText('θ₁ →',650,PB(0)-6);G2.fillText('θ₂ ↑',PA(0)+6,16);
+G2.fillText('L = ½(θ₁² + '+k+'·θ₂²)   ·   iteración '+it2+'   ·   ‖∇L‖ = '+f2(gn()),14,332);
+requestAnimationFrame(d2)}
+$('s2').onclick=st2;$('r2').onclick=function(){rs2()};
+$('a2').onclick=function(){if(t2)stop2();else{t2=setInterval(st2,110);this.textContent='⏸ Pausar'}};
+[['l2','l2v'],['k2','kv'],['b2','bv']].forEach(function(p){var e=$(p[0]),o=$(p[1]);function u(){o.textContent=p[0]==='k2'?e.value:f2(+e.value)}e.oninput=u;u()});
+$('cv2').onclick=function(e){var r=this.getBoundingClientRect(),px=(e.clientX-r.left)*700/r.width,py=(e.clientY-r.top)*340/r.height;rs2(Math.max(-4.9,Math.min(4.9,(px-20)/660*10-5)),Math.max(-2.3,Math.min(2.3,(170-py)/150*2.4)))};
+rs2();requestAnimationFrame(d2);
+/* ---------- Simulador 3 ---------- */
+var G3=$('cv3').getContext('2d'),DT=[],m3,c3,l3,it3,t3=null,opt={m:0,c:0};
+function lr3(){return +$('l3').value}
+function L3(){var s=0;DT.forEach(function(p){var e=m3*p[0]+c3-p[1];s+=e*e});return s/DT.length}
+function gr3(){var gm=0,gc=0;DT.forEach(function(p){var e=m3*p[0]+c3-p[1];gm+=e*p[0];gc+=e});return [2*gm/DT.length,2*gc/DT.length]}
+function stop3(){clearInterval(t3);t3=null;$('a3').textContent='▶ Automático'}
+function rs3(){stop3();m3=-.3;c3=7;it3=0;l3=[L3()];$('m3').textContent='Recta inicial: m = '+f2(m3)+', c = '+f2(c3)+'. Pulsa «Un paso» o «Automático».'}
+function gen3(){DT=[];for(var i=0;i<20;i++){var x=.3+Math.random()*9.4,y=.7*x+2.5+(Math.random()+Math.random()+Math.random()-1.5)*1.6;DT.push([x,Math.max(.2,Math.min(9.8,y))])}
+var n=DT.length,sx=0,sy=0,sxx=0,sxy=0;DT.forEach(function(p){sx+=p[0];sy+=p[1];sxx+=p[0]*p[0];sxy+=p[0]*p[1]});opt.m=(n*sxy-sx*sy)/(n*sxx-sx*sx);opt.c=(sy-opt.m*sx)/n;rs3()}
+function st3(){
+var g=gr3(),nm=Math.hypot(g[0],g[1]);
+if(!isFinite(nm)||L3()>1e6){stop3();$('m3').textContent='Divergió: η es demasiado grande para estos datos (el límite está cerca de 0,03).';return false}
+if(nm<.05){stop3();$('m3').textContent='Convergió en '+it3+' iteraciones: m = '+f3(m3)+', c = '+f3(c3)+', L = '+f3(L3())+'.';return false}
+m3-=lr3()*g[0];c3-=lr3()*g[1];it3++;l3.push(L3());
+$('m3').textContent='Iteración '+it3+': m = '+f3(m3)+', c = '+f3(c3)+', L = '+f3(L3())+', ∂L/∂m = '+f2(g[0])+', ∂L/∂c = '+f2(g[1])+'.';
+if(it3>=3000)stop3();return true}
+function many3(k){for(var i=0;i<k;i++){if(!st3())break}}
+function d3(){
+G3.clearRect(0,0,700,300);
+var PX=function(x){return 40+x/10*360},PY=function(y){return 270-y/10*250};
+G3.strokeStyle=css('--line');G3.lineWidth=1.5;G3.beginPath();G3.moveTo(40,20);G3.lineTo(40,270);G3.lineTo(400,270);G3.moveTo(450,20);G3.lineTo(450,270);G3.lineTo(680,270);G3.stroke();
+G3.fillStyle=css('--mute');G3.font='12px system-ui,sans-serif';G3.textAlign='left';G3.fillText('nota ↑',44,14);G3.fillText('Pérdida L por iteración',454,14);
+G3.textAlign='right';G3.fillText('horas de estudio →',400,288);G3.fillText('iteración →',680,288);
+G3.save();G3.beginPath();G3.rect(40,20,360,250);G3.clip();
+G3.strokeStyle=css('--acc');G3.globalAlpha=.55;G3.lineWidth=1.5;
+DT.forEach(function(p){G3.beginPath();G3.moveTo(PX(p[0]),PY(p[1]));G3.lineTo(PX(p[0]),PY(m3*p[0]+c3));G3.stroke()});G3.globalAlpha=1;
+G3.strokeStyle=css('--mute');G3.setLineDash([6,4]);G3.lineWidth=2;G3.beginPath();G3.moveTo(PX(0),PY(opt.c));G3.lineTo(PX(10),PY(opt.m*10+opt.c));G3.stroke();G3.setLineDash([]);
+G3.strokeStyle=css('--acc');G3.lineWidth=3.5;G3.beginPath();G3.moveTo(PX(0),PY(c3));G3.lineTo(PX(10),PY(m3*10+c3));G3.stroke();
+G3.fillStyle=css('--acc2');DT.forEach(function(p){G3.beginPath();G3.arc(PX(p[0]),PY(p[1]),5,0,6.3);G3.fill()});
+G3.restore();
+var n=l3.length,xm=Math.max(60,n-1),l0=l3[0]||1;
+G3.strokeStyle=css('--acc2');G3.lineWidth=2.5;G3.beginPath();
+l3.forEach(function(v,i){var px=450+i/xm*230,py=270-Math.min(v,l0*1.1)/l0*240;if(i===0)G3.moveTo(px,py);else G3.lineTo(px,py)});G3.stroke();
+G3.fillStyle=css('--mute');G3.textAlign='left';G3.fillText('línea punteada: solución exacta',46,262);
+G3.fillText('L inicial = '+f2(l0),560,34);
+requestAnimationFrame(d3)}
+$('s3').onclick=function(){st3()};$('p3').onclick=function(){many3(20)};$('r3').onclick=rs3;$('n3').onclick=gen3;
+$('a3').onclick=function(){if(t3)stop3();else{t3=setInterval(function(){many3(4)},80);this.textContent='⏸ Pausar'}};
+$('l3').oninput=function(){$('l3v').textContent=f3(lr3())};$('l3v').textContent=f3(lr3());
+gen3();requestAnimationFrame(d3);
+})();
+</script>
+</body>
+</html>

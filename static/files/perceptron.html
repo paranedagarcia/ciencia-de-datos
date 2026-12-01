@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>El perceptrón: la neurona artificial más simple</title>
+<style>
+:root{--bg:#faf8f4;--fg:#1f2430;--mute:#5d6577;--card:#fff;--line:#e2ddd3;--acc:#d9531e;--acc2:#2a6f97;--bad:#c0392b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181f;--fg:#ece9e2;--mute:#a0a7b6;--card:#1e222b;--line:#333948;--acc:#ff7a45;--acc2:#6bb6e0;--bad:#ff6b5b}}
+:root[data-theme="dark"]{--bg:#15181f;--fg:#ece9e2;--mute:#a0a7b6;--card:#1e222b;--line:#333948;--acc:#ff7a45;--acc2:#6bb6e0;--bad:#ff6b5b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 Georgia,"Times New Roman",serif}
+main{max-width:940px;margin:0 auto;padding:20px}
+h1{font-size:2rem;line-height:1.2;margin:.2em 0}
+h2{font-size:1.3rem;margin:0;color:var(--acc)}
+.sub{color:var(--mute);font-style:italic}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0}
+.scroll{overflow-x:auto}
+canvas{width:100%;min-width:560px;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0;font-family:system-ui,sans-serif;font-size:.95rem}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0;font-family:system-ui,sans-serif;font-size:.92rem}
+.row .nm{min-width:10em}.row input[type=range]{flex:1;min-width:120px;accent-color:var(--acc)}.row b{min-width:2.6em}
+button{font:inherit;padding:8px 16px;border-radius:999px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+button.alt{background:transparent;color:var(--acc)}
+.read{font-family:system-ui,sans-serif;font-size:.95rem;min-height:4.4em}
+.fm{font-family:"Courier New",monospace;font-size:.95rem;background:var(--card);border:1px dashed var(--acc2);border-radius:10px;padding:10px 14px;margin:10px 0;overflow-x:auto}
+.big{font-size:1.15rem;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.grid .card{margin:0}
+.n{display:inline-block;width:1.6em;height:1.6em;line-height:1.6em;text-align:center;border-radius:50%;background:var(--acc2);color:#fff;font-family:system-ui,sans-serif;font-size:.9rem;margin-right:.4em}
+</style>
+</head>
+<body>
+<main>
+
+<h2>4. Simulador 1: la neurona en acción</h2>
+<div class="scroll"><canvas id="cv1" width="700" height="300" aria-label="Diagrama animado de un perceptrón con tres entradas, pesos, suma, función escalón y salida"></canvas></div>
+<div id="ctl1" class="card"></div>
+<div class="fm" id="fm1"></div>
+<div class="card"><strong>Retos:</strong>
+<ul>
+<li>Haz que la neurona diga “sí” solo cuando haya sol <em>y</em> tiempo libre, sin importar los amigos.</li>
+<li>Pon un peso negativo a “Van mis amigos”. ¿Qué significa en la historia?</li>
+<li>Sube el sesgo hacia 0 o positivo: ¿se vuelve más o menos exigente?</li>
+</ul></div>
+
+<h2>¿Cómo aprende? La regla del perceptrón</h2>
+<p>Nadie nos da los pesos correctos: se aprenden con ejemplos. Se prueba una muestra; si el perceptrón acierta, no se toca nada; si se equivoca, se corrigen los pesos hacia la respuesta correcta:</p>
+<div class="fm big">w ← w + η · (y − ŷ) · x &nbsp;&nbsp;·&nbsp;&nbsp; b ← b + η · (y − ŷ)</div>
+<p>Aquí y es la respuesta real, ŷ la predicha y η (eta) un paso pequeño, como en el descenso de gradiente. Si se predijo 0 pero era 1, los pesos se acercan a esa muestra; si se predijo 1 pero era 0, se alejan.</p>
+<p><strong>Geometría:</strong> la ecuación w<sub>1</sub>x<sub>1</sub> + w<sub>2</sub>x<sub>2</sub> + b = 0 es una <em>recta</em>. El perceptrón divide el plano en dos lados: de un lado dice 1, del otro 0. Aprender es mover esa recta.</p>
+
+<h2>Simulador 2: entrenamiento paso a paso</h2>
+<p>Cada punto es un ejemplo con dos entradas (su posición). Círculos = clase 1, cuadrados = clase 0. La línea es la frontera del perceptrón y la flecha apunta al lado donde predice 1. Los puntos con aro rojo están mal clasificados.</p>
+<div class="scroll"><canvas id="cv2" width="700" height="340" aria-label="Puntos de dos clases y una recta que se mueve mientras el perceptrón aprende"></canvas></div>
+<div class="ctl">
+<button id="st">Un paso</button>
+<button id="au" class="alt">▶ Automático</button>
+<button id="rw" class="alt">↺ Reiniciar pesos</button>
+<button id="ns" class="alt">Nuevos datos</button>
+<button id="xo" class="alt">Datos XOR</button>
+</div>
+<div class="read" id="msg2"></div>
+
+
+<h2>Preguntas para conversar</h2>
+<div class="card"><ol>
+<li>¿Qué decisiones cotidianas se parecen a un perceptrón (suma de factores con distinta importancia y un umbral)?</li>
+<li>¿Qué papel juega el sesgo en tu decisión de salir a la playa?</li>
+<li>Si una recta no basta para separar dos grupos, ¿qué ideas se te ocurren para resolverlo?</li>
+</ol></div>
+</main>
+
+<script>
+(function(){
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function f1(n){return n.toLocaleString('es',{minimumFractionDigits:1,maximumFractionDigits:1})}
+function f2(n){return n.toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2})}
+/* ---------- Simulador 1 ---------- */
+var G=document.getElementById('cv1').getContext('2d');
+var names=['Hace sol','Tengo tiempo libre','Van mis amigos'],ys=[60,150,240],ix=[1,1,0],iw=[2,1,1.5],ib=-2.5;
+var h='';
+names.forEach(function(n,i){h+='<label class="row"><input type="checkbox" id="c'+i+'"'+(ix[i]?' checked':'')+'><span class="nm">'+n+' (x<sub>'+(i+1)+'</sub>)</span> peso <input type="range" id="w'+i+'" min="-3" max="3" step="0.5" value="'+iw[i]+'"><b id="wv'+i+'"></b></label>'});
+h+='<label class="row"><span class="nm">Sesgo (b)</span><input type="range" id="b" min="-5" max="5" step="0.5" value="'+ib+'"><b id="bv"></b></label>';
+document.getElementById('ctl1').innerHTML=h;
+function rd(){for(var i=0;i<3;i++){ix[i]=document.getElementById('c'+i).checked?1:0;iw[i]=+document.getElementById('w'+i).value;document.getElementById('wv'+i).textContent=f1(iw[i])}ib=+document.getElementById('b').value;document.getElementById('bv').textContent=f1(ib)}
+function d1(ts){
+rd();var T=ts/1000,z=ib;for(var i=0;i<3;i++)z+=iw[i]*ix[i];var out=z>=0?1:0;
+G.clearRect(0,0,700,300);G.textAlign='center';G.font='12px system-ui,sans-serif';G.fillStyle=css('--mute');
+[['Entradas x',72],['Pesos w',236],['Suma ponderada + sesgo',380],['Activación',485],['Salida ŷ',590]].forEach(function(a){G.fillText(a[0],a[1],22)});
+var terms=[];
+for(i=0;i<3;i++){
+var y=ys[i],sx=130,ex=342,ey=150+(y-150)*0.3,col=iw[i]>=0?css('--acc2'):css('--acc');
+G.globalAlpha=ix[i]?1:.3;G.strokeStyle=col;G.lineWidth=1+Math.abs(iw[i])*2;G.beginPath();G.moveTo(sx,y);G.lineTo(ex,ey);G.stroke();G.globalAlpha=1;
+if(ix[i]&&iw[i]!==0){G.fillStyle=css('--fg');for(var k=0;k<3;k++){var u=(T*.5+k/3)%1;G.beginPath();G.arc(sx+(ex-sx)*u,y+(ey-y)*u,4,0,6.3);G.fill()}}
+G.fillStyle=css('--mute');G.fillText(f1(iw[i])+' × '+ix[i],236,(y+ey)/2-8);
+G.fillStyle=css('--card');G.strokeStyle=ix[i]?css('--acc2'):css('--line');G.lineWidth=2;G.beginPath();G.roundRect(14,y-18,116,36,8);G.fill();G.stroke();
+G.fillStyle=css('--fg');G.fillText(names[i],72,y+4);
+terms.push(f1(iw[i])+'·'+ix[i]);
+}
+G.strokeStyle=css('--fg');G.fillStyle=css('--card');G.lineWidth=2;G.beginPath();G.arc(380,150,40,0,6.3);G.fill();G.stroke();
+G.fillStyle=css('--fg');G.font='30px Georgia,serif';G.fillText('Σ',380,161);
+G.font='13px system-ui,sans-serif';G.fillText('z = '+f1(z),380,212);
+G.fillStyle=css('--mute');G.font='12px system-ui,sans-serif';G.fillText('sesgo b = '+f1(ib),380,96);G.strokeStyle=css('--mute');G.lineWidth=1.5;G.beginPath();G.moveTo(380,101);G.lineTo(380,110);G.stroke();
+G.strokeStyle=out?css('--acc2'):css('--line');G.lineWidth=3;G.beginPath();G.moveTo(420,150);G.lineTo(560,150);G.stroke();
+if(out){G.fillStyle=css('--fg');for(k=0;k<3;k++){u=(T*.5+k/3)%1;G.beginPath();G.arc(420+140*u,150,4,0,6.3);G.fill()}}
+G.strokeStyle=css('--mute');G.lineWidth=2;G.beginPath();G.moveTo(450,172);G.lineTo(485,172);G.lineTo(485,128);G.lineTo(520,128);G.stroke();
+var zc=Math.max(-4,Math.min(4,z));G.fillStyle=css('--acc');G.beginPath();G.arc(485+zc*8.75,z>=0?128:172,5,0,6.3);G.fill();
+G.fillStyle=css('--mute');G.font='11px system-ui,sans-serif';G.fillText('escalón',485,196);
+G.fillStyle=out?css('--acc2'):css('--card');G.strokeStyle=css('--acc2');G.lineWidth=2;G.beginPath();G.arc(590,150,30,0,6.3);G.fill();G.stroke();
+G.fillStyle=out?'#fff':css('--fg');G.font='bold 24px system-ui,sans-serif';G.fillText(out,590,159);
+G.fillStyle=css('--fg');G.font='13px system-ui,sans-serif';G.fillText(out?'¡Salgo a la playa!':'Me quedo en casa',590,200);
+document.getElementById('fm1').textContent='z = '+terms.join(' + ')+' + ('+f1(ib)+') = '+f1(z)+'   →   ŷ = '+out;
+requestAnimationFrame(d1);
+}
+requestAnimationFrame(d1);
+/* ---------- Simulador 2 ---------- */
+var C2=document.getElementById('cv2'),G2=C2.getContext('2d'),WW=700,HH=340,D=[],w1,w2,b,eta=.1,idx,epoch,errs,cur,conv,mode,timer=null;
+function PX(x){return 20+(x+1)/2*(WW-40)}
+function PY(y){return HH-20-(y+1)/2*(HH-40)}
+function say(t){document.getElementById('msg2').textContent=t}
+function nerr(){var k=0;D.forEach(function(s){if((w1*s.x+w2*s.y+b>=0?1:0)!==s.c)k++});return k}
+function stop(){clearInterval(timer);timer=null;document.getElementById('au').textContent='▶ Automático'}
+function rw(){stop();w1=.3;w2=-.2;b=.1;idx=0;epoch=0;errs=0;cur=-1;conv=false;say('Pulsa «Un paso»: el perceptrón revisará una muestra a la vez. Si se equivoca, la recta se mueve.')}
+function gen(m){mode=m;D=[];var cl=function(v){return Math.max(-.92,Math.min(.92,v))};
+if(m==='sep'){var a=Math.random()*6.28,nx=Math.cos(a),ny=Math.sin(a),off=(Math.random()-.5)*.4;
+while(D.length<30){var x=Math.random()*1.9-.95,y=Math.random()*1.9-.95,s=nx*x+ny*y-off;if(Math.abs(s)>.12)D.push({x:x,y:y,c:s>0?1:0})}}
+else{var q=[[-.55,-.55,0],[.55,.55,0],[-.55,.55,1],[.55,-.55,1]];for(var k=0;k<32;k++){var p=q[k%4];D.push({x:cl(p[0]+(Math.random()-.5)*.5),y:cl(p[1]+(Math.random()-.5)*.5),c:p[2]})}}
+rw()}
+function once(){
+if(conv)return;var s=D[idx%D.length];cur=idx%D.length;
+var z=w1*s.x+w2*s.y+b,pr=z>=0?1:0,er=s.c-pr,t='Muestra '+(cur+1)+': z = '+f2(z)+' → predice '+pr+' (real: '+s.c+'). ';
+if(er){w1+=eta*er*s.x;w2+=eta*er*s.y;b+=eta*er;errs++;t+='Se equivocó: los pesos se corrigen con w ← w + η·(y − ŷ)·x.'}
+else t+='Acertó: no se cambia nada.';
+idx++;
+if(idx%D.length===0){epoch++;if(errs===0){conv=true;stop();t='¡Convergió! Una época completa sin errores (época '+epoch+'). La recta separa las dos clases.'}
+else{t+=' · Fin de la época '+epoch+': '+errs+' correcciones.';if(epoch>=40&&mode==='xor'){stop();t='Tras '+epoch+' épocas sigue sin converger: ninguna recta separa estas clases. Es el problema XOR.'}errs=0}}
+say(t)}
+function d2(){
+G2.clearRect(0,0,WW,HH);G2.strokeStyle=css('--line');G2.lineWidth=1;G2.beginPath();G2.moveTo(PX(0),10);G2.lineTo(PX(0),HH-10);G2.moveTo(10,PY(0));G2.lineTo(WW-10,PY(0));G2.stroke();
+G2.save();G2.beginPath();G2.rect(0,0,WW,HH);G2.clip();G2.strokeStyle=css('--fg');G2.lineWidth=2.5;G2.beginPath();
+if(Math.abs(w2)>1e-6){G2.moveTo(PX(-2),PY(-(w1*-2+b)/w2));G2.lineTo(PX(2),PY(-(w1*2+b)/w2))}
+else if(Math.abs(w1)>1e-6){G2.moveTo(PX(-b/w1),0);G2.lineTo(PX(-b/w1),HH)}
+G2.stroke();
+var nm=Math.hypot(w1,w2);
+if(nm>1e-6){var ox=-b*w1/(nm*nm),oy=-b*w2/(nm*nm),tx=ox+.28*w1/nm,ty=oy+.28*w2/nm,ax=PX(ox),ay=PY(oy),bx=PX(tx),by=PY(ty),an=Math.atan2(by-ay,bx-ax);
+G2.strokeStyle=css('--acc2');G2.fillStyle=css('--acc2');G2.lineWidth=3;G2.beginPath();G2.moveTo(ax,ay);G2.lineTo(bx,by);G2.stroke();
+G2.beginPath();G2.moveTo(bx,by);G2.lineTo(bx-10*Math.cos(an-.45),by-10*Math.sin(an-.45));G2.lineTo(bx-10*Math.cos(an+.45),by-10*Math.sin(an+.45));G2.fill()}
+G2.restore();
+D.forEach(function(s,i){var x=PX(s.x),y=PY(s.y),bad=(w1*s.x+w2*s.y+b>=0?1:0)!==s.c;
+if(s.c){G2.fillStyle=css('--acc2');G2.beginPath();G2.arc(x,y,6,0,6.3);G2.fill()}else{G2.fillStyle=css('--acc');G2.fillRect(x-6,y-6,12,12)}
+if(bad){G2.strokeStyle=css('--bad');G2.lineWidth=2;G2.beginPath();G2.arc(x,y,10,0,6.3);G2.stroke()}
+if(i===cur){G2.strokeStyle=css('--fg');G2.setLineDash([4,3]);G2.lineWidth=2;G2.beginPath();G2.arc(x,y,15,0,6.3);G2.stroke();G2.setLineDash([])}});
+G2.fillStyle=css('--mute');G2.font='12px system-ui,sans-serif';G2.textAlign='left';
+G2.fillText('w₁ = '+f2(w1)+'   w₂ = '+f2(w2)+'   b = '+f2(b)+'   ·   mal clasificados: '+nerr()+' de '+D.length+'   ·   época '+epoch,14,HH-6);
+requestAnimationFrame(d2)}
+document.getElementById('st').onclick=once;
+document.getElementById('rw').onclick=rw;
+document.getElementById('ns').onclick=function(){gen('sep')};
+document.getElementById('xo').onclick=function(){gen('xor')};
+document.getElementById('au').onclick=function(){if(timer){stop()}else if(!conv){timer=setInterval(once,110);this.textContent='⏸ Pausar'}};
+gen('sep');requestAnimationFrame(d2);
+})();
+</script>
+</body>
+</html>

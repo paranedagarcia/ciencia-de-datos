@@ -67,6 +67,15 @@ Donde cada componente cumple una función específica:
 
 ![](img/rna-info.jpg)
 
+### Simulación de RNA
+<iframe
+  src="/ciencia-de-datos/files/rna.html"
+  title="Demo interactiva de Backpropagation"
+  width="100%"
+  height="660"
+  style={{ border: 1 }}
+  allowFullScreen
+/>
 
 ### Uso en Clasificación vs. Regresión
 

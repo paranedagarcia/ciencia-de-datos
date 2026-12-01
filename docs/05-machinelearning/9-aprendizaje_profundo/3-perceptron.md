@@ -72,6 +72,15 @@ python -m http.server 8000
 Luego abre http://localhost:8000/perceptron_pyscript.html en tu navegador (requiere conexión a internet la primera vez para cargar PyScript y NumPy).
 :::
 
+<iframe
+  src="/ciencia-de-datos/files/perceptron.html"
+  title="Demo interactiva"
+  width="100%"
+  height="680"
+  style={{ border: 0 }}
+  allowFullScreen
+/>
+
 ### Formulación matemática
 
 #### Función de Predicción (Propagación hacia adelante)

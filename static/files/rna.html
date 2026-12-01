@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Red neuronal artificial: anatomía y funcionamiento</title>
+<style>
+:root{--bg:#faf8f4;--fg:#1f2430;--mute:#5d6577;--card:#fff;--line:#e2ddd3;--acc:#d9531e;--acc2:#2a6f97;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181f;--fg:#ece9e2;--mute:#a0a7b6;--card:#1e222b;--line:#333948;--acc:#ff7a45;--acc2:#6bb6e0}}
+:root[data-theme="dark"]{--bg:#15181f;--fg:#ece9e2;--mute:#a0a7b6;--card:#1e222b;--line:#333948;--acc:#ff7a45;--acc2:#6bb6e0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 Georgia,"Times New Roman",serif}
+main{max-width:940px;margin:0 auto;padding:20px}
+h1{font-size:2rem;line-height:1.2;margin:.2em 0}
+h2{font-size:1.3rem;margin:0;color:var(--acc)}
+.sub{color:var(--mute);font-style:italic}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0}
+.scroll{overflow-x:auto}
+canvas{width:100%;min-width:560px;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0;font-family:system-ui,sans-serif;font-size:.92rem}
+.ctl label{display:flex;gap:6px;align-items:center}
+.ctl input[type=range]{width:130px;accent-color:var(--acc)}
+button{font:inherit;padding:8px 16px;border-radius:999px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+button.alt{background:transparent;color:var(--acc)}
+button.on{background:var(--acc2);border-color:var(--acc2);color:#fff}
+.read{font-family:system-ui,sans-serif;font-size:.95rem;min-height:2.6em}
+.fm{font-family:"Courier New",monospace;font-size:.95rem;background:var(--card);border:1px dashed var(--acc2);border-radius:10px;padding:10px 14px;margin:10px 0;overflow-x:auto}
+.big{font-size:1.1rem;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.grid .card{margin:0}
+.n{display:inline-block;width:1.6em;height:1.6em;line-height:1.6em;text-align:center;border-radius:50%;background:var(--acc2);color:#fff;font-family:system-ui,sans-serif;font-size:.9rem;margin-right:.4em}
+</style>
+</head>
+<body>
+<main>
+<h2>Simulador 1: propagación hacia adelante</h2>
+<p>Esta red tiene 2 entradas, dos capas ocultas de 3 neuronas y 1 salida (25 parámetros). Mueve las entradas y mira cómo viaja la señal. Azul = valor positivo, naranja = negativo; el grosor de cada conexión es la magnitud de su peso.</p>
+<div class="ctl">
+<label>x₁ = <b id="xv1"></b><input id="x1" type="range" min="-1" max="1" step="0.05" value="0.8"></label>
+<label>x₂ = <b id="xv2"></b><input id="x2" type="range" min="-1" max="1" step="0.05" value="0.3"></label>
+</div>
+<div class="scroll"><canvas id="cv1" width="700" height="350" aria-label="Red neuronal con dos entradas, dos capas ocultas de tres neuronas y una salida, con pulsos animados"></canvas></div>
+<div class="ctl">
+<span>Activación de las capas ocultas:</span>
+<button id="ar" class="on">ReLU</button><button id="at" class="alt">Tanh</button><button id="as" class="alt">Sigmoide</button>
+<button id="rn" class="alt">🎲 Pesos aleatorios</button>
+</div>
+<div class="scroll"><canvas id="cv1b" width="700" height="130" aria-label="Gráficas de las funciones de activación ReLU, tanh y sigmoide"></canvas></div>
+<div class="card"><strong>Retos:</strong>
+<ul>
+<li>Cambia de ReLU a Tanh. ¿Qué pasa con los valores negativos?</li>
+<li>Pulsa “Pesos aleatorios” varias veces con las mismas entradas. La misma entrada produce respuestas muy distintas: <em>aprender</em> es encontrar los pesos que producen la respuesta correcta.</li>
+</ul></div>
+
+<h2>Simulador 2: entrenando una red</h2>
+<p>Aquí la red aprende de verdad (propagación hacia adelante, backpropagation y descenso de gradiente). Los puntos son ejemplos de dos clases; el color de fondo muestra lo que la red cree en cada zona. Abajo a la derecha ves sus pesos cambiando.</p>
+<div class="ctl">
+<button id="dl" class="alt">Lineal</button><button id="dx" class="on">XOR</button><button id="dc" class="alt">Círculo</button>
+<label>Neuronas ocultas = <b id="hv"></b><input id="hn" type="range" min="1" max="8" step="1" value="4"></label>
+<label>η = <b id="lv"></b><input id="lr2" type="range" min="0.05" max="1" step="0.05" value="0.3"></label>
+</div>
+<div class="scroll"><canvas id="cv2" width="700" height="360" aria-label="Mapa de decisión de una red neuronal que aprende, con curva de pérdida y diagrama de pesos"></canvas></div>
+<div class="ctl"><button id="tr">▶ Entrenar</button><button id="p50" class="alt">+50 épocas</button><button id="rs" class="alt">↺ Reiniciar pesos</button><span id="pc"></span></div>
+<div class="card"><strong>Retos:</strong>
+<ul>
+<li><strong>Lineal</strong> con 1 neurona oculta: basta. Es un perceptrón.</li>
+<li><strong>XOR</strong> con 1 neurona oculta: nunca lo resuelve (¿recuerdas la clase del perceptrón?). Con 3 o 4, sí.</li>
+<li><strong>Círculo</strong>: necesita al menos 3 neuronas para rodear el centro. Observa cómo la frontera se curva.</li>
+<li>Reinicia varias veces con la misma configuración. A veces el resultado es distinto: el descenso de gradiente depende del punto de partida.</li>
+</ul></div>
+
+<h2>En el mundo real</h2>
+<p>Lo que viste, escalado: en vez de 2 entradas, miles o millones (los píxeles de una foto); en vez de una capa oculta, decenas o cientos; en vez de 25 parámetros, millones o miles de millones. Existen arquitecturas especializadas (convolucionales para imágenes, transformadores para texto), pero todas se construyen con estas mismas piezas: neuronas, pesos, activaciones, pérdida, backpropagation y descenso de gradiente.</p>
+
+<h2>Preguntas para conversar</h2>
+<div class="card"><ol>
+<li>¿Por qué crees que se necesitan activaciones no lineales? ¿Qué se perdería sin ellas?</li>
+<li>Si la red acierta todos los ejemplos de entrenamiento, ¿significa que aprendió bien? ¿Qué podría fallar con datos nuevos?</li>
+<li>¿Qué tareas de tu carrera podrían beneficiarse de una red neuronal y qué datos harían falta?</li>
+</ol></div>
+</main>
+
+<script>
+(function(){
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function f2(n){return n.toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function $(i){return document.getElementById(i)}
+function ar(G,x0,y0,x1,y1,c){var a=Math.atan2(y1-y0,x1-x0);G.fillStyle=c}
+/* ---------- Simulador 1 ---------- */
+var G1=$('cv1').getContext('2d'),GB=$('cv1b').getContext('2d');
+var Wt=[[[1.2,-.8],[.6,1.1],[-1,.9]],[[.9,-1.1,.5],[-.7,.8,1.2],[1,.6,-.9]],[[1.3,-1.2,.9]]],Bt=[[.1,-.2,.3],[0,.1,-.1],[-.2]],act='relu',SZ=[2,3,3,1],LX=[90,270,450,620],A=[];
+var ACT={relu:function(z){return Math.max(0,z)},tanh:Math.tanh,sig:function(z){return 1/(1+Math.exp(-z))}};
+function fwd(){var a=[+$('x1').value,+$('x2').value];A=[a];$('xv1').textContent=f2(a[0]);$('xv2').textContent=f2(a[1]);
+for(var l=0;l<3;l++){var o=[];for(var j=0;j<SZ[l+1];j++){var z=Bt[l][j];for(var i=0;i<SZ[l];i++)z+=Wt[l][j][i]*a[i];o.push(l<2?ACT[act](z):ACT.sig(z))}a=o;A.push(a)}}
+function NY(l,i){return 190+(i-(SZ[l]-1)/2)*84}
+function d1(ts){
+fwd();var T=ts/1000;G1.clearRect(0,0,700,350);G1.textAlign='center';G1.font='12px system-ui,sans-serif';G1.fillStyle=css('--mute');
+['Capa de entrada','Capa oculta 1','Capa oculta 2','Capa de salida'].forEach(function(s,l){G1.fillText(s,LX[l],24)});
+for(var l=0;l<3;l++)for(var j=0;j<SZ[l+1];j++)for(var i=0;i<SZ[l];i++){
+var w=Wt[l][j][i],x0=LX[l]+24,y0=NY(l,i),x1=LX[l+1]-24,y1=NY(l+1,j);
+G1.strokeStyle=w>=0?css('--acc2'):css('--acc');G1.globalAlpha=.5;G1.lineWidth=.6+Math.abs(w)*2.2;G1.beginPath();G1.moveTo(x0,y0);G1.lineTo(x1,y1);G1.stroke();
+if(Math.abs(A[l][i]*w)>.05){var u=((T*.4-l*.33)%1+1)%1;G1.globalAlpha=1;G1.fillStyle=css('--fg');G1.beginPath();G1.arc(x0+(x1-x0)*u,y0+(y1-y0)*u,3.5,0,6.3);G1.fill()}}
+G1.globalAlpha=1;
+for(l=0;l<4;l++)for(i=0;i<SZ[l];i++){var v=A[l][i],cy=NY(l,i);
+G1.fillStyle=css('--card');G1.strokeStyle=css('--fg');G1.lineWidth=2;G1.beginPath();G1.arc(LX[l],cy,24,0,6.3);G1.fill();
+G1.globalAlpha=Math.min(1,Math.abs(v))*.85;G1.fillStyle=v>=0?css('--acc2'):css('--acc');G1.beginPath();G1.arc(LX[l],cy,24,0,6.3);G1.fill();G1.globalAlpha=1;
+G1.beginPath();G1.arc(LX[l],cy,24,0,6.3);G1.stroke();
+G1.fillStyle=css('--fg');G1.font='bold 12px system-ui,sans-serif';G1.fillText(f2(v),LX[l],cy+4)}
+var p=A[3][0];G1.font='13px system-ui,sans-serif';G1.fillStyle=css('--fg');G1.fillText('ŷ = '+f2(p)+' → clase '+(p>=.5?1:0),LX[3],NY(3,0)+52);
+G1.fillStyle=css('--mute');G1.font='12px system-ui,sans-serif';G1.fillText('a = f(W·a + b)',LX[1],338);G1.fillText('a = f(W·a + b)',LX[2],338);G1.fillText('σ(W·a + b)',LX[3],338);
+/* activaciones */
+GB.clearRect(0,0,700,130);var defs=[['relu','ReLU',-3,3,-1,3,ACT.relu],['tanh','Tanh',-3,3,-1.3,1.3,ACT.tanh],['sig','Sigmoide',-6,6,-.15,1.15,ACT.sig]];
+defs.forEach(function(d,k){var x0=20+k*230,w=200,t=26,h=84,sel=d[0]===act;
+GB.strokeStyle=sel?css('--acc'):css('--line');GB.lineWidth=sel?2.5:1;GB.strokeRect(x0,t,w,h);
+GB.strokeStyle=css('--line');GB.lineWidth=1;var zy=t+h-(0-d[4])/(d[5]-d[4])*h,zx=x0+(0-d[2])/(d[3]-d[2])*w;GB.beginPath();GB.moveTo(x0,zy);GB.lineTo(x0+w,zy);GB.moveTo(zx,t);GB.lineTo(zx,t+h);GB.stroke();
+GB.strokeStyle=sel?css('--acc'):css('--mute');GB.lineWidth=2.5;GB.beginPath();for(var s=0;s<=60;s++){var z=d[2]+(d[3]-d[2])*s/60,y=Math.max(d[4],Math.min(d[5],d[6](z))),px=x0+s/60*w,py=t+h-(y-d[4])/(d[5]-d[4])*h;if(s===0)GB.moveTo(px,py);else GB.lineTo(px,py)}GB.stroke();
+GB.fillStyle=sel?css('--acc'):css('--mute');GB.font='13px system-ui,sans-serif';GB.textAlign='center';GB.fillText(d[1],x0+w/2,18)});
+requestAnimationFrame(d1)}
+function sa(k){act=k;$('ar').className=k==='relu'?'on':'alt';$('at').className=k==='tanh'?'on':'alt';$('as').className=k==='sig'?'on':'alt'}
+$('ar').onclick=function(){sa('relu')};$('at').onclick=function(){sa('tanh')};$('as').onclick=function(){sa('sig')};
+$('rn').onclick=function(){for(var l=0;l<3;l++)for(var j=0;j<SZ[l+1];j++){Bt[l][j]=Math.random()-.5;for(var i=0;i<SZ[l];i++)Wt[l][j][i]=Math.random()*3-1.5}};
+requestAnimationFrame(d1);
+/* ---------- Simulador 2 ---------- */
+var G2=$('cv2').getContext('2d'),D2=[],H,W1,b1,W2,b2,ep,ls,run,ds='xor',lastL=0,lastA=0;
+function gs(){return (Math.random()+Math.random()+Math.random()-1.5)*1.2}
+function pr(x,y){var z=b2;for(var j=0;j<H;j++)z+=W2[j]*Math.tanh(W1[j][0]*x+W1[j][1]*y+b1[j]);return 1/(1+Math.exp(-z))}
+function stats(){var l=0,a=0;D2.forEach(function(s){var p=Math.min(1-1e-9,Math.max(1e-9,pr(s.x,s.y)));l-=s.c?Math.log(p):Math.log(1-p);if((p>=.5?1:0)===s.c)a++});lastL=l/D2.length;lastA=a/D2.length}
+function init(){H=+$('hn').value;W1=[];b1=[];W2=[];for(var j=0;j<H;j++){W1.push([gs(),gs()]);b1.push(0);W2.push(gs())}b2=0;ep=0;run=false;$('tr').textContent='▶ Entrenar';stats();ls=[lastL];$('pc').textContent='Parámetros entrenables: 4·'+H+' + 1 = '+(4*H+1)}
+function gen2(k){ds=k;D2=[];while(D2.length<80){var x=Math.random()*2-1,y=Math.random()*2-1,c;
+if(k==='lin'){var s=x*.8+y*.6-.1;if(Math.abs(s)<.15)continue;c=s>0?1:0}
+else if(k==='xor'){if(Math.abs(x)<.12||Math.abs(y)<.12)continue;c=(x>0)!==(y>0)?1:0}
+else{var r=Math.hypot(x,y);if(r>1||(r>.5&&r<.68))continue;c=r<.5?1:0}
+D2.push({x:x,y:y,c:c})}
+$('dl').className=k==='lin'?'on':'alt';$('dx').className=k==='xor'?'on':'alt';$('dc').className=k==='cir'?'on':'alt';init()}
+function epoch(){var gW1=[],gb1=[],gW2=[],gb2=0,N=D2.length,j;for(j=0;j<H;j++){gW1.push([0,0]);gb1.push(0);gW2.push(0)}
+D2.forEach(function(s){var h=[],z=b2,t;for(var j=0;j<H;j++){t=Math.tanh(W1[j][0]*s.x+W1[j][1]*s.y+b1[j]);h.push(t);z+=W2[j]*t}
+var dz=1/(1+Math.exp(-z))-s.c;gb2+=dz;for(j=0;j<H;j++){gW2[j]+=dz*h[j];var dh=dz*W2[j]*(1-h[j]*h[j]);gW1[j][0]+=dh*s.x;gW1[j][1]+=dh*s.y;gb1[j]+=dh}});
+var lr=+$('lr2').value;for(j=0;j<H;j++){W1[j][0]-=lr*gW1[j][0]/N;W1[j][1]-=lr*gW1[j][1]/N;b1[j]-=lr*gb1[j]/N;W2[j]-=lr*gW2[j]/N}b2-=lr*gb2/N;ep++}
+function many(k){for(var i=0;i<k;i++)epoch();stats();ls.push(lastL);if(ls.length>600)ls=ls.filter(function(v,i){return i%2===0})}
+function d2(){
+if(run){many(8);if(ep>=6000){run=false;$('tr').textContent='▶ Entrenar'}}
+G2.clearRect(0,0,700,360);
+for(var gx=0;gx<20;gx++)for(var gy=0;gy<20;gy++){var p=pr(-1+(gx+.5)/10,1-(gy+.5)/10);G2.globalAlpha=.08+.5*Math.abs(2*p-1);G2.fillStyle=p>=.5?css('--acc2'):css('--acc');G2.fillRect(10+gx*17,10+gy*17,17,17)}
+G2.globalAlpha=1;G2.strokeStyle=css('--line');G2.lineWidth=1.5;G2.strokeRect(10,10,340,340);
+D2.forEach(function(s){var x=10+(s.x+1)/2*340,y=350-(s.y+1)/2*340;G2.strokeStyle=css('--fg');G2.lineWidth=1.5;
+if(s.c){G2.fillStyle=css('--acc2');G2.beginPath();G2.arc(x,y,5.5,0,6.3);G2.fill();G2.stroke()}else{G2.fillStyle=css('--acc');G2.fillRect(x-5,y-5,10,10);G2.strokeRect(x-5,y-5,10,10)}});
+G2.textAlign='left';G2.fillStyle=css('--mute');G2.font='12px system-ui,sans-serif';G2.fillText('Pérdida (entropía cruzada)',390,22);
+G2.strokeStyle=css('--line');G2.beginPath();G2.moveTo(390,30);G2.lineTo(390,140);G2.lineTo(690,140);G2.stroke();
+var l0=Math.max(.01,ls[0]);G2.strokeStyle=css('--acc2');G2.lineWidth=2.5;G2.beginPath();ls.forEach(function(v,i){var px=390+i/Math.max(60,ls.length-1)*300,py=140-Math.min(1.1,v/l0)*100;if(i===0)G2.moveTo(px,py);else G2.lineTo(px,py)});G2.stroke();
+G2.fillStyle=css('--fg');G2.font='13px system-ui,sans-serif';G2.fillText('Época '+ep+' · pérdida '+f2(lastL)+' · precisión '+Math.round(lastA*100)+' %',390,162);
+/* diagrama */
+var IN=[[420,225],[420,300]],OUT=[650,262],hy=function(j){return 195+(j+.5)*(135/H)};
+for(var j=0;j<H;j++){for(var i=0;i<2;i++){var w=W1[j][i];G2.strokeStyle=w>=0?css('--acc2'):css('--acc');G2.globalAlpha=.55;G2.lineWidth=.5+Math.min(Math.abs(w),4)*1.2;G2.beginPath();G2.moveTo(IN[i][0],IN[i][1]);G2.lineTo(535,hy(j));G2.stroke()}
+w=W2[j];G2.strokeStyle=w>=0?css('--acc2'):css('--acc');G2.lineWidth=.5+Math.min(Math.abs(w),4)*1.2;G2.beginPath();G2.moveTo(535,hy(j));G2.lineTo(OUT[0],OUT[1]);G2.stroke()}
+G2.globalAlpha=1;G2.fillStyle=css('--card');G2.strokeStyle=css('--fg');G2.lineWidth=1.5;
+function nd(x,y){G2.beginPath();G2.arc(x,y,8,0,6.3);G2.fill();G2.stroke()}
+IN.forEach(function(q){nd(q[0],q[1])});for(j=0;j<H;j++)nd(535,hy(j));nd(OUT[0],OUT[1]);
+G2.fillStyle=css('--mute');G2.font='11px system-ui,sans-serif';G2.textAlign='center';G2.fillText('x₁',420,246);G2.fillText('x₂',420,321);G2.fillText('capa oculta ('+H+')',535,352);G2.fillText('ŷ',OUT[0],OUT[1]+22);
+requestAnimationFrame(d2)}
+$('dl').onclick=function(){gen2('lin')};$('dx').onclick=function(){gen2('xor')};$('dc').onclick=function(){gen2('cir')};
+$('hn').oninput=function(){$('hv').textContent=this.value;init()};$('lr2').oninput=function(){$('lv').textContent=f2(+this.value)};
+$('hv').textContent=$('hn').value;$('lv').textContent=f2(+$('lr2').value);
+$('tr').onclick=function(){run=!run;this.textContent=run?'⏸ Pausar':'▶ Entrenar'};
+$('p50').onclick=function(){many(50)};$('rs').onclick=init;
+gen2('xor');requestAnimationFrame(d2);
+})();
+</script>
+</body>
+</html>

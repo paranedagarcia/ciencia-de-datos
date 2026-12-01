@@ -42,17 +42,17 @@ En el grafo computacional de una red neuronal, cada neurona ejecuta su procesami
 * **$z$:** Escalar resultante de la combinación afín ($z \in (-\infty, +\infty)$).
 * **$\phi(\cdot)$:** **Función de activación**, mapeo no lineal continuo y diferenciable que transforma el valor real $z$ en la activación final $a$.
 
----
 
-### Las funciones de activación
 
-#### A. La Función Sigmoide (o Logística)
+### La Función Sigmoide (o Logística)
 
 Históricamente inspirada en la saturación biológica del disparo neuronal, la función sigmoide comprime cualquier número real a un rango acotado de probabilidades estrictamente entre 0 y 1.
 
-$$\sigma(z) = \frac{1}{1 + e^{-z}}$$
+$$
+\sigma(z) = \frac{1}{1 + e^{-z}}
+$$
 
-#### Explicación Simple de sus Componentes:
+#### Componentes:
 * **$z$:** Es la pre-activación lineal ($\mathbf{w}^T\mathbf{x} + b$).
 * **$e$:** Base de los logaritmos naturales (constante de Euler $\approx 2,71828$).
 * **$e^{-z}$:** Término exponencial decreciente. Si $z \to +\infty$, entonces $e^{-z} \to 0$ y $\sigma(z) \to 1$; si $z \to -\infty$, $e^{-z} \to +\infty$ y $\sigma(z) \to 0$.
@@ -69,7 +69,7 @@ $$
 
 
 
-#### B. La Función Tangente Hiperbólica ($\tanh$)
+### La Función Tangente Hiperbólica
 
 Es una versión reescalada y antisimétrica de la función logística que extiende el rango de salida hacia valores negativos, con simetría centrada en el origen.
 
@@ -77,7 +77,7 @@ $$
 \tanh(z) = \frac{e^z - e^{-z}}{e^z + e^{-z}} = 2\sigma(2z) - 1
 $$
 
-#### Explicación Simple de sus Componentes:
+#### Componentes:
 * **$e^z - e^{-z}$:** Es el doble del seno hiperbólico ($\sinh$), que produce valores negativos cuando $z < 0$ y positivos cuando $z > 0$.
 * **$e^z + e^{-z}$:** Es el doble del coseno hiperbólico ($\cosh$), factor de normalización que acota la amplitud.
 * **Propiedad de antisimetría:** $\tanh(-z) = -\tanh(z)$.
@@ -93,15 +93,16 @@ $$
 
 
 
-#### C. La Unidad Lineal Rectificada (ReLU — *Rectified Linear Unit*)
+### La Unidad Lineal Rectificada 
+**(ReLU — *Rectified Linear Unit*)**
 
-Introducida para resolver de raíz el desvanecimiento de gradiente, ReLU es hoy la función de activación estándar y por defecto en las capas ocultas del aprendizaje profundo.
+Introducida para resolver de raíz el desvanecimiento de gradiente, **ReLU** es hoy la función de activación estándar y por defecto en las capas ocultas del aprendizaje profundo.
 
 $$
 \text{ReLU}(z) = \max(0, z) = \begin{cases} z & \text{si } z \ge 0 \\ 0 & \text{si } z < 0 \end{cases}
 $$
 
-#### Explicación Simple de sus Componentes:
+#### Componentes:
 * **$\max(0, z)$:** Operación condicional por umbral que actúa como un filtro pasante: si la pre-activación es positiva, la deja pasar intacta; si es negativa, la trunca a cero.
 
 #### Derivada y Eficiencia Computacional:
