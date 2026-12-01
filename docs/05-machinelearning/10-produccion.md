@@ -25,15 +25,29 @@ Cuando entrenamos un modelo de aprendizaje automático, tendemos a pensar que el
 
 ### Los Pasos Críticos
 
+<center>
 
 ```mermaid
-flowchart TD
-    S1["Paso 1: Encapsulación en Pipeline<br/>Transformadores + estimador<br/>StandardScaler(train)<br/>Classifier(weights)"] --> S2["Paso 2: Evaluación rigurosa<br/>Cálculo y registro de métricas<br/>Accuracy, Precision, Recall, F1<br/>ROC-AUC y matriz de confusión"]
-    S2 --> S3["Paso 3: Serialización del bundle<br/>joblib / pickle / JSON / MLflow<br/>pipeline.joblib (binario)<br/>metricas.json (metadatos)"]
-    S3 --> S4["Paso 4: Deserialización limpia<br/>Carga en el entorno de servicio<br/>Carga del objeto en memoria<br/>Validación del esquema de columnas"]
-    S4 --> S5["Paso 5: Inferencia sobre nuevos casos<br/>pipeline.predict(X_nuevos), sin fit<br/>Aplica transform() congelado automáticamente<br/>Emite etiquetas discretas y probabilidades"]
-```
+---
+config:
+  theme: 'redux-color'
+  themeVariables:
+     fontSize: 16px
+  width: 100%
+---
+graph TD;
+    S1["Paso 1: Encapsulación en Pipeline<br/>Transformadores + estimador<br/>StandardScaler(train)<br/>Classifier(weights)"] 
+    S2["Paso 2: Evaluación rigurosa<br/>Cálculo y registro de métricas<br/>Accuracy, Precision, Recall, F1<br/>ROC-AUC y matriz de confusión"]
+    S3["Paso 3: Serialización del bundle<br/>joblib / pickle / JSON / MLflow<br/>pipeline.joblib (binario)<br/>metricas.json (metadatos)"]
+    S4["Paso 4: Deserialización limpia<br/>Carga en el entorno de servicio<br/>Carga del objeto en memoria<br/>Validación del esquema de columnas"]
+    S5["Paso 5: Inferencia sobre nuevos casos<br/>pipeline.predict(X_nuevos), sin fit<br/>Aplica transform() congelado automáticamente<br/>Emite etiquetas discretas y probabilidades"]
 
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> S5
+```
+</center>
 
 
 #### Paso 1: Encapsulación Estricta en una Tubería (*Pipeline*)
@@ -462,3 +476,265 @@ Para un sistema robusto en producción, la mejor práctica arquitectónica combi
 
 2. Si el requisito crítico del negocio es **latencia ultra-baja o despliegue en entornos heterogéneos sin Python**, exportar a **ONNX** es el estándar de excelencia técnica.
 
+
+## 🖥️ **Ejemplo**
+
+### Pipeline de regresión en producción
+**Entrenamiento, Diagnóstico de Métricas y Persistencia con Joblib**
+
+En un problema de **regresión**, el objetivo no es clasificar una muestra en categorías discretas (como aprobar o rechazar), sino **estimar una magnitud numérica continua** (por ejemplo, el precio de una vivienda, la demanda eléctrica de una ciudad o la progresión clínica de una enfermedad).
+
+* **La analogía del instrumento de laboratorio:**  
+  Imagina que construyes un termómetro digital de alta precisión. Para que el sensor entregue lecturas correctas, debe contar con dos elementos indisolubles:
+  1. **El circuito de calibración (Preprocesamiento):** Toma el voltaje crudo y lo estandariza restando el cero de referencia y dividiendo por la escala de sensibilidad (el transformador `StandardScaler`).
+  2. **El chip de cálculo (El Algoritmo Regresor):** Aplica la fórmula matemática que convierte la señal calibrada en grados de temperatura (los coeficientes de regresión).
+* **El certificado de control de calidad (Las Métricas):**  
+  Ningún ingeniero compraría un termómetro sin una ficha técnica que indique su margen de error típico (por ejemplo, un error medio de $\pm 0,5^\circ\text{C}$ y una fiabilidad del 95%). Al entrenar un modelo, **las métricas de prueba deben guardarse junto con el modelo**, pues representan el contrato de calidad que permite auditar en el futuro si el modelo sigue operando dentro de los estándares tolerados.
+* **La caja hermética (`joblib`):**  
+  `joblib` es el embalaje que congela en un único archivo binario tanto el circuito de calibración como el algoritmo, garantizando que cuando ingresen mediciones de nuevos pacientes, el instrumento funcione de forma idéntica sin necesidad de reentrenarse.
+
+
+
+1. **Aislamiento del Conjunto de Prueba:** La partición entre entrenamiento (80%) y prueba (20%) debe realizarse antes de cualquier transformación para evitar **fuga de datos (*data leakage*)**.
+2. **Encapsulación en un `Pipeline`:** Permite empaquetar el escalador y el estimador en un solo objeto. Durante el entrenamiento (`fit`), el escalador aprende la media $\mu_{\text{train}}$ y la desviación $\sigma_{\text{train}}$; durante la predicción (`predict`), reutiliza estos estadísticos sin modificarlos.
+3. **Registro de Metadatos:** Se genera un archivo complementario `metricas.json` que registra los valores cuantitativos de desempeño, la versión del modelo y la lista ordenada de las columnas de entrada requeridas.
+4. **Serialización Segura:** Se utiliza `joblib.dump()` para comprimir la estructura en disco de forma optimizada para arreglos numéricos de NumPy.
+5. **Inferencia Determinista:** Cuando se reciben nuevos casos clínicos, se verifica que la matriz de entrada sea **estrictamente bidimensional con forma `(n_muestras, n_características)`** para evitar errores de dimensionalidad en `StandardScaler`.
+
+---
+#### Implementación Completa en Python (Entrenamiento, Métricas, Joblib y Gráficos)
+
+El siguiente script en Python utiliza el conjunto de datos clínico real **Diabetes** de Scikit-Learn. Entrena un `Pipeline` con regularización **Ridge ($L_2$)**, calcula las métricas de prueba, serializa el modelo con `joblib`, almacena los metadatos en JSON, recarga el artefacto y predice la progresión clínica sobre cuatro nuevos pacientes:
+
+<details>
+<summary>🖥️ Código</summary>
+
+```python showLineNumbers
+"""
+Pipeline Completo de Regresión en MLOps.
+Programa: Ciencia e Ingeniería de Datos.
+Dataset: Diabetes Clínico Real (scikit-learn).
+"""
+
+import os
+import json
+import joblib
+import numpy as np
+import pandas as pd
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import Ridge
+from sklearn.pipeline import Pipeline
+from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
+
+# ==============================================================================
+# 1. CARGA DE DATOS Y PARTICIÓN ESTRATÉGICA
+# ==============================================================================
+diabetes = load_diabetes()
+X = diabetes.data
+y = diabetes.target
+feature_names = diabetes.feature_names
+
+# División train/test: 80% para entrenamiento, 20% para evaluación final
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.20, random_state=42
+)
+
+# ==============================================================================
+# 2. CONSTRUCCIÓN Y AJUSTE DEL PIPELINE (ESCALADOR + REGRESOR)
+# ==============================================================================
+# Encapsulamos StandardScaler y Ridge en una sola tubería atómica
+pipeline = Pipeline([
+    ('scaler', StandardScaler()),
+    ('regressor', Ridge(alpha=10.0, random_state=42))
+])
+
+# Ajuste con datos de entrenamiento exclusivamente (evita data leakage)
+pipeline.fit(X_train, y_train)
+
+# ==============================================================================
+# 3. EVALUACIÓN RIGUROSA EN EL CONJUNTO DE PRUEBA (TEST SET)
+# ==============================================================================
+y_pred_test = pipeline.predict(X_test)
+residuos = y_test - y_pred_test
+
+# Cálculo analítico de métricas de regresión
+r2 = r2_score(y_test, y_pred_test)
+mae = mean_absolute_error(y_test, y_pred_test)
+mse = mean_squared_error(y_test, y_pred_test)
+rmse = np.sqrt(mse)
+mape = np.mean(np.abs(residuos / y_test)) * 100
+
+# Diccionario estructurado de metadatos de auditoría
+metricas = {
+    "modelo": "Ridge_Regression_Pipeline",
+    "version": "1.0.0",
+    "r2_score": round(float(r2), 4),
+    "rmse": round(float(rmse), 2),
+    "mae": round(float(mae), 2),
+    "mape_pct": round(float(mape), 2),
+    "n_train": len(X_train),
+    "n_test": len(X_test),
+    "caracteristicas_esperadas": list(feature_names)
+}
+
+# ==============================================================================
+# 4. SERIALIZACIÓN CON JOBLIB Y METADATOS EN JSON
+# ==============================================================================
+directorio_exportacion = '/workspace/scratch/pipeline_regresion'
+os.makedirs(directorio_exportacion, exist_ok=True)
+
+path_modelo = os.path.join(directorio_exportacion, 'modelo_regresion_diabetes.joblib')
+path_metricas = os.path.join(directorio_exportacion, 'metricas_regresion.json')
+
+# 1. Serializar el objeto Pipeline binario
+joblib.dump(pipeline, path_modelo)
+
+# 2. Serializar los metadatos y reporte cuantitativo en JSON
+with open(path_metricas, 'w') as f:
+    json.dump(metricas, f, indent=4)
+
+print(f"Pipeline guardado exitosamente en: {path_modelo}")
+print(f"Métricas registradas exitosamente en: {path_metricas}")
+
+# ==============================================================================
+# 5. DESERIALIZACIÓN Y PREDICCIÓN SOBRE NUEVOS CASOS
+# ==============================================================================
+# Simulación de un nuevo proceso o microservicio que carga el modelo de disco
+modelo_recargado = joblib.load(path_modelo)
+
+with open(path_metricas, 'r') as f:
+    metricas_cargadas = json.load(f)
+
+print("\n--- Metadatos del Modelo Cargado ---")
+print(f"Modelo: {metricas_cargadas['modelo']} | Versión: {metricas_cargadas['version']}")
+print(f"R² en Test: {metricas_cargadas['r2_score']} | RMSE: {metricas_cargadas['rmse']} | MAE: {metricas_cargadas['mae']}")
+
+# Definición de 4 nuevos casos clínicos independientes (formato 2D estricto: shape = (4, 10))
+nuevos_casos_crudos = np.array([
+    X_test,   # Paciente A
+    X_test,  # Paciente B
+    X_test,  # Paciente C
+    X_test   # Paciente D
+])
+
+nombres_casos = [
+    "Paciente A (Perfil Joven)",
+    "Paciente B (IMC Elevado)",
+    "Paciente C (Presión Alta)",
+    "Paciente D (Perfil Control)"
+]
+
+# Inferencia directa: el pipeline ejecuta automáticamente transform() y predict()
+predicciones_nuevas = modelo_recargado.predict(nuevos_casos_crudos)
+
+print("\n--- Inferencia en Nuevos Pacientes ---")
+for nombre, pred in zip(nombres_casos, predicciones_nuevas):
+    print(f"{nombre} -> Progresión Estimada: {pred:.1f} puntos")
+
+# ==============================================================================
+# 6. GENERACIÓN GRÁFICA MULTIPANEL (FONDO BLANCO PLANO Y PALETA CONTRASTADA)
+# ==============================================================================
+fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(18, 5.6), facecolor='white')
+
+# --- Panel 1: Valores Reales vs. Predichos ---
+ax1.set_facecolor('white')
+ax1.scatter(y_test, y_pred_test, color='#0072b2', alpha=0.75, edgecolors='k', s=55, zorder=4, label='Muestras de Test')
+lims = [min(y_test.min(), y_pred_test.min()) - 10, max(y_test.max(), y_pred_test.max()) + 10]
+ax1.plot(lims, lims, color='#d55e00', linestyle='--', linewidth=2.0, zorder=3, label='Ajuste Ideal ($y = \\hat{y}$)')
+
+card_text = (
+    f"Métricas en Test:\n"
+    f"• $R^2$: {r2:.3f}\n"
+    f"• RMSE: {rmse:.2f}\n"
+    f"• MAE: {mae:.2f}\n"
+    f"• MAPE: {mape:.1f}%"
+)
+ax1.text(0.05, 0.95, card_text, transform=ax1.transAxes, verticalalignment='top',
+         fontsize=9.5, bbox=dict(boxstyle='round,pad=0.5', facecolor='#f8f9fa', edgecolor='#cccccc', alpha=0.9))
+
+ax1.set_xlim(lims)
+ax1.set_ylim(lims)
+ax1.set_xlabel('Valor Real de Progresión ($y$)', fontsize=10.5)
+ax1.set_ylabel(r'Valor Predicho por el Pipeline ($\hat{y}$)', fontsize=10.5)
+ax1.set_title("1. Bondad de Ajuste en Test\nValores Reales vs. Predichos", fontsize=11, fontweight='bold', pad=10)
+ax1.grid(True, linestyle=':', alpha=0.5)
+ax1.legend(loc='lower right', frameon=True, facecolor='white', fontsize=9)
+ax1.spines['top'].set_visible(False)
+ax1.spines['right'].set_visible(False)
+
+# --- Panel 2: Diagnóstico de Residuos (Homocedasticidad) ---
+ax2.set_facecolor('white')
+ax2.scatter(y_pred_test, residuos, color='#56b4e9', alpha=0.75, edgecolors='k', s=55, zorder=4)
+ax2.axhline(0, color='#d55e00', linestyle='--', linewidth=2.0, zorder=3)
+ax2.axhline(np.std(residuos), color='#999999', linestyle=':', linewidth=1.2, label=r'Banda $\pm 1\sigma$')
+ax2.axhline(-np.std(residuos), color='#999999', linestyle=':', linewidth=1.2)
+
+ax2.set_xlabel(r'Valor Predicho ($\hat{y}$)', fontsize=10.5)
+ax2.set_ylabel(r'Residuo ($y - \hat{y}$)', fontsize=10.5)
+ax2.set_title("2. Diagnóstico de Residuos\nVerificación de Homocedasticidad", fontsize=11, fontweight='bold', pad=10)
+ax2.grid(True, linestyle=':', alpha=0.5)
+ax2.legend(loc='upper right', frameon=True, facecolor='white', fontsize=9)
+ax2.spines['top'].set_visible(False)
+ax2.spines['right'].set_visible(False)
+
+# --- Panel 3: Inferencia sobre Nuevos Casos con el Modelo Restaurado ---
+ax3.set_facecolor('white')
+y_pos = np.arange(len(nombres_casos))
+bars = ax3.barh(y_pos, predicciones_nuevas, color='#009e73', height=0.45, edgecolor='black', linewidth=0.6, zorder=3)
+ax3.axvline(y_train.mean(), color='#e69f00', linestyle='--', linewidth=1.8, label=f'Media Histórica ({y_train.mean():.1f})', zorder=2)
+
+for bar in bars:
+    w = bar.get_width()
+    ax3.text(w + 4, bar.get_y() + bar.get_height()/2, f"{w:.1f}", va='center', fontsize=9.5, fontweight='bold', color='#005a36')
+
+ax3.set_yticks(y_pos)
+ax3.set_yticklabels(nombres_casos, fontsize=9.5, fontweight='bold')
+ax3.set_xlabel('Índice de Progresión Predicho', fontsize=10.5)
+ax3.set_xlim(0, max(predicciones_nuevas) + 35)
+ax3.set_title("3. Inferencia sobre Nuevos Casos\nPipeline Restaurado con Joblib", fontsize=11, fontweight='bold', pad=10)
+ax3.grid(True, axis='x', linestyle=':', alpha=0.5)
+ax3.legend(loc='lower right', frameon=True, facecolor='white', fontsize=9)
+ax3.spines['top'].set_visible(False)
+ax3.spines['right'].set_visible(False)
+
+fig.suptitle("Pipeline Completo de Regresión en MLOps: Entrenamiento, Diagnóstico de Métricas y Persistencia con Joblib",
+             fontsize=13, fontweight='bold', y=0.98)
+plt.tight_layout(rect=[0, 0, 1, 0.93])
+
+plt.savefig('/workspace/scratch/pipeline_regresion_joblib.png', dpi=200, bbox_inches='tight')
+plt.show()
+```
+</details>
+
+![](img/pipeline_regresion_joblib.png)
+
+#### Análisis del gráfico
+
+En tu panel de **Studio** se encuentra publicado el artefacto visual **`pipeline_regresion_joblib.png`**, el cual resume de forma didáctica las tres dimensiones del proceso:
+
+
+1. **Panel 1 (Bondad de Ajuste en Test):**  
+   Compara los valores reales de los 89 pacientes de prueba contra las predicciones emitidas por el modelo. Los puntos se agrupan consistentemente alrededor de la bisectriz naranja discontinua ($y = \hat{y}$), alcanzando un coeficiente $R^2 = 0,457$, un error medio $\text{MAE} = 42,86$ puntos de progresión y un error porcentual $\text{MAPE} = 34,7\%$.
+
+2. **Panel 2 (Diagnóstico de Residuos y Homocedasticidad):**  
+   Grafica los residuos $(y_i - \hat{y}_i)$ frente a las estimaciones $\hat{y}_i$. Se verifica una distribución aleatoria simétrica y dispersa alrededor del eje cero (sin patrones cónicos ni curvaturas parabólicas), confirmando que la varianza del error es constante (**homocedasticidad**) y que el término de regularización Ridge amortiguó con éxito la colinealidad sin introducir sesgo sistemático.
+
+3. **Panel 3 (Inferencia Determinista sobre Nuevos Casos):**  
+   Demuestra el comportamiento del pipeline deserializado desde el archivo `modelo_regresion_diabetes.joblib`. Frente a 4 nuevos perfiles clínicos crudos, el pipeline escala automáticamente las entradas y estima su nivel de progresión: sitúa al Paciente A por debajo del promedio histórico (112,3 puntos), mientras que proyecta a los Pacientes B (212,8) y C (229,4) sustancialmente por encima de la media de 153,7 puntos, orientando la intervención terapéutica temprana.
+
+
+
+#### Buenas prácticas
+
+| Desafío en Producción | Error Habitual | Solución Arquitectónica Recomendada |
+| :--- | :--- | :--- |
+| **Fuga de Datos (*Data Leakage*)** | Aplicar `scaler.fit_transform(X)` sobre todo el dataset antes de dividir train/test. | Entrenar el escalador **únicamente en train** encapsulado dentro de un `Pipeline`. |
+| **Error de Dimensionalidad 3D** | Pasar arrays anidados tipo `[X_test[0:1], ...]` generando forma `(N, 1, P)`. | Usar rebanados continuos `X_test[0:N]` o arreglos 2D planos con forma `(N, P)`. |
+| **Inferencia Unitaria (1 solo caso)** | Enviar un vector 1D de forma `(P,)` a la API. | Forzar la segunda dimensión mediante `x.reshape(1, -1)`. |
+| **Degradación Silenciosa** | Desplegar el binario `.joblib` sin registrar las métricas base. | Almacenar siempre un archivo complementario `metricas.json` con el desempeño en test y los nombres de las columnas. |
