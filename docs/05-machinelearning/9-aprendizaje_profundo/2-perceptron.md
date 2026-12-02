@@ -73,7 +73,7 @@ Luego abre http://localhost:8000/perceptron_pyscript.html en tu navegador (requi
 :::
 
 <iframe
-  src="/files/perceptron.html"
+  src="/ciencia-de-datos/files/backpropagation.html"
   title="Demo interactiva"
   width="100%"
   height="680"

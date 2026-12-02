@@ -12,6 +12,10 @@ import YouTubeVideo from '@site/src/components/YouTubeVideo';
 
 ![](img/rna-back.jpg)
 
+:::info[🖥️ Código]
+[![](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1r-RBXYylwFhjhxCFH385ucdrpSFgXbYj)
+:::
+
 De forma intuitiva, el aprendizaje mediante retropropagación funciona como un sistema de asignación de responsabilidades: primero la red realiza un intento de predicción hacia adelante; luego mide qué tan lejos estuvo de la respuesta correcta y, finalmente, viaja hacia atrás repartiendo la "culpa" del error entre todas las neuronas para ajustar ligeramente los pesos que más contribuyeron al fallo.
 
 <YouTubeVideo id="boP3O89rErA" title="Redes Neuronales - Backpropagation" />
@@ -43,10 +47,10 @@ Para comprender qué es y cómo opera el algoritmo de **retropropagación (*Back
   4. Una vez que cada empleado conoce su grado exacto de desviación (su factor de error local **$\delta$**), ajusta la perilla de calibración de su máquina (los pesos y sesgos) mediante un paso de **Descenso de Gradiente**.
 
 <iframe
-  src="/files/backpropagation.html"
+  src="/ciencia-de-datos/files/backpropagation.html"
   title="Demo interactiva de Backpropagation"
   width="100%"
-  height="560"
+  height="680"
   style={{ border: 1 }}
   allowFullScreen
 />

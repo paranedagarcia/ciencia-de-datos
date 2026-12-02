@@ -7,6 +7,10 @@ hide_table_of_contents: true
 slug: /metricas/descenso_gradiente
 ---
 
+:::info[🖥️ Código]
+[![](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1p12gyy4DM_s1UYftHwh6AWf8iHVjuPu7)
+:::
+
 Imagina que te encuentras en la ladera de una montaña cubierta por una densa niebla, con los ojos vendados, y tu objetivo es llegar al punto más bajo del valle. Como no puedes ver el paisaje completo, utilizas tus pies para sentir la inclinación del terreno justo donde estás parado y das un paso en la dirección en la que el suelo desciende con mayor pendiente. Si la pendiente es muy pronunciada, das pasos largos porque sabes que aún estás lejos del fondo; a medida que el terreno se vuelve más plano, das pasos más cortos para no pasarte de largo hacia la ladera opuesta. Repites este proceso hasta que el suelo bajo tus pies es completamente plano y ya no puedes seguir bajando: has llegado al fondo del valle.
 
 
@@ -24,8 +28,8 @@ Para que el algoritmo opere con eficiencia, es fundamental considerar tres propi
 ### Simulación
 
 <iframe
-  src="/files/descenso_gradiente_matematico.html"
-  title="Demo interactiva de Backpropagation"
+  src="/ciencia-de-datos/files/descenso_gradiente_matematico.html"
+  title="Demo interactiva de Gradiente"
   width="100%"
   height="720"
   style={{ border: 1 }}
