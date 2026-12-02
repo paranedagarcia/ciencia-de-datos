@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Backpropagation paso a paso (Python en el navegador)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://pyscript.net/releases/2024.11.1/core.css">
+<script type="module" src="https://pyscript.net/releases/2024.11.1/core.js"></script>
+<style>
+:root{
+  --paper:#f2f5f7;--ink:#15233b;--mute:#566679;--panel:#ffffff;--line:#cfdae4;--grid:rgba(21,35,59,.06);
+  --fwd:#0b7a85;--bwd:#b4234f;--pos:#2d6cdf;--neg:#c77700;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#0f1b26;--ink:#e6edf3;--mute:#9db0c1;--panel:#172836;--line:#2a4052;--grid:rgba(230,237,243,.05);--fwd:#4cc3cf;--bwd:#ff7a9c;--pos:#7fb0ff;--neg:#ffb454}}
+:root[data-theme="dark"]{--paper:#0f1b26;--ink:#e6edf3;--mute:#9db0c1;--panel:#172836;--line:#2a4052;--grid:rgba(230,237,243,.05);--fwd:#4cc3cf;--bwd:#ff7a9c;--pos:#7fb0ff;--neg:#ffb454}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;font:16px/1.65 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:28px 18px 70px}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.15;letter-spacing:-.02em;margin:.1em 0 .25em;font-weight:700}
+h2{font-size:1.15rem;margin:2.2em 0 .5em;padding-left:.7em;border-left:4px solid var(--bwd);font-weight:700}
+.lead{color:var(--mute);margin:0 0 18px;max-width:60ch}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.85rem;color:var(--mute);margin:0 0 10px}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin:12px 0}
+.scroll{overflow-x:auto}
+canvas{display:block;width:100%;min-width:600px;height:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin:12px 0;font-size:.9rem}
+.ctl label{display:flex;gap:8px;align-items:center}
+.ctl input[type=range]{width:130px;accent-color:var(--bwd)}
+.ctl b{font-family:"IBM Plex Mono",monospace;font-weight:500;min-width:3.2em;display:inline-block}
+button,select{font:inherit;font-size:.92rem}
+button{padding:8px 16px;border-radius:4px;border:1px solid var(--bwd);background:var(--bwd);color:#fff;cursor:pointer;font-weight:500}
+button.alt{background:transparent;color:var(--bwd)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--fwd);outline-offset:2px}
+select{padding:6px 8px;border-radius:4px;border:1px solid var(--line);background:var(--panel);color:var(--ink);max-width:100%}
+#msg{min-height:3.4em;font-size:.95rem}
+#chain{font-family:"IBM Plex Mono",monospace;font-size:.85rem;line-height:1.7;overflow-x:auto;margin-top:8px}
+#loading{padding:10px 14px;border:1px dashed var(--fwd);border-radius:6px;color:var(--mute);font-size:.9rem;margin:10px 0}
+.fm{font-family:"IBM Plex Mono",monospace;font-size:.9rem;overflow-x:auto}
+ol.ph{padding-left:1.2em}ol.ph li{margin:.5em 0}
+.note{font-size:.85rem;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<h1>Backpropagation, paso a paso</h1>
+<p class="lead">Una red de 2 entradas, 3 neuronas ocultas y 1 salida aprende un solo ejemplo. Cada fase se anima y los números los calcula Python, ejecutándose dentro de tu navegador con PyScript.</p>
+
+<div id="loading">Cargando PyScript y Python en el navegador… la primera vez tarda unos segundos y requiere conexión a internet.</div>
+
+<div class="legend">
+<span><i style="background:var(--fwd)"></i>señal hacia adelante</span>
+<span><i style="background:var(--bwd)"></i>error hacia atrás (gradientes)</span>
+<span><i style="background:var(--pos)"></i>peso positivo</span>
+<span><i style="background:var(--neg)"></i>peso negativo</span>
+</div>
+
+<div class="ctl">
+<label>x₁ <input id="x1" type="range" min="-1" max="1" step="0.05" value="0.8"><b id="xv1"></b></label>
+<label>x₂ <input id="x2" type="range" min="-1" max="1" step="0.05" value="0.3"><b id="xv2"></b></label>
+<label>objetivo t <input id="tg" type="range" min="0" max="1" step="0.05" value="0.9"><b id="tv"></b></label>
+<label>tasa η <input id="lr" type="range" min="0.05" max="2" step="0.05" value="0.8"><b id="lv"></b></label>
+</div>
+
+<div class="scroll"><canvas id="cv" width="700" height="430" aria-label="Red neuronal 2-3-1 con animación de propagación hacia adelante, retropropagación del error y actualización de pesos"></canvas></div>
+
+<div class="ctl">
+<button id="nx">1 · Pasada hacia adelante</button>
+<button id="au" class="alt">▶ Automático</button>
+<button id="tr" class="alt">⏩ Entrenar 100 rondas</button>
+<button id="rs" class="alt">↺ Pesos nuevos</button>
+<span id="ep" class="note"></span>
+</div>
+<div id="msg" class="panel"></div>
+
+<h2>La regla de la cadena, con tus números</h2>
+<p>Elige un peso. Abajo verás el gradiente que calculó backpropagation, factor por factor, y una comprobación independiente que mueve el peso un poquito y mide cuánto cambia la pérdida.</p>
+<div class="panel">
+<label>Peso: <select id="sel" aria-label="Peso a analizar"></select></label>
+<div id="chain"></div>
+</div>
+
+<h2>Las cuatro fases de una ronda</h2>
+<ol class="ph">
+<li><strong>Pasada hacia adelante.</strong> Cada neurona calcula z = Σ w·a + b y aplica su activación (tanh en la capa oculta, sigmoide en la salida). Se obtiene la predicción ŷ.</li>
+<li><strong>Pérdida.</strong> L = ½(ŷ − t)² mide qué tan lejos quedó la predicción del objetivo t.</li>
+<li><strong>Retropropagación.</strong> Se calcula δ = ∂L/∂z en la salida y se reparte hacia atrás con la regla de la cadena. Cada peso recibe ∂L/∂w = δ · (valor que entró por esa conexión).</li>
+<li><strong>Actualización.</strong> Descenso de gradiente: w ← w − η · ∂L/∂w, para todos los pesos y sesgos.</li>
+</ol>
+
+<h2>Para explorar</h2>
+<div class="panel">
+<ul>
+<li>Pulsa “Entrenar 100 rondas” varias veces. La curva de pérdida baja y ŷ se acerca al objetivo.</li>
+<li>Sube η hasta 2. ¿Sigue bajando la pérdida o se vuelve inestable?</li>
+<li>Cambia el objetivo t y mira cómo cambia el signo de los gradientes.</li>
+<li>Elige distintos pesos en el selector. Los que están más lejos de la salida tienen más factores en la cadena.</li>
+</ul>
+</div>
+<p class="note">Este archivo usa PyScript 2024.11.1 (Python con Pyodide). Funciona abriéndolo en un navegador con internet; todo el cálculo ocurre en tu equipo.</p>
+</main>
+
+<script type="py">
+import math, random
+from pyscript import document, window
+from pyodide.ffi import create_proxy
+
+def el(i):
+    return document.getElementById(i)
+
+cv = el("cv")
+ctx = cv.getContext("2d")
+root = document.documentElement
+
+def css(n):
+    return window.getComputedStyle(root).getPropertyValue(n).strip()
+
+def n2(v): return f"{v:.2f}".replace(".", ",")
+def s2(v): return f"{v:+.2f}".replace(".", ",").replace("-", "−")
+def n4(v): return f"{v:.4f}".replace(".", ",")
+def s4(v): return f"{v:+.4f}".replace(".", ",").replace("-", "−")
+def clamp(v, a, b): return max(a, min(b, v))
+def ease(v): return 2*v*v if v < .5 else 1 - ((-2*v + 2)**2)/2
+
+# ---------------- estado ----------------
+SZ = [2, 3, 1]
+LX = [90, 290, 490]
+DUR = [0, 1.8, 1.0, 2.2, 1.4]
+NB = ["1 · Pasada hacia adelante", "2 · Calcular la pérdida", "3 · Retropropagar el error", "4 · Actualizar los pesos"]
+x = [0.8, 0.3]
+target = 0.9
+W1 = []; b1 = [0.0, 0.0, 0.0]; W2 = []; b2 = 0.0
+z1 = [0.0]*3; h = [0.0]*3; z2 = 0.0; yhat = 0.5; loss = 0.0
+dy = 0.0; dz2 = 0.0; gb2 = 0.0
+gW2 = [0.0]*3; dh = [0.0]*3; dz1 = [0.0]*3
+gW1 = [[0.0, 0.0] for _ in range(3)]; gb1 = [0.0]*3
+o1 = None; wn1 = None; wnb1 = None; wn2 = None; wnb2 = 0.0; o2 = None
+ph = 0; prog = 1.0; auto = False; wait = 0.0; epoch = 0
+losses = []
+
+def new_weights():
+    global W1, b1, W2, b2
+    W1 = [[random.uniform(-1.3, 1.3) for _ in range(2)] for _ in range(3)]
+    b1 = [0.0, 0.0, 0.0]
+    W2 = [random.uniform(-1.3, 1.3) for _ in range(3)]
+    b2 = 0.0
+
+def run(w1, bb1, w2, bb2, xx):
+    zz1 = [sum(w1[j][i]*xx[i] for i in range(2)) + bb1[j] for j in range(3)]
+    hh = [math.tanh(v) for v in zz1]
+    zz2 = clamp(sum(w2[j]*hh[j] for j in range(3)) + bb2, -60, 60)
+    return zz1, hh, zz2, 1/(1 + math.exp(-zz2))
+
+def lossf(w1, bb1, w2, bb2):
+    return 0.5*(run(w1, bb1, w2, bb2, x)[3] - target)**2
+
+def forward():
+    global z1, h, z2, yhat, loss
+    z1, h, z2, yhat = run(W1, b1, W2, b2, x)
+    loss = 0.5*(yhat - target)**2
+
+def backward():
+    global dy, dz2, gW2, gb2, dh, dz1, gW1, gb1
+    dy = yhat - target
+    dz2 = dy*yhat*(1 - yhat)
+    gW2 = [dz2*h[j] for j in range(3)]
+    gb2 = dz2
+    dh = [dz2*W2[j] for j in range(3)]
+    dz1 = [dh[j]*(1 - h[j]**2) for j in range(3)]
+    gW1 = [[dz1[j]*x[i] for i in range(2)] for j in range(3)]
+    gb1 = dz1[:]
+
+def get_lr():
+    return float(el("lr").value)
+
+def read_inputs():
+    global x, target
+    x = [float(el("x1").value), float(el("x2").value)]
+    target = float(el("tg").value)
+    el("xv1").textContent = n2(x[0])
+    el("xv2").textContent = n2(x[1])
+    el("tv").textContent = n2(target)
+    el("lv").textContent = n2(get_lr())
+
+# ---------------- mensajes y panel ----------------
+def set_msg():
+    if ph == 0:
+        if epoch == 0:
+            t = "Pulsa el botón para empezar la primera ronda. Las perillas (pesos) están al azar, así que la predicción estará lejos del objetivo."
+        else:
+            t = f"Ronda {epoch} completa. La pérdida es ahora {n4(loss)} (predicción ŷ = {n4(yhat)}, objetivo t = {n2(target)}). Repite el ciclo o entrena varias rondas."
+    elif ph == 1:
+        t = f"Pasada hacia adelante: el dato entra, cada neurona calcula z = Σ w·a + b y aplica su activación. Salida: ŷ = {n4(yhat)}."
+    elif ph == 2:
+        t = f"Pérdida: L = ½(ŷ − t)² = ½({n4(yhat)} − {n2(target)})² = {n4(loss)}."
+    elif ph == 3:
+        t = f"Retropropagación: δ de salida = (ŷ − t)·ŷ(1−ŷ) = {s4(dz2)}. Ese δ viaja hacia atrás y cada δ oculto se obtiene multiplicando por el peso de la conexión y por (1 − h²). Cada peso recibe ∂L/∂w = δ · valor de entrada."
+    else:
+        t = f"Actualización: w ← w − η·∂L/∂w con η = {n2(get_lr())}. Cada peso se mueve en sentido contrario a su gradiente."
+    el("msg").textContent = t
+    el("nx").textContent = NB[ph if ph < 4 else 0]
+    el("ep").textContent = f"Ronda {epoch}"
+
+def update_panel():
+    forward(); backward()
+    k, js, is_ = el("sel").value.split("_")
+    j = int(js); i = int(is_)
+    a = dy; b = yhat*(1 - yhat)
+    if k == "w1":
+        c = W2[j]; d = 1 - h[j]**2; f = x[i]; g = gW1[j][i]
+        txt = (f"∂L/∂w₁[{j+1},{i+1}] = (ŷ−t) · ŷ(1−ŷ) · w₂[{j+1}] · (1−h{j+1}²) · x{i+1}<br>"
+               f"= ({s4(a)}) · ({n4(b)}) · ({s4(c)}) · ({n4(d)}) · ({s4(f)}) = <b>{s4(g)}</b>")
+    else:
+        c = h[j]; g = gW2[j]
+        txt = (f"∂L/∂w₂[{j+1}] = (ŷ−t) · ŷ(1−ŷ) · h{j+1}<br>"
+               f"= ({s4(a)}) · ({n4(b)}) · ({s4(c)}) = <b>{s4(g)}</b>")
+    eps = 1e-5
+    p1 = [r[:] for r in W1]; p2 = W2[:]
+    if k == "w1":
+        p1[j][i] += eps; lp = lossf(p1, b1, p2, b2)
+        p1[j][i] -= 2*eps; lm = lossf(p1, b1, p2, b2)
+    else:
+        p2[j] += eps; lp = lossf(p1, b1, p2, b2)
+        p2[j] -= 2*eps; lm = lossf(p1, b1, p2, b2)
+    num = (lp - lm)/(2*eps)
+    txt += f"<br>Comprobación numérica: (L(w+ε) − L(w−ε)) / 2ε = {s4(num)} &nbsp;·&nbsp; diferencia = {abs(num - g):.1e}"
+    el("chain").innerHTML = txt
+
+# ---------------- fases ----------------
+def enter():
+    global o1, ob1, o2, ob2, wn1, wnb1, wn2, wnb2
+    if ph == 1:
+        forward()
+    elif ph == 3:
+        backward()
+    elif ph == 4:
+        lr = get_lr()
+        o1 = [r[:] for r in W1]; o2 = W2[:]
+        wn1 = [[W1[j][i] - lr*gW1[j][i] for i in range(2)] for j in range(3)]
+        wnb1 = [b1[j] - lr*gb1[j] for j in range(3)]
+        wn2 = [W2[j] - lr*gW2[j] for j in range(3)]
+        wnb2 = b2 - lr*gb2
+    set_msg()
+
+def finish():
+    global W1, b1, W2, b2, ph, prog, epoch
+    W1 = [r[:] for r in wn1]; b1 = wnb1[:]; W2 = wn2[:]; b2 = wnb2
+    forward()
+    losses.append(loss)
+    epoch += 1
+    ph = 0; prog = 1.0
+    set_msg(); update_panel()
+
+def go_next(ev=None):
+    global ph, prog
+    if ph > 0 and prog < 1:
+        return
+    ph += 1; prog = 0.0
+    enter()
+
+def tick(dt):
+    global prog, wait
+    if ph > 0 and prog < 1:
+        prog = min(1.0, prog + dt/DUR[ph])
+        if prog >= 1:
+            if ph == 4:
+                finish()
+            wait = 0.7
+    elif auto:
+        wait -= dt
+        if wait <= 0:
+            go_next(); wait = 0.4
+
+def train(ev=None):
+    global W1, b1, W2, b2, epoch, ph, prog
+    lr = get_lr()
+    for _ in range(100):
+        forward(); backward()
+        for j in range(3):
+            for i in range(2):
+                W1[j][i] -= lr*gW1[j][i]
+            b1[j] -= lr*gb1[j]
+            W2[j] -= lr*gW2[j]
+        b2 -= lr*gb2
+        epoch += 1
+        forward()
+        losses.append(loss)
+    while len(losses) > 500:
+        del losses[1::2]
+    ph = 0; prog = 1.0
+    set_msg(); update_panel()
+
+def reset(ev=None):
+    global ph, prog, epoch, auto
+    new_weights()
+    ph = 0; prog = 1.0; epoch = 0; auto = False
+    el("au").textContent = "▶ Automático"
+    read_inputs(); forward()
+    losses.clear(); losses.append(loss)
+    set_msg(); update_panel()
+
+def on_inputs(ev=None):
+    global ph, prog
+    read_inputs()
+    ph = 0; prog = 1.0
+    forward()
+    set_msg(); update_panel()
+
+def on_auto(ev=None):
+    global auto, wait
+    auto = not auto; wait = 0.0
+    el("au").textContent = "⏸ Pausar" if auto else "▶ Automático"
+
+# ---------------- dibujo ----------------
+def npos(l, i):
+    n = SZ[l]
+    return LX[l], 150 + (i - (n - 1)/2)*88
+
+def dot(px, py, col):
+    ctx.fillStyle = col
+    ctx.beginPath(); ctx.arc(px, py, 4.5, 0, 6.3); ctx.fill()
+
+def draw():
+    c_fwd = css("--fwd"); c_bwd = css("--bwd"); c_pos = css("--pos"); c_neg = css("--neg")
+    c_ink = css("--ink"); c_panel = css("--panel"); c_mute = css("--mute"); c_line = css("--line")
+    ctx.clearRect(0, 0, 700, 430)
+    ctx.textAlign = "center"
+    e = ease(prog) if ph > 0 else 0.0
+    if ph == 4:
+        dw1 = [[o1[j][i] + (wn1[j][i] - o1[j][i])*e for i in range(2)] for j in range(3)]
+        dw2 = [o2[j] + (wn2[j] - o2[j])*e for j in range(3)]
+    else:
+        dw1 = W1; dw2 = W2
+    ctx.font = "12px 'IBM Plex Sans', system-ui, sans-serif"
+    ctx.fillStyle = c_mute
+    for l, s in enumerate(["Entradas", "Capa oculta (tanh)", "Salida (sigmoide)"]):
+        ctx.fillText(s, LX[l], 24)
+    # conexiones
+    for l in (0, 1):
+        for j in range(SZ[l+1]):
+            for i in range(SZ[l]):
+                w = dw1[j][i] if l == 0 else dw2[i]
+                g = gW1[j][i] if l == 0 else gW2[i]
+                xa, ya = npos(l, i); xb, yb = npos(l+1, j)
+                xa += 24; xb -= 24
+                ctx.strokeStyle = c_pos if w >= 0 else c_neg
+                ctx.globalAlpha = 0.55
+                ctx.lineWidth = 0.6 + min(abs(w), 3)*2.2
+                ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xb, yb); ctx.stroke()
+                ctx.globalAlpha = 1
+                ub = clamp((e - (1 - l)*0.5)/0.5, 0, 1)
+                if ph == 1:
+                    u = clamp((e - l*0.5)/0.5, 0, 1)
+                    if 0 < u < 1:
+                        dot(xa + (xb - xa)*u, ya + (yb - ya)*u, c_fwd)
+                elif ph == 3:
+                    if 0 < ub < 1:
+                        dot(xa + (xb - xa)*(1 - ub), ya + (yb - ya)*(1 - ub), c_bwd)
+                txt = None; col = c_mute
+                if ph in (0, 1):
+                    txt = n2(w)
+                if (ph == 3 and ub >= 0.999) or ph == 4:
+                    txt = s2(g); col = c_bwd
+                if txt:
+                    mx = (xa + xb)/2; my = (ya + yb)/2 - 5
+                    ctx.font = "11px 'IBM Plex Mono', monospace"
+                    ctx.lineWidth = 3; ctx.strokeStyle = c_panel; ctx.strokeText(txt, mx, my)
+                    ctx.fillStyle = col; ctx.fillText(txt, mx, my)
+    # neuronas
+    vals = [x, h, [yhat]]
+    deltas = [None, dz1, [dz2]]
+    for l in range(3):
+        for i in range(SZ[l]):
+            cx, cy = npos(l, i)
+            vis = (l == 0) or (ph == 1 and e >= l*0.5 - 1e-9) or ph >= 2
+            ctx.fillStyle = c_panel; ctx.strokeStyle = c_ink; ctx.lineWidth = 2
+            ctx.beginPath(); ctx.arc(cx, cy, 24, 0, 6.3); ctx.fill()
+            if vis:
+                v = vals[l][i]
+                ctx.globalAlpha = min(1, abs(v))*0.85
+                ctx.fillStyle = c_pos if v >= 0 else c_neg
+                ctx.beginPath(); ctx.arc(cx, cy, 24, 0, 6.3); ctx.fill()
+                ctx.globalAlpha = 1
+            ctx.beginPath(); ctx.arc(cx, cy, 24, 0, 6.3); ctx.stroke()
+            ctx.font = "bold 12px 'IBM Plex Mono', monospace"
+            ctx.fillStyle = c_ink
+            if vis:
+                ctx.fillText(n2(vals[l][i]), cx, cy + 4)
+            elif l > 0:
+                ctx.fillText("?", cx, cy + 4)
+            if l > 0 and (ph == 4 or (ph == 3 and ((l == 1 and e >= 0.5) or (l == 2 and e > 0.02)))):
+                ctx.font = "11px 'IBM Plex Mono', monospace"
+                ctx.fillStyle = c_bwd
+                ctx.fillText("δ=" + s2(deltas[l][i]), cx, cy + 40)
+    # caja de pérdida
+    ox, oy = npos(2, 0)
+    ctx.strokeStyle = c_line; ctx.lineWidth = 2
+    ctx.beginPath(); ctx.moveTo(ox + 24, oy); ctx.lineTo(585, oy); ctx.stroke()
+    ctx.fillStyle = c_panel
+    ctx.strokeStyle = c_bwd if ph == 2 else c_mute
+    ctx.lineWidth = 2 if ph == 2 else 1.5
+    ctx.fillRect(585, 112, 100, 96); ctx.strokeRect(585, 112, 100, 96)
+    ctx.fillStyle = c_mute; ctx.font = "12px 'IBM Plex Sans', system-ui, sans-serif"
+    ctx.fillText("Pérdida", 635, 130)
+    ctx.font = "11px 'IBM Plex Mono', monospace"
+    ctx.fillText("½(ŷ−t)²", 635, 146)
+    if ph >= 2:
+        ctx.fillStyle = c_bwd; ctx.font = "bold 16px 'IBM Plex Mono', monospace"
+        ctx.fillText(n4(loss), 635, 173)
+    ctx.fillStyle = c_ink; ctx.font = "12px 'IBM Plex Mono', monospace"
+    ctx.fillText("t = " + n2(target), 635, 198)
+    # curva de pérdida
+    ctx.strokeStyle = c_line; ctx.lineWidth = 1.5
+    ctx.beginPath(); ctx.moveTo(60, 336); ctx.lineTo(60, 410); ctx.lineTo(680, 410); ctx.stroke()
+    ctx.fillStyle = c_mute; ctx.font = "12px 'IBM Plex Sans', system-ui, sans-serif"
+    ctx.textAlign = "left"; ctx.fillText("Pérdida L por ronda", 66, 330)
+    ctx.textAlign = "right"; ctx.fillText("ronda " + str(epoch), 680, 330)
+    n = len(losses); l0 = max(losses[0], 1e-9); xm = max(30, n - 1)
+    ctx.strokeStyle = c_bwd; ctx.lineWidth = 2.5; ctx.beginPath()
+    for k, v in enumerate(losses):
+        px = 60 + k/xm*620; py = 410 - min(v/l0, 1.1)*70
+        if k == 0:
+            ctx.moveTo(px, py)
+        else:
+            ctx.lineTo(px, py)
+    ctx.stroke()
+
+last = [0.0]
+def frame(ts):
+    dt = min(0.05, (ts - last[0])/1000.0) if last[0] else 0.016
+    last[0] = ts
+    tick(dt)
+    draw()
+    window.requestAnimationFrame(frame_proxy)
+
+frame_proxy = create_proxy(frame)
+
+# ---------------- arranque ----------------
+sel = el("sel")
+for j in range(3):
+    for i in range(2):
+        o = document.createElement("option")
+        o.value = f"w1_{j}_{i}"
+        o.textContent = f"w₁[{j+1},{i+1}]  (x{i+1} → oculta {j+1})"
+        sel.appendChild(o)
+for j in range(3):
+    o = document.createElement("option")
+    o.value = f"w2_{j}_0"
+    o.textContent = f"w₂[{j+1}]  (oculta {j+1} → salida)"
+    sel.appendChild(o)
+sel.value = "w1_0_0"
+
+random.seed(11)
+for name in ("x1", "x2", "tg", "lr"):
+    el(name).addEventListener("input", create_proxy(on_inputs))
+sel.addEventListener("change", create_proxy(lambda ev: update_panel()))
+el("nx").addEventListener("click", create_proxy(go_next))
+el("au").addEventListener("click", create_proxy(on_auto))
+el("tr").addEventListener("click", create_proxy(train))
+el("rs").addEventListener("click", create_proxy(reset))
+
+reset()
+el("loading").style.display = "none"
+window.requestAnimationFrame(frame_proxy)
+</script>
+</body>
+</html>

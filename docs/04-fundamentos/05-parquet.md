@@ -6,7 +6,6 @@ description: "Apache Parquet"
 slug: /parquet
 ---
 
-
 https://parquet.apache.org/
 
 ## **¿Qué es Apache Parquet?**

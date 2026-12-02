@@ -1,0 +1,3137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel de Control · Salarios de San Francisco (PyScript)</title>
+
+  <!-- PyScript 2026.7.2 (CDN oficial) -->
+  <link rel="stylesheet" href="https://pyscript.net/releases/2026.7.2/core.css" />
+  <script type="module" src="https://pyscript.net/releases/2026.7.2/core.js"></script>
+
+  <!-- Plotly.js para visualizaciones interactivas conducidas desde Python -->
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #d8e1ec;
+      --fg: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-soft: rgba(37, 99, 235, 0.1);
+      --primary-fg: #ffffff;
+      --accent: #0ea5e9;
+      --success: #16a34a;
+      --success-soft: rgba(22, 163, 74, 0.12);
+      --warning: #d97706;
+      --warning-soft: rgba(217, 119, 6, 0.12);
+      --error: #dc2626;
+      --error-soft: rgba(220, 38, 38, 0.12);
+      --purple: #7c3aed;
+      --teal: #0d9488;
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+    }
+
+    html.dark {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-alt: #1e293b;
+      --border: #334155;
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-soft: rgba(59, 130, 246, 0.16);
+      --primary-fg: #ffffff;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --success-soft: rgba(34, 197, 94, 0.16);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.16);
+      --error: #f87171;
+      --error-soft: rgba(248, 113, 113, 0.16);
+      --purple: #a855f7;
+      --teal: #2dd4bf;
+      --shadow: 0 6px 24px rgba(0, 0, 0, 0.42);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.5;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    /* ================= HEADER ================= */
+    header.topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      padding: 12px 20px;
+    }
+
+    .topbar-inner {
+      max-width: 1520px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--primary), var(--purple));
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--warning);
+      animation: pulse 1.2s infinite;
+      flex-shrink: 0;
+    }
+
+    .status-pill.ready {
+      color: var(--success);
+      border-color: var(--success);
+      background: var(--success-soft);
+    }
+    .status-pill.ready .status-dot { background: var(--success); animation: none; }
+
+    .status-pill.sample {
+      color: var(--warning);
+      border-color: var(--warning);
+      background: var(--warning-soft);
+    }
+    .status-pill.sample .status-dot { background: var(--warning); animation: none; }
+
+    .status-pill.error {
+      color: var(--error);
+      border-color: var(--error);
+      background: var(--error-soft);
+    }
+    .status-pill.error .status-dot { background: var(--error); animation: none; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    /* ================= BUTTONS & INPUTS ================= */
+    button.btn, label.btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      user-select: none;
+      text-decoration: none;
+    }
+
+    button.btn:hover, label.btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    button.btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-fg);
+    }
+    button.btn.primary:hover {
+      filter: brightness(1.08);
+      color: var(--primary-fg);
+    }
+
+    button.btn.sm {
+      padding: 5px 9px;
+      font-size: 0.76rem;
+    }
+
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      font-size: 0.84rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus, input[type="number"]:focus, select:focus {
+      border-color: var(--primary);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* ================= DATA SOURCE BANNER ================= */
+    .source-bar {
+      max-width: 1520px;
+      margin: 14px auto 0;
+      padding: 0 20px;
+    }
+
+    .source-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      box-shadow: var(--shadow);
+    }
+
+    .source-url-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1 1 380px;
+      min-width: 240px;
+    }
+
+    .source-url-group label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .cors-alert {
+      margin-top: 10px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--warning);
+      background: var(--warning-soft);
+      font-size: 0.82rem;
+      display: none;
+    }
+
+    .cors-alert.visible { display: block; }
+    .cors-alert code {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+    }
+
+    /* ================= LAYOUT ================= */
+    .app-shell {
+      max-width: 1520px;
+      margin: 16px auto 48px;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1040px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+      aside.sidebar {
+        position: static !important;
+        max-height: none !important;
+      }
+    }
+
+    /* ================= SIDEBAR ================= */
+    aside.sidebar {
+      position: sticky;
+      top: 78px;
+      max-height: calc(100vh - 96px);
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .sidebar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-header h2 {
+      margin: 0;
+      font-size: 0.98rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .control-section {
+      padding: 11px 0;
+      border-bottom: 1px dashed var(--border);
+    }
+    .control-section:last-of-type { border-bottom: none; }
+
+    .control-title {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .field {
+      margin-bottom: 10px;
+    }
+    .field:last-child { margin-bottom: 0; }
+
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .field-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .year-pills {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .year-pill {
+      padding: 6px 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+    }
+
+    .year-pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-fg);
+    }
+
+    .seg-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .seg-btn {
+      padding: 6px 4px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+    }
+
+    .seg-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-fg);
+    }
+
+    .range-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    label.chk {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      font-size: 0.8rem;
+      color: var(--fg);
+      cursor: pointer;
+      margin-bottom: 7px;
+    }
+    label.chk input { margin-top: 3px; accent-color: var(--primary); }
+    label.chk small { display: block; color: var(--muted); font-size: 0.72rem; }
+
+    /* ================= MAIN WORKSPACE ================= */
+    main.workspace {
+      min-width: 0;
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      padding: 9px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tab-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .tab-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-fg);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* ================= KPI GRID ================= */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 1280px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: var(--kpi-accent, var(--primary));
+    }
+
+    .kpi-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 1.42rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--fg);
+      word-break: break-word;
+    }
+
+    .kpi-sub {
+      margin-top: 5px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    /* ================= STORYTELLING STRIP ================= */
+    .story-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--purple);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .story-box h3 {
+      margin: 0 0 8px;
+      font-size: 0.92rem;
+      color: var(--purple);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .story-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.85rem;
+      color: var(--fg);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 8px 24px;
+    }
+
+    .story-list li {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    /* ================= CHARTS GRID ================= */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 1180px) {
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .chart-card.wide {
+      grid-column: 1 / -1;
+    }
+
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .chart-head h3 {
+      margin: 0;
+      font-size: 0.98rem;
+      letter-spacing: -0.01em;
+    }
+
+    .chart-head p {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .chart-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chart-controls select {
+      width: auto;
+      padding: 4px 8px;
+      font-size: 0.77rem;
+    }
+
+    .plot-box {
+      width: 100%;
+      height: 360px;
+    }
+
+    .plot-box.tall {
+      height: 410px;
+    }
+
+    /* ================= NOTEBOOK EXERCISES TAB ================= */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 1.08rem;
+    }
+
+    .card .subtitle {
+      margin: 0 0 14px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .qa-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 12px;
+    }
+
+    .qa-item {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px 14px;
+    }
+
+    .qa-num {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .qa-q {
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin: 3px 0 6px;
+    }
+
+    .qa-ans {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--fg);
+      margin-bottom: 6px;
+    }
+
+    .qa-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.74rem;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .emp-lookup {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .emp-lookup input {
+      flex: 1 1 240px;
+    }
+
+    /* ================= TABLES ================= */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    table.data-table th {
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-weight: 700;
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.data-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.data-table tbody tr:hover {
+      background: var(--primary-soft);
+    }
+
+    table.data-table th.num, table.data-table td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge-neg {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--error-soft);
+      color: var(--error);
+      font-weight: 700;
+    }
+
+    .table-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .table-toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .table-toolbar select { width: auto; }
+
+    .loading-overlay {
+      text-align: center;
+      padding: 46px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border: 4px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      margin: 0 auto 12px;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .empty-banner {
+      display: none;
+      padding: 18px;
+      border-radius: 12px;
+      border: 1px solid var(--error);
+      background: var(--error-soft);
+      color: var(--fg);
+      margin-bottom: 16px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .empty-banner.visible { display: block; }
+
+    footer.foot {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+      padding: 18px 20px 32px;
+      border-top: 1px solid var(--border);
+      margin-top: 24px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= BARRA SUPERIOR ================= -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">SF</div>
+        <div>
+          <h1>Panel de Control · Salarios de San Francisco (2011–2014)</h1>
+          <p>Cuaderno de Data Science interactivo · Parquet + Python + Pandas en el navegador (PyScript) + Plotly</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="statusPill" class="status-pill">
+          <span class="status-dot"></span>
+          <span id="statusText">Iniciando PyScript + Pandas + Parquet…</span>
+        </span>
+        <button id="btnTheme" class="btn" type="button" title="Cambiar tema claro/oscuro">🌓 Tema</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= BARRA DE FUENTE DE DATOS ================= -->
+  <section class="source-bar">
+    <div class="source-panel">
+      <div class="source-url-group">
+        <label for="dataUrlInput">Origen Parquet:</label>
+        <input id="dataUrlInput" type="text" value="https://patricioaraneda.cl/public/salarios.parquet" />
+      </div>
+      <button id="btnLoadUrl" class="btn primary" type="button">🔄 Cargar URL</button>
+      <label class="btn" for="dataFileInput" title="Carga un archivo salarios.parquet (o CSV) desde tu equipo">
+        📂 Cargar salarios.parquet local
+      </label>
+      <input id="dataFileInput" type="file" accept=".parquet,.pq,.csv,application/octet-stream" style="display:none" />
+      <button id="btnLoadSample" class="btn" type="button" title="Usar muestra real estratificada de 450 registros embebida en este HTML">
+        🧪 Muestra embebida
+      </button>
+    </div>
+
+    <div id="corsAlert" class="cors-alert">
+      <strong>Aviso de origen de datos:</strong> No fue posible descargar directamente
+      <code>https://patricioaraneda.cl/public/salarios.parquet</code> ni leer <code>./salarios.parquet</code> desde esta ubicación.
+      Se cargó una <strong>muestra estratificada real (450 registros)</strong> embebida en este HTML para que puedas explorar el panel de inmediato.
+      <br />
+      Para analizar los <strong>148.654 registros completos</strong>: selecciona tu archivo con <strong>📂 Cargar salarios.parquet local</strong>, coloca <code>salarios.parquet</code> junto a esta página en un servidor local, o verifica tu conexión a <code>https://patricioaraneda.cl/public/salarios.parquet</code>.
+    </div>
+  </section>
+
+  <!-- ================= CUERPO DEL PANEL ================= -->
+  <div class="app-shell">
+
+    <!-- PANEL LATERAL DE PARÁMETROS -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2>🎛️ Parámetros</h2>
+        <button id="btnReset" class="btn sm" type="button">Restablecer</button>
+      </div>
+
+      <!-- 1. Filtros temporales y métrica -->
+      <div class="control-section">
+        <div class="control-title">Dimensión temporal y métrica</div>
+
+        <div class="field">
+          <div class="field-label">
+            <span>Años incluidos</span>
+            <span id="lblYears" class="field-val">2011–2014</span>
+          </div>
+          <div class="year-pills" id="yearPills">
+            <button type="button" class="year-pill active" data-year="2011">2011</button>
+            <button type="button" class="year-pill active" data-year="2012">2012</button>
+            <button type="button" class="year-pill active" data-year="2013">2013</button>
+            <button type="button" class="year-pill active" data-year="2014">2014</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-label"><span>Métrica salarial principal</span></div>
+          <select id="metricSelect">
+            <option value="BasePay" selected>BasePay · Sueldo Base</option>
+            <option value="TotalPayBenefits">TotalPayBenefits · Total + Beneficios</option>
+            <option value="TotalPay">TotalPay · Pago Total (sin Beneficios)</option>
+            <option value="OvertimePay">OvertimePay · Horas Extra</option>
+            <option value="Benefits">Benefits · Beneficios</option>
+            <option value="OtherPay">OtherPay · Otros Pagos</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 2. Segmentación de cargos y empleados -->
+      <div class="control-section">
+        <div class="control-title">Segmentación de cargos</div>
+
+        <div class="field">
+          <div class="field-label"><span>Área / Familia ocupacional</span></div>
+          <select id="familySelect">
+            <option value="TODAS">Todas las áreas</option>
+            <option value="Salud y Enfermería">Salud y Enfermería</option>
+            <option value="Policía y Seguridad">Policía y Seguridad</option>
+            <option value="Bomberos y Emergencias">Bomberos y Emergencias</option>
+            <option value="Transporte y Tránsito">Transporte y Tránsito</option>
+            <option value="Ingeniería y Tecnología">Ingeniería y Tecnología</option>
+            <option value="Legal y Justicia">Legal y Justicia</option>
+            <option value="Administración y Finanzas">Administración y Finanzas</option>
+            <option value="Mantenimiento y Obras">Mantenimiento y Obras</option>
+            <option value="Educación y Recreación">Educación y Recreación</option>
+            <option value="Otros cargos">Otros cargos</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <div class="field-label"><span>Buscar cargo o empleado</span></div>
+          <input id="searchInput" type="text" placeholder="Ej: NURSE, CHIEF, DRISCOLL…" />
+        </div>
+
+        <div class="field">
+          <div class="field-label"><span>Horas extra (OvertimePay)</span></div>
+          <div class="seg-group" id="otSegment">
+            <button type="button" class="seg-btn active" data-ot="all">Todos</button>
+            <button type="button" class="seg-btn" data-ot="yes">Con extra</button>
+            <button type="button" class="seg-btn" data-ot="no">Sin extra</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            <span>Rango de métrica (USD)</span>
+          </div>
+          <div class="range-row">
+            <input id="minPayInput" type="number" placeholder="Mínimo" step="5000" />
+            <input id="maxPayInput" type="number" placeholder="Máximo" step="5000" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Parámetros de visualización y simulación -->
+      <div class="control-section">
+        <div class="control-title">Parámetros de gráficos y simulación</div>
+
+        <div class="field">
+          <div class="field-label">
+            <span>Ranking de cargos por</span>
+          </div>
+          <select id="rankModeSelect">
+            <option value="mean" selected>Salario promedio (métrica)</option>
+            <option value="median">Salario mediano (métrica)</option>
+            <option value="count">Mayor dotación (empleados)</option>
+            <option value="sum">Mayor masa salarial total</option>
+            <option value="ot_share">Mayor % de horas extra</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            <span>Top N cargos</span>
+            <span id="valTopN" class="field-val">12</span>
+          </div>
+          <input id="sliderTopN" type="range" min="5" max="25" value="12" step="1" />
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            <span>Mín. registros por cargo</span>
+            <span id="valMinCount" class="field-val">20</span>
+          </div>
+          <input id="sliderMinCount" type="range" min="1" max="150" value="20" step="1" />
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            <span>Tasa de impuesto (Taxes)</span>
+            <span id="valTaxRate" class="field-val">10%</span>
+          </div>
+          <input id="sliderTaxRate" type="range" min="1" max="35" value="10" step="1" />
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            <span>Percentil brecha (Top vs Bottom)</span>
+            <span id="valTailPct" class="field-val">10%</span>
+          </div>
+          <input id="sliderTailPct" type="range" min="5" max="25" value="10" step="1" />
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            <span>Intervalos histograma (bins)</span>
+            <span id="valBins" class="field-val">35</span>
+          </div>
+          <input id="sliderBins" type="range" min="15" max="70" value="35" step="5" />
+        </div>
+      </div>
+
+      <!-- 4. Limpieza de datos -->
+      <div class="control-section">
+        <div class="control-title">Limpieza de datos (Pandas)</div>
+        <label class="chk">
+          <input id="chkNormalizeJobs" type="checkbox" checked />
+          <span>
+            Normalizar cargos (MAYÚSCULAS)
+            <small>Unifica 2011 (MAYÚS) con 2012–2014 (Título)</small>
+          </span>
+        </label>
+        <label class="chk">
+          <input id="chkExcludeAnomalies" type="checkbox" />
+          <span>
+            Excluir anomalías y nulos
+            <small>Filtra pagos &le; 0, «Not provided» y BasePay nulo</small>
+          </span>
+        </label>
+      </div>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL -->
+    <main class="workspace">
+
+      <!-- Navegación por pestañas -->
+      <div class="nav-tabs" id="navTabs">
+        <button type="button" class="tab-btn active" data-tab="overview">📊 Panel y Gráficos</button>
+        <button type="button" class="tab-btn" data-tab="notebook">📓 Ejercicios del Cuaderno</button>
+        <button type="button" class="tab-btn" data-tab="explorer">🔎 Explorador de Registros</button>
+      </div>
+
+      <!-- Indicador inicial de carga -->
+      <div id="loadingBox" class="loading-overlay">
+        <div class="spinner"></div>
+        <div id="loadingTitle" style="font-weight: 700; font-size: 1rem;">Cargando entorno Python + Pandas + PyArrow (PyScript)…</div>
+        <div id="loadingDetail" style="color: var(--muted); font-size: 0.84rem; margin-top: 4px;">
+          La primera carga descarga el runtime WebAssembly de Pyodide y los paquetes <code>pandas</code>, <code>numpy</code> y <code>pyarrow</code>.
+        </div>
+      </div>
+
+      <div id="emptyBanner" class="empty-banner">
+        No hay registros que coincidan con la combinación de filtros seleccionada. Ajusta los años, el texto de búsqueda o el rango salarial para visualizar resultados.
+      </div>
+
+      <!-- ==================== PESTAÑA 1: PANEL Y GRÁFICOS ==================== -->
+      <section id="tab-overview" class="tab-pane active">
+        <!-- 8 KPIs -->
+        <div class="kpi-grid">
+          <div class="kpi-card" style="--kpi-accent: var(--primary);">
+            <div class="kpi-label">Registros filtrados</div>
+            <div id="kpiCount" class="kpi-value">—</div>
+            <div id="kpiCountSub" class="kpi-sub">Cargos únicos y proporción</div>
+          </div>
+          <div class="kpi-card" style="--kpi-accent: var(--accent);">
+            <div class="kpi-label" id="kpiMeanLabel">Media · BasePay</div>
+            <div id="kpiMean" class="kpi-value">—</div>
+            <div id="kpiMeanSub" class="kpi-sub">Desviación estándar</div>
+          </div>
+          <div class="kpi-card" style="--kpi-accent: var(--teal);">
+            <div class="kpi-label" id="kpiMedianLabel">Mediana · BasePay</div>
+            <div id="kpiMedian" class="kpi-value">—</div>
+            <div id="kpiMedianSub" class="kpi-sub">Relación Media / Mediana</div>
+          </div>
+          <div class="kpi-card" style="--kpi-accent: var(--purple);">
+            <div class="kpi-label" id="kpiMaxLabel">Máximo registrado</div>
+            <div id="kpiMax" class="kpi-value">—</div>
+            <div id="kpiMaxSub" class="kpi-sub">Empleado y cargo</div>
+          </div>
+          <div class="kpi-card" style="--kpi-accent: var(--warning);">
+            <div class="kpi-label">Con horas extra (&gt; $0)</div>
+            <div id="kpiOvertime" class="kpi-value">—</div>
+            <div id="kpiOvertimeSub" class="kpi-sub">% dotación y monto total</div>
+          </div>
+          <div class="kpi-card" style="--kpi-accent: var(--success);">
+            <div class="kpi-label" id="kpiTaxLabel">Impuestos simulados (10%)</div>
+            <div id="kpiTax" class="kpi-value">—</div>
+            <div id="kpiTaxSub" class="kpi-sub">Recaudación sobre BasePay</div>
+          </div>
+          <div class="kpi-card" style="--kpi-accent: #ec4899;">
+            <div class="kpi-label" id="kpiGapLabel">Brecha Top 10% vs Bottom 10%</div>
+            <div id="kpiGap" class="kpi-value">—</div>
+            <div id="kpiGapSub" class="kpi-sub">Promedios extremos de BasePay</div>
+          </div>
+          <div class="kpi-card" style="--kpi-accent: var(--error);">
+            <div class="kpi-label">Calidad y anomalías</div>
+            <div id="kpiQuality" class="kpi-value">—</div>
+            <div id="kpiQualitySub" class="kpi-sub">Nulos en BasePay/Benefits y negativos</div>
+          </div>
+        </div>
+
+        <!-- Narrativa dinámica (Data Storytelling) -->
+        <div class="story-box">
+          <h3>✨ Hallazgos automáticos (Data Storytelling)</h3>
+          <ul id="storyList" class="story-list">
+            <li>Esperando datos para generar síntesis narrativa…</li>
+          </ul>
+        </div>
+
+        <!-- 6 Gráficos interactivos -->
+        <div class="charts-grid">
+
+          <!-- Gráfico 1: Evolución anual -->
+          <article class="chart-card">
+            <div class="chart-head">
+              <div>
+                <h3>1. Evolución anual por componente salarial</h3>
+                <p>Compara Sueldo Base, Horas Extra, Otros Pagos y Beneficios entre 2011 y 2014.</p>
+              </div>
+              <div class="chart-controls">
+                <select id="trendModeSelect" title="Tipo de agregación">
+                  <option value="mean" selected>Promedio por empleado</option>
+                  <option value="sum">Masa salarial total</option>
+                </select>
+              </div>
+            </div>
+            <div id="chartTrend" class="plot-box"></div>
+          </article>
+
+          <!-- Gráfico 2: Distribución salarial -->
+          <article class="chart-card">
+            <div class="chart-head">
+              <div>
+                <h3 id="distChartTitle">2. Distribución salarial y percentiles</h3>
+                <p>Histograma con referencias de media, mediana y umbrales Top / Bottom.</p>
+              </div>
+              <div class="chart-controls">
+                <select id="distViewSelect" title="Vista de distribución">
+                  <option value="hist" selected>Histograma + Umbrales</option>
+                  <option value="box">Boxplot comparativo por año</option>
+                </select>
+              </div>
+            </div>
+            <div id="chartDist" class="plot-box"></div>
+          </article>
+
+          <!-- Gráfico 3: Ranking de cargos -->
+          <article class="chart-card wide">
+            <div class="chart-head">
+              <div>
+                <h3 id="rankChartTitle">3. Ranking Top 12 de cargos (JobTitle)</h3>
+                <p id="rankChartSub">Ordenado según el criterio seleccionado y filtrado por mínimo de registros por cargo.</p>
+              </div>
+            </div>
+            <div id="chartRank" class="plot-box tall"></div>
+          </article>
+
+          <!-- Gráfico 4: Composición por familia ocupacional -->
+          <article class="chart-card">
+            <div class="chart-head">
+              <div>
+                <h3>4. Estructura de compensación por área</h3>
+                <p>Peso relativo de sueldo base, horas extra, otros pagos y beneficios por familia ocupacional.</p>
+              </div>
+              <div class="chart-controls">
+                <select id="compModeSelect" title="Escala de barras">
+                  <option value="pct" selected>Proporción (%)</option>
+                  <option value="abs">Promedio absoluto (USD)</option>
+                </select>
+              </div>
+            </div>
+            <div id="chartComp" class="plot-box"></div>
+          </article>
+
+          <!-- Gráfico 5: Dispersión BasePay vs componente -->
+          <article class="chart-card">
+            <div class="chart-head">
+              <div>
+                <h3>5. Relación Sueldo Base vs. componente</h3>
+                <p>Identifica valores atípicos (outliers) y dependencia de pagos variables.</p>
+              </div>
+              <div class="chart-controls">
+                <select id="scatterYSelect" title="Variable en eje Y">
+                  <option value="OvertimePay" selected>Eje Y: OvertimePay</option>
+                  <option value="Benefits">Eje Y: Benefits</option>
+                  <option value="OtherPay">Eje Y: OtherPay</option>
+                  <option value="TotalPayBenefits">Eje Y: TotalPayBenefits</option>
+                </select>
+              </div>
+            </div>
+            <div id="chartScatter" class="plot-box"></div>
+          </article>
+
+          <!-- Gráfico 6: Desigualdad por deciles y simulador fiscal -->
+          <article class="chart-card wide">
+            <div class="chart-head">
+              <div>
+                <h3>6. Deciles de Sueldo Base y simulación fiscal (Taxes)</h3>
+                <p>Combina la distribución por deciles (D1–D10) con la recaudación anual proyectada según la tasa elegida.</p>
+              </div>
+            </div>
+            <div id="chartDecilesTax" class="plot-box"></div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- ==================== PESTAÑA 2: EJERCICIOS DEL CUADERNO ==================== -->
+      <section id="tab-notebook" class="tab-pane">
+        <div class="card">
+          <h2>📓 Métricas del Cuaderno Data Science (Ejercicios 7 a 19)</h2>
+          <p class="subtitle">
+            Calculadas dinámicamente en Pandas sobre el conjunto de datos actual (reflejan tus filtros activos). Cada tarjeta muestra la expresión Pandas equivalente.
+          </p>
+          <div id="qaGrid" class="qa-grid"></div>
+        </div>
+
+        <div class="card">
+          <h2>🔍 Consulta directa de empleado (Ejercicios 12 y 13)</h2>
+          <p class="subtitle">
+            Comprueba el comportamiento sensible a mayúsculas/minúsculas que destaca el cuaderno (p. ej. <code>JOSEPH DRISCOLL</code> vs <code>Joseph Driscoll</code>) o inspecciona casos notables.
+          </p>
+          <div class="emp-lookup">
+            <input id="empLookupInput" type="text" value="JOSEPH DRISCOLL" placeholder="Nombre exacto o parcial del empleado…" />
+            <button id="btnEmpLookup" class="btn primary" type="button">Consultar</button>
+            <button type="button" class="btn sm emp-preset" data-emp="JOSEPH DRISCOLL">JOSEPH DRISCOLL</button>
+            <button type="button" class="btn sm emp-preset" data-emp="NATHANIEL FORD">NATHANIEL FORD</button>
+            <button type="button" class="btn sm emp-preset" data-emp="GARY JIMENEZ">GARY JIMENEZ</button>
+            <button type="button" class="btn sm emp-preset" data-emp="Joe Lopez">Joe Lopez (anomalía)</button>
+          </div>
+          <label class="chk" style="margin-bottom: 10px;">
+            <input id="chkEmpExactCase" type="checkbox" />
+            <span>Coincidencia exacta de mayúsculas/minúsculas (como en <code>sal['EmployeeName'] == ...</code>)</span>
+          </label>
+          <div id="empLookupResult" class="table-wrap"></div>
+        </div>
+
+        <div class="card">
+          <h2>📋 Resumen estadístico — <code>salarios.describe()</code> e inspección <code>.info()</code></h2>
+          <p class="subtitle">Diagnóstico numérico y de completitud sobre el subconjunto actualmente filtrado.</p>
+          <div id="describeTableWrap" class="table-wrap" style="margin-bottom: 16px;"></div>
+          <div id="infoTableWrap" class="table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- ==================== PESTAÑA 3: EXPLORADOR DE REGISTROS ==================== -->
+      <section id="tab-explorer" class="tab-pane">
+        <div class="card">
+          <div class="table-toolbar">
+            <div>
+              <h2 style="margin:0;">🔎 Explorador interactivo de registros</h2>
+              <p id="explorerCount" class="subtitle" style="margin:2px 0 0;">Mostrando registros filtrados…</p>
+            </div>
+            <div class="table-toolbar-group">
+              <label for="sortColSelect" style="font-size:0.8rem;font-weight:700;color:var(--muted);">Ordenar por:</label>
+              <select id="sortColSelect">
+                <option value="TotalPayBenefits" selected>TotalPayBenefits</option>
+                <option value="BasePay">BasePay</option>
+                <option value="OvertimePay">OvertimePay</option>
+                <option value="OtherPay">OtherPay</option>
+                <option value="Benefits">Benefits</option>
+                <option value="Taxes">Taxes (simulado)</option>
+                <option value="Year">Year</option>
+              </select>
+              <select id="sortDirSelect">
+                <option value="desc" selected>Mayor a menor</option>
+                <option value="asc">Menor a mayor</option>
+              </select>
+              <select id="rowsLimitSelect">
+                <option value="50" selected>Top 50</option>
+                <option value="100">Top 100</option>
+                <option value="250">Top 250</option>
+              </select>
+              <button id="btnExportCsv" class="btn primary" type="button">⬇️ Exportar CSV filtrado</button>
+            </div>
+          </div>
+          <div id="explorerTableWrap" class="table-wrap"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <footer class="foot">
+    Panel de Control de Salarios de San Francisco · Desarrollado en HTML autocontenido con <strong>PyScript + Pandas + PyArrow + NumPy + Plotly</strong> · Dataset base: <code>salarios.parquet</code> (Kaggle / SF Open Data).
+  </footer>
+
+  <!-- Muestra estratificada real de respaldo (450 registros de Salaries.csv) -->
+  <script id="embedded-sample" type="text/csv">
+Id,EmployeeName,JobTitle,BasePay,OvertimePay,OtherPay,Benefits,TotalPay,TotalPayBenefits,Year,Notes,Agency,Status
+1,NATHANIEL FORD,GENERAL MANAGER-METROPOLITAN TRANSIT AUTHORITY,167411.18,0.0,400184.25,,567595.43,567595.43,2011,,San Francisco,
+2,GARY JIMENEZ,CAPTAIN III (POLICE DEPARTMENT),155966.02,245131.88,137811.38,,538909.28,538909.28,2011,,San Francisco,
+3,ALBERT PARDINI,CAPTAIN III (POLICE DEPARTMENT),212739.13,106088.18,16452.6,,335279.91,335279.91,2011,,San Francisco,
+4,CHRISTOPHER CHONG,WIRE ROPE CABLE MAINTENANCE MECHANIC,77916.0,56120.71,198306.9,,332343.61,332343.61,2011,,San Francisco,
+25,JOSEPH DRISCOLL,"CAPTAIN, FIRE SUPPRESSION",140546.86,97868.77,31909.28,,270324.91,270324.91,2011,,San Francisco,
+36199,Joseph Driscoll,"Captain, Fire Suppression",145658.98,114513.29,28743.36,42919.16,288915.63,331834.79,2012,,San Francisco,
+148653,Not provided,Not provided,,,,,0.0,0.0,2014,,San Francisco,
+148654,Joe Lopez,"Counselor, Log Cabin Ranch",0.0,0.0,-618.13,0.0,-618.13,-618.13,2014,,San Francisco,NaN
+7302,JELINA ENRIQUEZ,AIRPORT ECONOMIC PLANNER,111811.06,0.0,0.0,,111811.06,111811.06,2011,,San Francisco,
+1645,TOD STEPHENSON,"INSPECTOR, BUREAU OF FIRE PREVENTION AND PUBLIC SA",138878.88,0.0,19659.29,,158538.17,158538.17,2011,,San Francisco,
+18030,VERONICA TOUSSAINT,SENIOR LEGAL PROCESS CLERK,54940.34,8820.07,4570.55,,68330.96,68330.96,2011,,San Francisco,
+16055,IGNACIO ANTONI0 JR,PARTS STOREKEEPER,57061.4,16462.87,635.91,,74160.18,74160.18,2011,,San Francisco,
+14634,TONY PRESTON,CARPENTER,78775.22,0.0,598.0,,79373.22,79373.22,2011,,San Francisco,
+9150,JOYCE LONG,COURT REPORTER,81950.4,0.0,19967.12,,101917.52,101917.52,2011,,San Francisco,
+6723,GABRIELLA CIRELLI,PROJECT MANAGER II,114686.93,0.0,0.0,,114686.93,114686.93,2011,,San Francisco,
+35747,CYNTHIA BROWN,SPECIAL NURSE,502.78,0.0,0.0,,502.78,502.78,2011,,San Francisco,
+5703,FRANCIS NGUYEN,DEPUTY DIRECTOR II,120480.49,0.0,0.0,,120480.49,120480.49,2011,,San Francisco,
+27657,THOMAS KARDOS,SENIOR ENGINEER,32987.76,0.0,0.0,,32987.76,32987.76,2011,,San Francisco,
+2088,DANIEL SILVER,ASSISTANT INSPECTOR II (POLICE DEPARTMENT),125142.53,16885.49,10286.65,,152314.67,152314.67,2011,,San Francisco,
+1958,RONALD BELL,IS ENGINEER - PRINCIPAL,127677.58,0.0,26066.42,,153744.0,153744.0,2011,,San Francisco,
+6146,AKLILU BEMNET,TRANSIT SUPERVISOR,89395.63,22754.51,5773.25,,117923.39,117923.39,2011,,San Francisco,
+14334,DEANNE AVERY,AIRPORT COMMUNICATIONS OPERATOR,72953.9,4307.86,3117.9,,80379.66,80379.66,2011,,San Francisco,
+15253,ANNE BLAIR ROMERO,SENIOR COMMUNITY DEVELOPMENT SPECIALIST I,77045.71,0.0,0.0,,77045.71,77045.71,2011,,San Francisco,
+33124,JOYCE KIMOTSUKI,CLERK,5532.0,0.0,0.0,,5532.0,5532.0,2011,,San Francisco,
+1745,JOHN HERNANDEZ,FIREFIGHTER,105934.64,29782.46,21344.88,,157061.98,157061.98,2011,,San Francisco,
+13037,GLENN DELEON,PRINCIPAL ACCOUNTANT,84675.91,0.0,0.0,,84675.91,84675.91,2011,,San Francisco,
+35719,YIU WOO,TRANSIT OPERATOR,0.0,0.0,550.0,,550.0,550.0,2011,,San Francisco,
+27499,MARIA SCHARRON DEL RIO,LIBRARY ASSISTANT,32324.16,0.0,1908.68,,34232.84,34232.84,2011,,San Francisco,
+14452,MACEO BARBER,"MARRIAGE, FAMILY & CHILD COUNSELOR (MFCC)",79901.01,0.0,0.0,,79901.01,79901.01,2011,,San Francisco,
+29445,REBECCA AMIOT,SENIOR CLERK,14553.0,836.06,4103.15,,19492.21,19492.21,2011,,San Francisco,
+18237,MATTHEW LU,TRANSIT OPERATOR,62759.53,4803.12,323.07,,67885.72,67885.72,2011,,San Francisco,
+431,VALERIE INOUYE,MANAGER VIII,189061.08,0.0,0.0,,189061.08,189061.08,2011,,San Francisco,
+10469,OTMAR VAN THOLL,ELECTRICAL TRANSIT SYSTEM MECHANIC,77580.4,16655.89,755.0,,94991.29,94991.29,2011,,San Francisco,
+27702,GORDON YEE,TRANSIT OPERATOR,28575.36,3288.96,773.19,,32637.51,32637.51,2011,,San Francisco,
+22304,CURTIS RUCKER,PARKING CONTROL OFFICER,55321.88,317.26,1124.4,,56763.54,56763.54,2011,,San Francisco,
+18216,DEBBIE TANKO,EXECUTIVE SECRETARY I,63538.41,0.0,4423.06,,67961.47,67961.47,2011,,San Francisco,
+10195,ENG ENG CHAN,SENIOR PERSONNEL ANALYST,76938.0,0.0,19099.88,,96037.88,96037.88,2011,,San Francisco,
+14116,SEAN NGUYEN,HEALTH PROGRAM COORDINATOR II,81078.2,0.0,0.0,,81078.2,81078.2,2011,,San Francisco,
+22065,KATHERINE HAKIMIAN,ATTORNEY (CIVIL/CRIMINAL),34351.68,0.0,23202.3,,57553.98,57553.98,2011,,San Francisco,
+6704,RICHARD ELLIOTT,BUILDINGS AND GROUNDS MAINTENANCE SUPERVISOR,90090.01,17087.0,7633.92,,114810.93,114810.93,2011,,San Francisco,
+6084,SHIRLEY CHU,HEALTH PROGRAM COORDINATOR III,87184.99,7241.61,23856.42,,118283.02,118283.02,2011,,San Francisco,
+24904,EMILIE YBONA,CUSTODIAN,48472.41,274.5,624.0,,49370.91,49370.91,2011,,San Francisco,
+6344,GREGORY PAK,POLICE OFFICER II,110223.08,3021.56,3528.71,,116773.35,116773.35,2011,,San Francisco,
+23532,TAMARA APARTON,COURT ALTERNATIVE SPECIALIST I,53456.15,0.0,0.0,,53456.15,53456.15,2011,,San Francisco,
+22547,ANA BARRIERE,MEDICAL RECORDS CLERK,54752.41,0.0,1251.2,,56003.61,56003.61,2011,,San Francisco,
+17341,JUDY JONES,TRANSIT OPERATOR,65959.52,2839.03,1621.56,,70420.11,70420.11,2011,,San Francisco,
+2853,MARLA JUROSEK,MANAGER V,142720.24,0.0,0.0,,142720.24,142720.24,2011,,San Francisco,
+30114,EARL CELSO,MUSEUM GUARD,15451.66,385.12,0.0,,15836.78,15836.78,2011,,San Francisco,
+35148,JENNIFER REED,"COUNSELOR, JUVENILE HALL",1327.4,0.0,7.6,,1335.0,1335.0,2011,,San Francisco,
+8186,AARON CRAMER,REGISTERED NURSE,99460.72,3271.3,3653.47,,106385.49,106385.49,2011,,San Francisco,
+24813,PAK NG,CUSTODIAN,48472.4,601.12,624.0,,49697.52,49697.52,2011,,San Francisco,
+5170,SUSAN SCHWARTZ,MANAGER III,123290.7,0.0,0.0,,123290.7,123290.7,2011,,San Francisco,
+19219,MICHAEL MARTINET,MANAGER I,65542.25,0.0,0.0,,65542.25,65542.25,2011,,San Francisco,
+23706,BRIAN DWYER,GARDENER,50481.32,1096.97,1393.77,,52972.06,52972.06,2011,,San Francisco,
+12607,SAM WOO,MUSEUM GUARD,55660.69,30903.66,0.0,,86564.35,86564.35,2011,,San Francisco,
+4564,ANDREA KOZIMOR,REGISTERED NURSE,126984.0,0.0,414.79,,127398.79,127398.79,2011,,San Francisco,
+3009,DONALD LANDRY,TRANSIT POWER LINE WORKER,92861.5,39789.32,8135.86,,140786.68,140786.68,2011,,San Francisco,
+14941,PATRICIA DIMMICK,LIBRARIAN II,67794.36,0.0,10509.95,,78304.31,78304.31,2011,,San Francisco,
+18971,MARGARITA MADAYAG,NURSING ASSISTANT,60206.6,1171.17,4771.85,,66149.62,66149.62,2011,,San Francisco,
+5235,KELLY OHAIRE,ATTORNEY (CIVIL/CRIMINAL),70280.18,0.0,52773.76,,123053.94,123053.94,2011,,San Francisco,
+15262,CHRISTOPHER RUSTOM,EXECUTIVE SECRETARY III,76987.5,0.0,0.0,,76987.5,76987.5,2011,,San Francisco,
+6625,PEARL ROGERS,POLICE OFFICER I,99318.94,6009.68,10022.68,,115351.3,115351.3,2011,,San Francisco,
+24917,ROMUALDO SANTIAGO JR,CUSTODIAN,47543.59,0.0,1778.74,,49322.33,49322.33,2011,,San Francisco,
+18223,MORENA DELGADO,HOSPITAL ELIGIBILITY WORKER,66066.37,419.94,1445.0,,67931.31,67931.31,2011,,San Francisco,
+29720,EDWARD ALVAREZ,PUBLIC SERVICE AIDE-HEALTH SERVICES,15338.28,0.0,2550.1,,17888.38,17888.38,2011,,San Francisco,
+23915,JAMES MCGUIGAN,FIREFIGHTER,47013.61,3369.52,2010.25,,52393.38,52393.38,2011,,San Francisco,
+10665,RICHARD WONG,DEPUTY SHERIFF,86840.0,2535.06,4906.5,,94281.56,94281.56,2011,,San Francisco,
+24266,GARY MCCLOUGH,PORTER,48472.57,665.45,2257.27,,51395.29,51395.29,2011,,San Francisco,
+23289,FRED NG,LIBRARY ASSISTANT,52915.93,0.0,928.02,,53843.95,53843.95,2011,,San Francisco,
+13736,BERNITA BURGE,TRAINING OFFICER,82240.0,0.0,0.0,,82240.0,82240.0,2011,,San Francisco,
+17502,JERRICA HAU,EMPLOYMENT AND TRAINING SPECIALIST III,69172.41,0.0,680.0,,69852.41,69852.41,2011,,San Francisco,
+4685,BRIAN BOYD,POLICE OFFICER III,117303.49,2824.63,6316.6,,126444.72,126444.72,2011,,San Francisco,
+11221,TERRI HALL,TRANSIT OPERATOR,66482.0,20651.86,4723.07,,91856.93,91856.93,2011,,San Francisco,
+35011,MARIA LOURDE CARRANCEJA,SENIOR CLERK,1577.0,0.0,0.0,,1577.0,1577.0,2011,,San Francisco,
+16049,EVA WEXLER,PROTECTIVE SERVICES WORKER,74174.9,0.0,0.0,,74174.9,74174.9,2011,,San Francisco,
+10714,HENSON GAWLIU,ENGINEERING ASSOCIATE II,85940.03,5158.85,2948.78,,94047.66,94047.66,2011,,San Francisco,
+30300,TERESITA SANDOVAL,CLERK,13640.6,1368.0,0.0,,15008.6,15008.6,2011,,San Francisco,
+24873,ZHIHUI FAN,SENIOR LAUNDRY WORKER,47047.13,1648.2,783.69,,49479.02,49479.02,2011,,San Francisco,
+17697,REMEDIOS FERNANDEZ,MENTAL HEALTH REHABILITATION WORKER,58841.55,5854.74,4515.93,,69212.22,69212.22,2011,,San Francisco,
+14398,CLIFTON HICKS,PSYCHIATRIC SOCIAL WORKER,79900.79,0.0,177.22,,80078.01,80078.01,2011,,San Francisco,
+21258,LAI HO,HEALTH WORKER III,57630.6,0.0,1764.0,,59394.6,59394.6,2011,,San Francisco,
+3671,MICHAEL REIDY,UTILITY PLUMBER SUPERVISOR II,112050.0,797.34,21290.73,,134138.07,134138.07,2011,,San Francisco,
+15016,PAUL RULLHAUSEN,MAINTENANCE MACHINIST,76422.54,57.13,1497.0,,77976.67,77976.67,2011,,San Francisco,
+2109,KIRK YIN,SERGEANT III (POLICE DEPARTMENT),132713.25,6735.87,12359.74,,151808.86,151808.86,2011,,San Francisco,
+20679,ALEXANDER REYES,SENIOR CUSTOMER SERVICE AGENT,59646.61,1486.05,0.0,,61132.66,61132.66,2011,,San Francisco,
+26296,JUAN MOREIRA,TRANSIT OPERATOR,39057.9,3572.85,379.54,,43010.29,43010.29,2011,,San Francisco,
+17552,CHERYL SANTOS,SENIOR ACCOUNTANT,69657.41,0.0,0.0,,69657.41,69657.41,2011,,San Francisco,
+4343,JONATHAN KAPLAN,IS PROJECT DIRECTOR,127677.49,0.0,1130.0,,128807.49,128807.49,2011,,San Francisco,
+13832,RICHARD BEHM,DEPUTY PROBATION OFFICER,81957.99,0.0,0.0,,81957.99,81957.99,2011,,San Francisco,
+20628,OLGA VASILYEVA,PLANNER II,61309.6,0.0,0.0,,61309.6,61309.6,2011,,San Francisco,
+13940,NICOLE CUADRA,LIBRARIAN II,80113.04,0.0,1486.55,,81599.59,81599.59,2011,,San Francisco,
+32723,JULIE LIANG,PORTER,6669.6,0.0,108.01,,6777.61,6777.61,2011,,San Francisco,
+25934,SALAHEDDIN ALIBAKIT,TRANSIT OPERATOR,39890.53,5071.29,317.55,,45279.37,45279.37,2011,,San Francisco,
+30077,SEUNG LEE,SPECIAL NURSE,15404.25,0.0,621.49,,16025.74,16025.74,2011,,San Francisco,
+9369,JEREMY WONG,IS ADMINISTRATOR III,96831.74,0.0,3934.5,,100766.24,100766.24,2011,,San Francisco,
+17365,NESTOR PANELO,DEPUTY COURT CLERK II,70323.3,0.0,0.0,,70323.3,70323.3,2011,,San Francisco,
+9156,ISRAEL CASTRO,TRANSIT OPERATOR,66069.9,31940.46,3861.47,,101871.83,101871.83,2011,,San Francisco,
+16168,TERENCE HUEY,ASSISTANT ENGINEER,68862.8,4895.68,0.0,,73758.48,73758.48,2011,,San Francisco,
+35328,JOHN KERRIGAN,GARDENER,1067.55,0.0,0.0,,1067.55,1067.55,2011,,San Francisco,
+17225,DEBORAH SCHLANGER,NUTRITIONIST,70180.31,0.0,567.25,,70747.56,70747.56,2011,,San Francisco,
+28083,SANDY LEE,FOOD SERVICE WORKER,17947.82,10122.71,1274.27,,29344.8,29344.8,2011,,San Francisco,
+26181,LINDA SNG,LIBRARY PAGE,43136.02,0.0,624.0,,43760.02,43760.02,2011,,San Francisco,
+23729,MAY PASION,SENIOR CLERK TYPIST,52915.57,0.0,0.0,,52915.57,52915.57,2011,,San Francisco,
+14379,LINDA ROBERTS,PUBLIC SAFETY COMMUNICATIONS DISPATCHER,72822.5,4199.28,3130.77,,80152.55,80152.55,2011,,San Francisco,
+9071,ROBERT SARI JR,UTILITY PLUMBER,86130.8,14908.53,1358.3,,102397.63,102397.63,2011,,San Francisco,
+33398,ERICKA MITCHELL,SENIOR PERSONNEL ANALYST,0.0,0.0,4755.56,,4755.56,4755.56,2011,,San Francisco,
+32349,EDILYNN MERCADO,SPECIAL NURSE,7348.06,0.0,383.95,,7732.01,7732.01,2011,,San Francisco,
+5963,ELISE GRENIER,PHYSICIAN SPECIALIST,118902.57,0.0,0.0,,118902.57,118902.57,2011,,San Francisco,
+3093,HOUSHANG ESMAILI,SENIOR ENGINEER,140003.03,0.0,0.0,,140003.03,140003.03,2011,,San Francisco,
+7191,TINA TAM,PLANNER IV,112431.01,0.0,0.0,,112431.01,112431.01,2011,,San Francisco,
+10022,PAUL DE FREITAS,ARCHITECTURAL ASSOCIATE II,97086.07,0.0,0.0,,97086.07,97086.07,2011,,San Francisco,
+10490,BOBBY CACANINDIN,PIPE WELDER,89916.77,5006.68,0.0,,94923.45,94923.45,2011,,San Francisco,
+27672,MELVIN WILLIAMS JR,TRANSIT OPERATOR,27583.73,4698.48,646.13,,32928.34,32928.34,2011,,San Francisco,
+4169,WINNETTE ALLEN,SPECIAL NURSE,125106.95,3560.72,1562.48,,130230.15,130230.15,2011,,San Francisco,
+25222,DESHAUNE EVANS,ADMINISTRATIVE ANALYST,46667.12,0.0,1701.89,,48369.01,48369.01,2011,,San Francisco,
+25015,DANIEL SCHNEIDER,JUNIOR ADMINISTRATIVE ANALYST,49005.0,0.0,0.0,,49005.0,49005.0,2011,,San Francisco,
+30680,BISMARCK DELGADO,LIBRARY PAGE,13036.83,0.0,386.46,,13423.29,13423.29,2011,,San Francisco,
+34682,JAMIE LYN NONOG,STUDENT DESIGN TRAINEE 1/ARC-ENG-PLNG,2178.86,0.0,0.0,,2178.86,2178.86,2011,,San Francisco,
+52637,Lorna Navarro,Utility Analyst,74191.08,0.0,528.0,33021.72,74719.08,107740.8,2012,,San Francisco,
+72417,Byong Kim,Swimming Instructor,491.8,0.0,1.52,129.29,493.32,622.61,2012,,San Francisco,
+36913,Elizabeth Potter,Manager V,169053.79,0.0,3486.0,62335.49,172539.79,234875.28,2012,,San Francisco,
+43668,Harold Ragudo,Registered Nurse,104334.08,7668.82,8263.88,33153.7,120266.78,153420.48,2012,,San Francisco,
+71351,Mariel Lontoc,Special Nurse,2068.86,0.0,0.0,599.69,2068.86,2668.55,2012,,San Francisco,
+53647,Leslie Kanno,Librarian 1,71198.41,0.0,947.8,32500.82,72146.21,104647.03,2012,,San Francisco,
+58454,Andres Garza,Police Officer,57509.69,3103.68,6818.84,19571.27,67432.21,87003.48,2012,,San Francisco,
+43471,Ninfa Alvarez-Pleites,Registered Nurse,106015.34,263.75,4447.71,44135.35,110726.8,154862.15,2012,,San Francisco,
+55395,Howard Leung,Transit Supervisor,60089.11,8595.27,284.7,29601.5,68969.08,98570.58,2012,,San Francisco,
+64653,Kemi Nelson,Employee Relations Representat,35956.8,0.0,0.0,4659.35,35956.8,40616.15,2012,,San Francisco,
+46526,Michael Brown,Deputy Sheriff,88374.0,3430.47,8571.67,34645.55,100376.14,135021.69,2012,,San Francisco,
+65896,Earl Celso,Museum Guard,21383.13,0.0,0.0,5977.44,21383.13,27360.57,2012,,San Francisco,
+36373,Roselyn Jequinto,Nurse Manager,171133.43,8277.3,27448.83,60379.04,206859.56,267238.6,2012,,San Francisco,
+53422,Patricia Tell,Central Processing & Dist Tech,64678.69,9207.24,804.02,30585.02,74689.95,105274.97,2012,,San Francisco,
+68967,Alexis Williams,Physician Specialist,8000.08,0.0,0.0,2042.43,8000.08,10042.51,2012,,San Francisco,
+47869,Frederick Lumpkin,Transit Operator,65606.44,20002.29,3573.44,39205.39,89182.17,128387.56,2012,,San Francisco,
+69432,Merjo Roca,Special Nurse,6795.59,0.0,141.6,1574.03,6937.19,8511.22,2012,,San Francisco,
+43134,Yim Chan,Senior Physician Specialist,111772.29,0.0,7056.93,38604.01,118829.22,157433.23,2012,,San Francisco,
+55719,Elena Selezneva,Victim/Witness Investigator 1,65593.04,0.0,0.0,31554.59,65593.04,97147.63,2012,,San Francisco,
+69431,Sarah Harling,"StdntDsgnTrain3, Arch/Eng/Plng",7863.95,0.0,0.0,649.72,7863.95,8513.67,2012,,San Francisco,
+49196,Rosseni Dizon,Nursing Assistant,64006.73,25055.65,1030.46,32223.51,90092.84,122316.35,2012,,San Francisco,
+46177,Shannon Roberts,Registered Nurse,84370.09,6281.24,10428.16,35604.87,101079.49,136684.36,2012,,San Francisco,
+60665,Mei Ling Chan,Custodian,51492.82,0.0,630.93,26821.76,52123.75,78945.51,2012,,San Francisco,
+46748,Max Flores,Transit Operator,57005.8,36659.68,4152.38,36043.93,97817.86,133861.79,2012,,San Francisco,
+71509,Lisa Loomis,Librarian 1,2170.75,0.0,9.48,156.07,2180.23,2336.3,2012,,San Francisco,
+70918,Camille Martin,Public Svc Aide-Public Works,3324.81,0.0,13.11,291.4,3337.92,3629.32,2012,,San Francisco,
+36197,David Shinn,Deputy Chief 3,263426.5,0.0,12320.8,57576.73,275747.3,333324.03,2012,,San Francisco,
+57404,Avis Thompson,Eligibility Worker,61253.02,0.0,0.0,29423.82,61253.02,90676.84,2012,,San Francisco,
+68182,Hermes Ruiz-Dominguez,"StdntDsgnTrain1, Arch/Eng/Plng",12393.08,0.0,13.0,1081.94,12406.08,13488.02,2012,,San Francisco,
+37437,David Monteverdi,"Lieutenant, Fire Suppression",128808.87,32765.36,16790.16,42861.72,178364.39,221226.11,2012,,San Francisco,
+43492,John Fournet,Water Operations Analyst,112255.0,0.0,0.0,42452.0,112255.0,154707.0,2012,,San Francisco,
+59949,Michele Helgren,Gardener,55055.98,0.0,318.3,26397.69,55374.28,81771.97,2012,,San Francisco,
+56314,Belinda Van,IS Operator-Senior,64363.06,0.0,0.0,30203.26,64363.06,94566.32,2012,,San Francisco,
+51853,Paul Anthony Dean,Painter,72999.61,4742.1,512.0,32616.21,78253.71,110869.92,2012,,San Francisco,
+39957,Bartholomew Johnson,Police Officer 3,122024.59,17050.78,7731.71,34416.54,146807.08,181223.62,2012,,San Francisco,
+51946,Laryta Blount,Communications Dispatcher 2,60342.46,15236.42,3563.97,31309.31,79142.85,110452.16,2012,,San Francisco,
+41322,Carol Davenport,Registered Nurse,113204.68,7908.94,6685.63,41412.68,127799.25,169211.93,2012,,San Francisco,
+41774,Bruce Seale,Manager IV,112638.02,10556.13,0.0,43048.04,123194.15,166242.19,2012,,San Francisco,
+68010,Juliana Oronos,PS Aide Health Services,13110.87,0.0,0.0,1204.04,13110.87,14314.91,2012,,San Francisco,
+40696,Dave DeJesus,Firefighter,110015.1,15950.14,10948.94,37395.81,136914.18,174309.99,2012,,San Francisco,
+71072,Marianne Palisoc,Special Nurse,2189.26,0.0,437.85,701.88,2627.11,3328.99,2012,,San Francisco,
+44402,Adam Varat,Planner 4,106884.81,0.0,0.0,41765.12,106884.81,148649.93,2012,,San Francisco,
+44575,Bob Long,Claims Adjuster,106418.0,0.0,0.0,41282.24,106418.0,147700.24,2012,,San Francisco,
+67309,Danielle Thompson,Senior Clerk Typist,11369.69,0.0,0.0,6264.58,11369.69,17634.27,2012,,San Francisco,
+72192,Marc Nathaniel Untalan,Licensed Vocational Nurse,901.0,0.0,4.24,77.59,905.24,982.83,2012,,San Francisco,
+46982,Betsy Cheng,Pr Fare Collections Receiver,83839.32,2773.91,7332.76,38491.58,93945.99,132437.57,2012,,San Francisco,
+53531,Brigitia Newt,Transit Operator,64887.6,1721.67,2110.54,36240.53,68719.81,104960.34,2012,,San Francisco,
+70742,Breana Ball,Public Svc Aide-Public Works,3765.79,0.0,0.0,293.39,3765.79,4059.18,2012,,San Francisco,
+63891,Indira De Leon,Special Nurse,35163.15,0.0,5860.51,8713.29,41023.66,49736.95,2012,,San Francisco,
+50041,Grace Fung,"Marriage, Family & Child Cnslr",82781.94,0.0,1400.0,34812.84,84181.94,118994.78,2012,,San Francisco,
+71504,Wei Huang,Swimming Instructor,2176.09,0.0,2.88,169.37,2178.97,2348.34,2012,,San Francisco,
+49343,Jesusa Sales,Victim/Witness Investigator 3,85784.5,0.0,0.0,35989.6,85784.5,121774.1,2012,,San Francisco,
+56589,Peter Mbah,Patient Care Assistant,50820.47,9812.24,3892.13,28938.76,64524.84,93463.6,2012,,San Francisco,
+62309,Craig Joseph,Transit Operator,39628.94,3407.41,1210.16,23123.72,44246.51,67370.23,2012,,San Francisco,
+60633,Stephan Cheng,Custodian,44988.69,1755.62,5146.05,27163.53,51890.36,79053.89,2012,,San Francisco,
+64872,Sweta Patel,Health Worker 3,24768.37,0.0,0.0,13341.37,24768.37,38109.74,2012,,San Francisco,
+70080,Mary Merryman,Swimming Instr/Pool Lifeguard,4761.35,0.0,164.34,1361.54,4925.69,6287.23,2012,,San Francisco,
+65749,Alexandria Sharma,"StdntDsgnTrain1, Arch/Eng/Plng",26417.44,189.2,0.0,2061.39,26606.64,28668.03,2012,,San Francisco,
+44091,Edna Ho,Manager V,79778.13,0.0,36775.57,33681.85,116553.7,150235.55,2012,,San Francisco,
+52407,Alexander Randolph,Volunteer/Outreach Coord,75634.0,0.0,0.0,33055.3,75634.0,108689.3,2012,,San Francisco,
+50886,Sherry Tan,Administrative Analyst,79724.5,0.0,952.0,34096.45,80676.5,114772.95,2012,,San Francisco,
+40357,Aileen Brady,Sergeant 3,133639.01,5460.6,1430.81,36870.08,140530.42,177400.5,2012,,San Francisco,
+58317,Janet Bixler,Personnel/Payroll Repres,40858.01,0.0,26790.28,19773.4,67648.29,87421.69,2012,,San Francisco,
+37539,Kevin Pardini,"Lieutenant, Fire Suppression",140183.63,13170.93,20128.1,44958.06,173482.66,218440.72,2012,,San Francisco,
+72462,Pablo Jimenez,Recreation Leader,486.13,0.0,11.45,45.68,497.58,543.26,2012,,San Francisco,
+51241,John Chu,Stationary Engineer,73814.02,0.0,5536.67,34105.1,79350.69,113455.79,2012,,San Francisco,
+50593,Adoracion Laurente,Nursing Assistant,61535.66,17413.91,5324.92,31804.93,84274.49,116079.42,2012,,San Francisco,
+36632,George Lysenko,"Lieutenant, Fire Suppression",128808.85,55041.92,18855.63,43645.02,202706.4,246351.42,2012,,San Francisco,
+40813,Macheal Thomas Jr,Firefighter,119112.33,4390.36,11961.22,37781.29,135463.91,173245.2,2012,,San Francisco,
+40019,Stephanie Wargo,Attorney (Civil/Criminal),133560.71,0.0,312.5,46614.15,133873.21,180487.36,2012,,San Francisco,
+51164,Tracy Cavaretta,EMT/Paramedic/Firefighter,59188.86,0.0,42929.82,11625.73,102118.68,113744.41,2012,,San Francisco,
+40578,Warren Der,Firefighter,110847.1,8017.95,18077.36,38633.3,136942.41,175575.71,2012,,San Francisco,
+38219,Artricia Jenkins,Attorney (Civil/Criminal),152507.19,0.0,312.5,51000.41,152819.69,203820.1,2012,,San Francisco,
+57815,Maribel Jaldon,Senior Legal Process Clerk,58777.52,0.0,1639.0,28828.58,60416.52,89245.1,2012,,San Francisco,
+40804,Ernestina Carrillo,Manager II,116439.88,0.0,7486.0,49443.33,123925.88,173369.21,2012,,San Francisco,
+69856,Nanyamka Dallas,School Crossing Guard,6472.84,0.0,0.0,603.76,6472.84,7076.6,2012,,San Francisco,
+51758,Rudy Zamora Jr,Deputy Sheriff,69140.58,7904.81,5543.34,28704.84,82588.73,111293.57,2012,,San Francisco,
+54411,Henry Beltran,Senior Eligibility Worker,70232.24,0.0,0.0,31934.34,70232.24,102166.58,2012,,San Francisco,
+67973,Charles Gam Caldwell,Employment & Training Spec 3,9900.51,0.0,83.22,4501.31,9983.73,14485.04,2012,,San Francisco,
+50201,Robert Ruigomez,Carpenter,79087.94,3458.14,1540.5,34056.05,84086.58,118142.63,2012,,San Francisco,
+71500,Lenie De Vera,Special Nurse,1662.15,0.0,172.17,521.14,1834.32,2355.46,2012,,San Francisco,
+44832,Rosita Gonzalez,Registered Nurse,92968.71,2936.85,11094.42,38781.61,106999.98,145781.59,2012,,San Francisco,
+67137,Maria Creighton,"Station Agent, Muni Railway",16982.31,0.0,298.03,1472.25,17280.34,18752.59,2012,,San Francisco,
+52086,Roberto Chavez,Gardener,62723.14,16135.38,339.76,30724.69,79198.28,109922.97,2012,,San Francisco,
+67157,Michael Crowgey,Junior Administrative Analyst,16903.26,0.0,294.0,1427.73,17197.26,18624.99,2012,,San Francisco,
+62838,Dimas Moncada,Psychiatric Social Worker,42452.27,0.0,1372.0,18183.54,43824.27,62007.81,2012,,San Francisco,
+48639,Alex Hong,Assistant Const Inspector,76362.0,14205.42,0.0,34273.92,90567.42,124841.34,2012,,San Francisco,
+42342,Theresa Conway,Police Officer 3,115243.75,10991.01,2303.4,34109.17,128538.16,162647.33,2012,,San Francisco,
+42513,Maria Gemma Jurie,Registered Nurse,104979.5,4405.94,7770.34,44397.63,117155.78,161553.41,2012,,San Francisco,
+64410,Annie Huynh,Custodian,27893.92,266.79,114.22,15364.53,28274.93,43639.46,2012,,San Francisco,
+59380,Steven Cravis,Senior Clerk Typist,56231.98,0.0,0.0,27868.71,56231.98,84100.69,2012,,San Francisco,
+63920,Nancy Rivers,Water Quality Tech III,34460.18,0.0,0.0,14893.41,34460.18,49353.59,2012,,San Francisco,
+63102,Jamie Hopper,PS Aide to Prof,33728.43,4721.36,0.0,20872.44,38449.79,59322.23,2012,,San Francisco,
+66767,Nenita Celis,Account Clerk,19196.91,0.0,0.0,1637.54,19196.91,20834.45,2012,,San Francisco,
+39711,Dolores Ladores,Registered Nurse,134022.0,3956.25,2699.45,42977.38,140677.7,183655.08,2012,,San Francisco,
+42610,Michael Fernandez,Police Officer 3,117162.7,4660.59,5718.13,33310.33,127541.42,160851.75,2012,,San Francisco,
+40133,Janis Mandac-Dy,Nurse Practitioner,127115.3,0.0,3875.0,48399.35,130990.3,179389.65,2012,,San Francisco,
+62547,Leon Louie,Administrative Engineer,60451.4,0.0,0.0,4813.37,60451.4,65264.77,2012,,San Francisco,
+58397,Singkin Yue,Clinical Psychologist,58379.02,1895.4,2709.61,24195.5,62984.03,87179.53,2012,,San Francisco,
+43322,James Gomez,Sheriff's Sergeant,107858.04,1209.32,7320.4,39772.63,116387.76,156160.39,2012,,San Francisco,
+52456,Yeshey Beyene,Community Development Spec,75547.01,0.0,0.0,32966.39,75547.01,108513.4,2012,,San Francisco,
+48717,Ernestine Mims,Transit Operator,55615.39,26607.92,6729.61,35527.58,88952.92,124480.5,2012,,San Francisco,
+48626,Paul Quibell,Truck Driver,75988.26,10717.91,3562.0,34656.46,90268.17,124924.63,2012,,San Francisco,
+71307,Jennifer Schuman,Recreation Leader,2478.96,0.0,68.6,198.17,2547.56,2745.73,2012,,San Francisco,
+65561,Benjamin Greenfield,Senior Parking Control Officer,20655.04,121.63,633.73,9304.1,21410.4,30714.5,2012,,San Francisco,
+45347,Maurice Valentine,Deputy Sheriff,87806.18,10160.33,8527.97,35916.19,106494.48,142410.67,2012,,San Francisco,
+63809,Cassandra Stewart,Transit Operator,28905.39,4679.65,539.55,16811.36,34124.59,50935.95,2012,,San Francisco,
+48186,Mumtaz Ahmad,Transit Operator,65495.14,22825.42,851.05,37734.52,89171.61,126906.13,2012,,San Francisco,
+54415,Stanley Addison,Transit Car Cleaner,57283.21,5614.24,7462.58,31789.78,70360.03,102149.81,2012,,San Francisco,
+66479,Jamie Lau,Sr Human Resources Analyst,15719.2,0.0,0.0,7083.8,15719.2,22803.0,2012,,San Francisco,
+89297,Attila M Foti,Truck Driver,80052.01,55.89,192.0,29614.09,80299.9,109913.99,2013,,San Francisco,
+77866,Marissa  Tina,Registered Nurse,134028.05,0.0,250.0,42943.25,134278.05,177221.3,2013,,San Francisco,
+101967,Heather A Tufts,Sr. Community Devl Spc 1,29964.68,0.0,0.0,8596.56,29964.68,38561.24,2013,,San Francisco,
+108992,Samuel R Sandbach,Public Service Trainee,2516.18,0.0,0.0,25.16,2516.18,2541.34,2013,,San Francisco,
+79342,Vincent Joseph  Spohn,Claims Investigator,102165.53,16828.29,10678.6,35785.54,129672.42,165457.96,2013,,San Francisco,
+76241,Patricia  Brown,Sergeant 3,142555.14,4399.48,6333.62,40675.53,153288.24,193963.77,2013,,San Francisco,
+108353,Kathleen C Hayes,Recreation Leader,3874.16,0.0,4.05,38.79,3878.21,3917.0,2013,,San Francisco,
+73893,Jeffrey A Schmidt,Nursing Supervisor,178971.71,0.0,7903.63,49739.73,186875.34,236615.07,2013,,San Francisco,
+79038,Grace Y Chen,Registered Nurse,115594.16,3133.46,7502.73,41753.88,126230.35,167984.23,2013,,San Francisco,
+88417,Christine E Butler,Public SafetyComm Disp,72688.21,4549.23,8402.26,27656.26,85639.7,113295.96,2013,,San Francisco,
+83825,Richard M Ferrario,"Stationary Eng, Sewage Plant",86530.01,6708.89,8540.73,32550.85,101779.63,134330.48,2013,,San Francisco,
+99560,Elizabeth  Iniguez,Transcriber Typist,46487.82,0.0,501.22,19710.23,46989.04,66699.27,2013,,San Francisco,
+104752,Emily E Niznik-Salvaterra,Public Service Aide-Admin,15147.57,0.0,0.0,151.51,15147.57,15299.08,2013,,San Francisco,
+104472,Sheree L Bayeur,Registered Nurse,11553.6,0.0,1703.56,3654.65,13257.16,16911.81,2013,,San Francisco,
+86934,Lisa  Lee,Public SafetyComm Disp,74888.73,9516.65,7157.12,28104.59,91562.5,119667.09,2013,,San Francisco,
+99208,Michelle I White,Personnel Analyst,52345.01,0.0,1941.29,15519.36,54286.3,69805.66,2013,,San Francisco,
+76768,Maridel M Jardin,Registered Nurse,126940.06,10026.08,15530.22,34918.42,152496.36,187414.78,2013,,San Francisco,
+83715,Mahlet T Tafese,Special Nurse,116043.3,0.0,17545.47,1335.91,133588.77,134924.68,2013,,San Francisco,
+97762,Michelle H Wong,Assistant Purchaser,56398.71,1194.81,0.0,21744.79,57593.52,79338.31,2013,,San Francisco,
+73067,Kirsten L Barash,Anesthetist,215546.71,4776.22,9910.51,61545.16,230233.44,291778.6,2013,,San Francisco,
+98512,Binh N Trinh,Victim/Witness Investigator 1,38940.0,0.0,21051.61,14914.34,59991.61,74905.95,2013,,San Francisco,
+90306,Michael G Basa,IT Operations Support Admin II,70476.21,8531.08,57.24,27668.08,79064.53,106732.61,2013,,San Francisco,
+102745,Rui AI  Li,Custodian,21129.37,497.0,27.01,8842.75,21653.38,30496.13,2013,,San Francisco,
+91620,Michael A Nguyen,Transit Operator,66907.09,1254.69,1464.53,32681.54,69626.31,102307.85,2013,,San Francisco,
+100648,Anita M Chow,Eligibility Worker,37229.31,0.0,940.0,16018.13,38169.31,54187.44,2013,,San Francisco,
+109348,Paige T Olson,Public Service Trainee,1883.18,0.0,0.0,18.83,1883.18,1902.01,2013,,San Francisco,
+104820,Carina May C Zulueta,PS Aide to Prof,14815.57,0.0,0.0,148.14,14815.57,14963.71,2013,,San Francisco,
+83070,Jaye E Erickson,Senior Personnel Analyst,104250.53,0.0,0.0,34138.58,104250.53,138389.11,2013,,San Francisco,
+85371,Jose F Castro,IS Business Analyst,94683.3,0.0,0.0,32508.83,94683.3,127192.13,2013,,San Francisco,
+92371,Timothy C Sullivan,Watershed Keeper,68391.01,3989.48,10.0,27218.21,72390.49,99608.7,2013,,San Francisco,
+87193,Paul Wai C Wong,Transit Operator,68180.32,14687.6,1421.81,34107.36,84289.73,118397.09,2013,,San Francisco,
+76758,Veronica D Thorne,Public Health Nurse,135345.44,0.0,7400.85,44788.29,142746.29,187534.58,2013,,San Francisco,
+108459,Mei Ling  Wen,Patient Care Assistant,3481.8,0.0,145.86,36.27,3627.66,3663.93,2013,,San Francisco,
+76920,Kathy B Quach,Clinical Pharmacist,141532.73,1096.67,473.61,42570.19,143103.01,185673.2,2013,,San Francisco,
+93478,Emily R Watters,Senior Physician Specialist,70594.74,0.0,3529.94,20507.07,74124.68,94631.75,2013,,San Francisco,
+76672,James C Funk,Police Officer 2,121068.0,18734.74,12028.47,36600.66,151831.21,188431.87,2013,,San Francisco,
+76212,Patrick  Robinson,Police Officer 2,121068.0,29091.68,7555.97,36585.84,157715.65,194301.49,2013,,San Francisco,
+104172,Peiyan  Liao,Porter,17094.63,0.0,895.31,837.9,17989.94,18827.84,2013,,San Francisco,
+105880,Carolina M Jauregui,Publ Svc Aide-Asst to Prof,10360.61,0.0,0.0,103.61,10360.61,10464.22,2013,,San Francisco,
+107733,Glenn M Downing,Camp Assistant,5336.0,0.0,161.92,0.0,5497.92,5497.92,2013,,San Francisco,
+83243,Sunny  Lam,Transit Operator,67961.23,36175.14,529.36,32931.48,104665.73,137597.21,2013,,San Francisco,
+76653,Stephon C Degand,Police Officer 2,115670.28,27861.43,8049.88,37073.67,151581.59,188655.26,2013,,San Francisco,
+106207,Mahalia M Bantugon,Special Nurse,8716.96,0.0,439.27,91.57,9156.23,9247.8,2013,,San Francisco,
+78176,Daniel  Merer,Registered Nurse,124867.18,4905.75,5324.08,39413.22,135097.01,174510.23,2013,,San Francisco,
+85104,Aaron J McFarland,Deputy Sheriff,89539.22,6448.11,1132.58,31345.69,97119.91,128465.6,2013,,San Francisco,
+77416,Robert  Hernandez,Registered Nurse,136680.46,0.0,675.0,43694.97,137355.46,181050.43,2013,,San Francisco,
+77379,Suzannah W Patterson,Clinical Pharmacist,119183.45,0.0,23031.99,39169.54,142215.44,181384.98,2013,,San Francisco,
+88340,Janice  Torbet,Librarian 1,82269.02,0.0,1007.57,30196.89,83276.59,113473.48,2013,,San Francisco,
+99387,Lester M Aguirre,Library Assistant,47234.95,0.0,628.96,20636.64,47863.91,68500.55,2013,,San Francisco,
+80782,Melvin D Long,Truck Driver,77396.1,36182.73,9329.61,30477.41,122908.44,153385.85,2013,,San Francisco,
+110260,Michael  Cusi,Junior Clerk,147.7,221.55,0.0,3.69,369.25,372.94,2013,,San Francisco,
+89061,Milton W Tong,Transit Operator,67191.65,7437.71,2370.04,33775.03,76999.4,110774.43,2013,,San Francisco,
+75530,Denise M Sasaki,Pharmacist,144571.01,1716.83,13964.79,44049.06,160252.63,204301.69,2013,,San Francisco,
+78298,Debra L Nebreda,Manager V,126895.24,0.0,0.0,46650.11,126895.24,173545.35,2013,,San Francisco,
+100400,Sio C Ku,Elections Clerk,37060.52,908.3,1040.0,17964.53,39008.82,56973.35,2013,,San Francisco,
+109968,Minh T Tang,Recreation Leader,725.12,0.0,24.24,7.49,749.36,756.85,2013,,San Francisco,
+107187,Joshua E Hodges,Public Service Trainee,7230.0,0.0,0.0,69.3,7230.0,7299.3,2013,,San Francisco,
+93659,Faisal M Shaikh,Permit and Citation Clerk,66906.02,212.8,0.0,26934.28,67118.82,94053.1,2013,,San Francisco,
+90015,Elisabeth M Wolter,Court Staff Attorney II,72298.65,0.0,10998.66,24423.59,83297.31,107720.9,2013,,San Francisco,
+86312,Carlos W Sandoval,"Stationary Eng, Sewage Plant",84096.61,257.19,6307.27,32101.69,90661.07,122762.76,2013,,San Francisco,
+93516,Jodi V McKeown,Physician Assistant,78616.11,0.0,506.98,15408.37,79123.09,94531.46,2013,,San Francisco,
+88568,Mark D Nagayo,Med Examiner's Investigator I,67940.87,16748.6,0.0,27958.68,84689.47,112648.15,2013,,San Francisco,
+90333,Danette P Cruz,Parking Control Officer,59203.5,20665.36,1145.9,25623.5,81014.76,106638.26,2013,,San Francisco,
+98864,Alice  Kelly,Transit Operator,46770.62,2718.28,350.21,22733.86,49839.11,72572.97,2013,,San Francisco,
+81503,Bette T Agpalasin,Nursing Assistant,68391.0,46490.94,5719.88,28294.98,120601.82,148896.8,2013,,San Francisco,
+92586,Peggy M O'Brien,DA Investigative Assist,70307.3,0.0,0.0,28366.82,70307.3,98674.12,2013,,San Francisco,
+102890,Kim P Villarias,Food Service Worker,14642.85,13793.29,170.59,286.07,28606.73,28892.8,2013,,San Francisco,
+93646,Darlene M Laday,Transit Operator,53120.96,15111.04,288.57,25587.22,68520.57,94107.79,2013,,San Francisco,
+77680,Carol A Scatena,Police Officer 3,59449.11,2877.78,98728.14,17749.9,161055.03,178804.93,2013,,San Francisco,
+73536,Brian F Petiti,Sergeant 3,143289.15,55472.04,11858.27,41346.07,210619.46,251965.53,2013,,San Francisco,
+102960,Francis R Estrella,Registered Nurse,19673.5,1204.5,40.16,7295.44,20918.16,28213.6,2013,,San Francisco,
+109822,Jonathan L Story,Public Svc Aide-Public Works,935.1,0.0,21.96,9.57,957.06,966.63,2013,,San Francisco,
+79478,Michael  Fox,Attorney (Civil/Criminal),123628.0,0.0,4851.75,36116.99,128479.75,164596.74,2013,,San Francisco,
+77727,Brian  Krol,Sheriff's Sergeant,114649.82,4621.78,19434.72,39711.36,138706.32,178417.68,2013,,San Francisco,
+108160,Keri J Simmons,PS Aide Health Services,4328.96,0.0,0.0,43.29,4328.96,4372.25,2013,,San Francisco,
+86895,Hale L Guerra,Pr Administrative Analyst,88099.27,0.0,0.0,31760.92,88099.27,119860.19,2013,,San Francisco,
+106079,Alvin V Vinoya,Clerk,8788.29,813.54,0.0,78.34,9601.83,9680.17,2013,,San Francisco,
+81606,Erin S Kilpatrick,Criminalist II,99885.72,13525.87,0.0,34704.32,113411.59,148115.91,2013,,San Francisco,
+95798,Georgia L Powell,Senior Clerk Typist,60102.11,0.0,648.01,25699.2,60750.12,86449.32,2013,,San Francisco,
+77434,Stefan  Strassfeld,Nurse Manager,128426.44,0.0,12842.64,39667.16,141269.08,180936.24,2013,,San Francisco,
+88935,Boon C Lim,Engineering Associate 1,81294.01,0.0,0.0,29839.51,81294.01,111133.52,2013,,San Francisco,
+97143,John W Johnson,Gardener,55730.51,0.0,0.0,26002.35,55730.51,81732.86,2013,,San Francisco,
+91602,John W Wong,Transit Operator,67286.11,1975.45,508.43,32614.74,69769.99,102384.73,2013,,San Francisco,
+83264,James R Truesdell,"Stationary Eng, Sewage Plant",96070.13,0.0,7333.56,34099.8,103403.69,137503.49,2013,,San Francisco,
+101642,Leslie C Jones,Library Page,27776.98,0.0,219.03,14123.07,27996.01,42119.08,2013,,San Francisco,
+108526,Cai Mei  Lei,School Crossing Guard,3431.12,0.0,0.0,34.31,3431.12,3465.43,2013,,San Francisco,
+92751,Tessa A Hayes,Registered Nurse,64784.2,768.78,10342.38,22008.23,75895.36,97903.59,2013,,San Francisco,
+107590,Evan O Fuller,"StdntDsgnTrain1, Arch/Eng/Plng",5888.27,0.0,0.0,58.88,5888.27,5947.15,2013,,San Francisco,
+73438,Robert A Wong,Firefighter,116956.69,78842.67,19643.32,41406.58,215442.68,256849.26,2013,,San Francisco,
+109272,Victoria O Clavelle,School Crossing Guard,2021.56,0.0,0.0,18.49,2021.56,2040.05,2013,,San Francisco,
+92546,Lynn  Westry,Health Worker 3,64966.84,2965.63,4421.76,26545.19,72354.23,98899.42,2013,,San Francisco,
+79714,Odell  Gibbs,"Sr Statnry Eng, Wtr Treat Plnt",97942.64,10789.52,17140.07,36509.97,125872.23,162382.2,2013,,San Francisco,
+81726,Francisco  Ruiz,Deputy Sheriff,92678.41,15538.75,6406.63,32468.41,114623.79,147092.2,2013,,San Francisco,
+90258,Posee  Chung,Engineering Associate 1,77772.97,0.0,0.0,29183.19,77772.97,106956.16,2013,,San Francisco,
+80490,Curtis R James,Electronic Maintenance Tech,105509.2,3335.1,10815.89,36469.78,119660.19,156129.97,2013,,San Francisco,
+79940,Lori H Schectel,Planner 4,123078.05,0.0,0.0,37578.68,123078.05,160656.73,2013,,San Francisco,
+109182,Granger F Balestrieri,Public Service Trainee,2189.13,0.0,0.0,0.0,2189.13,2189.13,2013,,San Francisco,
+83113,Matthew  Shasky,Plumber,98528.52,348.41,4111.86,35113.06,102988.79,138101.85,2013,,San Francisco,
+90774,Christopher J Espiritu,Planner 2,75741.5,0.0,0.0,29488.8,75741.5,105230.3,2013,,San Francisco,
+91391,Linda  Hackett,Fingerprint Technician 2,65448.0,4063.75,5884.98,27781.11,75396.73,103177.84,2013,,San Francisco,
+86729,Jeffrey Q Li,Transit Operator,67953.5,18312.99,692.64,33824.86,86959.13,120783.99,2013,,San Francisco,
+95397,Patricia  Brown,Senior Telephone Operator,54461.18,9050.47,446.24,23840.48,63957.89,87798.37,2013,,San Francisco,
+86268,Zhengwen  Li,Transit Operator,69448.74,18025.97,919.94,34616.82,88394.65,123011.47,2013,,San Francisco,
+90226,Maria J Cava,Victim/Witness Investigator 2,76868.99,0.0,1064.0,29139.02,77932.99,107072.01,2013,,San Francisco,
+106048,Deanna R Mitchell,Junior Clerk,8835.0,908.2,0.0,66.43,9743.2,9809.63,2013,,San Francisco,
+104942,Sally D Bentz,Urban Forestry Inspector,13725.61,0.0,0.0,532.87,13725.61,14258.48,2013,,San Francisco,
+89383,Lan T Tran,Transit Operator,66820.53,9317.78,346.78,33205.02,76485.09,109690.11,2013,,San Francisco,
+76255,Robert N Chin,Electronic Maintenance Tech,105509.2,40172.03,11535.92,36614.25,157217.15,193831.4,2013,,San Francisco,
+78974,John P Hoffman,Communications Systems Tech,109809.01,23677.59,0.0,34954.79,133486.6,168441.39,2013,,San Francisco,
+100685,Diane L Livia,Planner 1,36298.7,0.0,0.0,17506.48,36298.7,53805.18,2013,,San Francisco,
+128664,Ruby Manalo-Shifrin,Principal Water Services Clerk,74201.02,0.0,0.0,30079.63,74201.02,104280.65,2014,,San Francisco,NaN
+113421,Larry Bertrand,Police Officer 3,118898.21,32698.77,7588.92,38846.25,159185.9,198032.15,2014,,San Francisco,NaN
+110764,Kevin D Taylor,"Battalion Chief, Fire Suppress",177771.21,11891.64,25873.38,57778.4,215536.23,273314.63,2014,,San Francisco,NaN
+132391,Emi Aoki,Senior Account Clerk,62261.05,0.0,0.0,28094.6,62261.05,90355.65,2014,,San Francisco,NaN
+119105,Brandon E Murray,Firefighter,97215.31,2138.05,9217.94,40605.88,108571.3,149177.18,2014,,San Francisco,NaN
+127699,Leslie A Barry-Earby,HSA Social Worker,76789.06,0.0,0.0,30646.91,76789.06,107435.97,2014,,San Francisco,NaN
+121121,Marcus J Wells,Police Officer,88842.09,8676.02,4485.91,34446.18,102004.02,136450.2,2014,,San Francisco,NaN
+139488,Tiffany A Argente,Clerk,34910.4,2031.34,0.0,3412.99,36941.74,40354.73,2014,,San Francisco,NaN
+146686,Diane B Vaccaro,Clinical Nurse Specialist,0.0,0.0,2373.0,603.36,2373.0,2976.36,2014,,San Francisco,NaN
+138560,Kelsey F Lim,Account Clerk,35713.02,0.0,0.0,14750.41,35713.02,50463.43,2014,,San Francisco,NaN
+147291,Edward Del Rosario,Junior Clerk,1505.5,555.8,0.0,20.61,2061.3,2081.91,2014,,San Francisco,NaN
+111165,William D Jackson,"Insp, Fire Dept",134472.03,56500.95,13447.2,44737.65,204420.18,249157.83,2014,,San Francisco,NaN
+117863,Saru A Cownan,Manager III,115000.32,0.0,0.0,42749.98,115000.32,157750.3,2014,,San Francisco,NaN
+115463,Emiko T Theodoridis,Deputy Sheriff,93339.83,38823.5,8460.57,36010.19,140623.9,176634.09,2014,,San Francisco,NaN
+120300,Michael R Lewelling,Deputy Sheriff,90080.63,3275.53,11243.49,36417.02,104599.65,141016.67,2014,,San Francisco,NaN
+146287,Christopher H Wen,PS Aide to Prof,3777.26,0.0,0.0,37.8,3777.26,3815.06,2014,,San Francisco,NaN
+112893,Michal Olkiewicz,Police Officer 3,118898.02,29145.76,19551.56,38837.63,167595.34,206432.97,2014,,San Francisco,NaN
+134728,Li Ming Wu,Custodian,47787.0,2745.61,4301.73,27585.09,54834.34,82419.43,2014,,San Francisco,NaN
+146742,Travis J Meltsner,Public Service Trainee,2829.99,0.0,0.0,28.29,2829.99,2858.28,2014,,San Francisco,NaN
+120237,John C Sprinkle,Structural Engineer,107869.2,0.0,7266.44,26324.41,115135.64,141460.05,2014,,San Francisco,NaN
+138698,John S Paige,Police Officer 3,13719.02,857.44,29499.19,4573.82,44075.65,48649.47,2014,,San Francisco,NaN
+118884,James T Li,Building Inspector,109163.01,0.0,3820.77,37995.74,112983.78,150979.52,2014,,San Francisco,NaN
+113273,David Frias,Sergeant 3,137982.11,11590.43,7609.36,42813.46,157181.9,199995.36,2014,,San Francisco,NaN
+130734,Raina E Johnson,Museum Guard,50788.8,17398.59,4600.67,23634.22,72788.06,96422.28,2014,,San Francisco,NaN
+134429,Anna Chenakina,Administrative Analyst,64138.3,0.0,0.0,19468.03,64138.3,83606.33,2014,,San Francisco,NaN
+113146,Melissa A Gore,Nurse Practitioner,150323.18,4164.15,409.06,46978.04,154896.39,201874.43,2014,,San Francisco,NaN
+133981,Kimsan Cheng,Health Worker 1,53121.06,3627.81,1784.0,26754.3,58532.87,85287.17,2014,,San Francisco,NaN
+124299,Arnold L Brunswick,Stationary Engineer,78457.98,9373.95,11060.82,21985.64,98892.75,120878.39,2014,,San Francisco,NaN
+126885,Sylvia A Padilla,Executive Secretary 2,78914.07,0.0,0.0,31109.52,78914.07,110023.59,2014,,San Francisco,NaN
+117268,Weishao Zhou,Automotive Mechanic,78522.0,30905.2,18265.81,34740.18,127693.01,162433.19,2014,,San Francisco,NaN
+133710,Cheryl A Quan,Junior Engineer,60329.77,0.0,0.0,26014.79,60329.77,86344.56,2014,,San Francisco,NaN
+147224,Aaron M Kingon,Junior Clerk,1467.19,733.6,0.0,22.01,2200.79,2222.8,2014,,San Francisco,NaN
+137164,Meredith C Steiner,Librarian 1,46838.3,0.0,1114.5,18186.36,47952.8,66139.16,2014,,San Francisco,NaN
+120660,Andrew J Murtagh,Firefighter,72348.75,19039.96,12011.18,35590.97,103399.89,138990.86,2014,,San Francisco,NaN
+126046,Daniel J Potter,Arborist Technician,79445.0,801.08,1534.28,31561.8,81780.36,113342.16,2014,,San Francisco,NaN
+121181,Karen S Lee,Deputy Sheriff,93778.21,831.9,6576.44,34934.62,101186.55,136121.17,2014,,San Francisco,NaN
+122135,Alexander E Wade,Protective Services Worker,94691.01,0.0,1902.77,34978.03,96593.78,131571.81,2014,,San Francisco,NaN
+137552,Modesta Jacquez,PS Aide to Prof,38858.92,0.0,0.0,23693.52,38858.92,62552.44,2014,,San Francisco,NaN
+112156,Anthony J Breslin,Engineer,170527.02,0.0,0.0,50286.53,170527.02,220813.55,2014,,San Francisco,NaN
+122286,Gary H Hsieh,Asst Engr,95117.5,0.0,0.0,35615.19,95117.5,130732.69,2014,,San Francisco,NaN
+132302,Angela G Gumba,HSA Social Worker,62242.66,0.0,291.5,28163.45,62534.16,90697.61,2014,,San Francisco,NaN
+137514,Xiao Xie,Porter,36466.63,8048.83,3368.98,15159.0,47884.44,63043.44,2014,,San Francisco,NaN
+126795,Marcee M Cretarolo,Park Section Supervisor,77766.01,215.33,1259.0,31135.43,79240.34,110375.77,2014,,San Francisco,NaN
+128017,Jessica K Fort,Sprv Adult Prob Ofc (SFERS),77797.59,0.0,0.0,28696.53,77797.59,106494.12,2014,,San Francisco,NaN
+120965,Brandon J Kutches,Deputy Sheriff,93915.54,1963.81,7083.64,34367.97,102962.99,137330.96,2014,,San Francisco,NaN
+117616,Miguel Prado,Deputy Sheriff,93001.24,21423.44,9322.99,36249.65,123747.67,159997.32,2014,,San Francisco,NaN
+135602,Luigi Paolo S Tuazon,Museum Guard,49773.35,5265.98,0.0,23550.81,55039.33,78590.14,2014,,San Francisco,NaN
+113069,Farshid Farrahi,Senior Physician Specialist,136578.0,0.0,20950.87,45520.02,157528.87,203048.89,2014,,San Francisco,NaN
+141379,Steven V Elder,Park Section Supervisor,7458.85,0.0,12628.5,2941.91,20087.35,23029.26,2014,,San Francisco,NaN
+125109,John C Scarpulla,Utility Specialist,84071.18,0.0,0.0,33082.81,84071.18,117153.99,2014,,San Francisco,NaN
+123611,Wayne H Wu,Automotive Mechanic,78223.8,10627.37,3077.31,32512.52,91928.48,124441.0,2014,,San Francisco,NaN
+140698,Rosario P Flores,Special Nurse,21184.89,0.0,2718.08,4631.26,23902.97,28534.23,2014,,San Francisco,NaN
+133447,Brandon C Johnson,General Laborer,54731.91,4736.75,2908.6,24834.43,62377.26,87211.69,2014,,San Francisco,NaN
+130532,Pedro Turincio,Community Police Services Aide,61648.52,2109.5,5828.46,27751.47,69586.48,97337.95,2014,,San Francisco,NaN
+125447,Tracy Fong,Sr. Community Devl Spc 1,83577.23,0.0,0.0,32132.37,83577.23,115709.6,2014,,San Francisco,NaN
+125141,Patrick Lew,Administrative Analyst,84659.02,0.0,0.0,32365.17,84659.02,117024.19,2014,,San Francisco,NaN
+112082,Nancy Y Wong,IS Manager,164689.07,0.0,0.0,57752.18,164689.07,222441.25,2014,,San Francisco,NaN
+123188,Steve Meuangkhoth,Transit Operator,67332.8,19686.98,3569.56,35866.51,90589.34,126455.85,2014,,San Francisco,NaN
+136645,Edwin F Navas,Police Officer,48421.89,3274.52,631.9,19091.19,52328.31,71419.5,2014,,San Francisco,NaN
+132044,Mark John M Lenon,Patient Care Assistant,60422.31,3916.52,1630.05,25827.43,65968.88,91796.31,2014,,San Francisco,NaN
+128790,Edwin Q Serrano,Personnel Analyst,73224.55,0.0,0.0,30601.65,73224.55,103826.2,2014,,San Francisco,NaN
+115081,Michelle M Jeffers,Dep Dir II,128608.66,0.0,0.0,51280.14,128608.66,179888.8,2014,,San Francisco,NaN
+128824,Rosalyn A Mission,Benefits Analyst,73134.01,0.0,624.0,29982.8,73758.01,103740.81,2014,,San Francisco,NaN
+133544,Jesus C Figueroa,HSA Emp & Training Spec II,61557.11,0.0,967.34,24396.07,62524.45,86920.52,2014,,San Francisco,NaN
+143916,Elise M Grenier,Physician Specialist,0.0,0.0,8864.75,1712.1,8864.75,10576.85,2014,,San Francisco,NaN
+136725,Jiancai Jiang,Porter,42122.5,1564.5,2530.61,24370.88,46217.61,70588.49,2014,,San Francisco,NaN
+145673,Eric H Phan,Junior Clerk,4016.69,1194.61,0.0,52.12,5211.3,5263.42,2014,,San Francisco,NaN
+132234,Emmett M Morris,Ornamental Iron Worker,70207.9,347.55,974.0,19445.47,71529.45,90974.92,2014,,San Francisco,NaN
+112340,Beth M Goudreau,"Captain, Emergency Med Svcs",148032.02,1433.01,19779.84,47342.01,169244.87,216586.88,2014,,San Francisco,NaN
+118091,Kevin S Winch,Sheriff's Sergeant,111817.76,740.2,4863.26,38222.9,117421.22,155644.12,2014,,San Francisco,NaN
+127650,Darnay H Mcpherson Jr,Transit Operator,63710.15,10285.16,510.76,33092.57,74506.07,107598.64,2014,,San Francisco,NaN
+122234,Mark Brown,Transit Operator,64938.48,31638.83,635.07,33765.67,97212.38,130978.05,2014,,San Francisco,NaN
+148581,Johnmark L Henderson,Recreation Leader,52.13,0.0,0.0,0.52,52.13,52.65,2014,,San Francisco,NaN
+127929,Dan Huynh,Transit Operator,65504.05,4539.3,2206.99,34521.82,72250.34,106772.16,2014,,San Francisco,NaN
+113039,Edwin Gaffud,Police Officer 2,116584.06,44311.09,4186.3,38358.14,165081.45,203439.59,2014,,San Francisco,NaN
+117636,David P Swenson,Stationary Engineer,78607.0,41933.9,6791.83,32519.96,127332.73,159852.69,2014,,San Francisco,NaN
+139011,Lily T Lou,Registered Nurse,32027.5,658.83,750.73,11731.42,33437.06,45168.48,2014,,San Francisco,NaN
+133186,Kathryn Y Grabill,Registered Nurse,62505.02,0.0,4116.36,21150.22,66621.38,87771.6,2014,,San Francisco,NaN
+131089,Rogelio Manzana,Eligibility Worker,65055.0,0.0,1616.17,28406.65,66671.17,95077.82,2014,,San Francisco,NaN
+139131,Mio Sakamoto,Library Page,28098.67,0.0,725.64,15287.49,28824.31,44111.8,2014,,San Francisco,NaN
+144048,Jabari R Jackson,Public Svc Aide-Public Works,9763.77,0.0,272.66,100.36,10036.43,10136.79,2014,,San Francisco,NaN
+118110,Richard Demartini,Plumber,97557.0,16613.15,5016.71,36279.54,119186.86,155466.4,2014,,San Francisco,NaN
+135776,Santokh S Kahlon,Assoc Engineer,49595.52,0.0,11476.92,16457.65,61072.44,77530.09,2014,,San Francisco,NaN
+148319,Christopher R Ulrich,Special Examiner,297.75,0.0,0.0,66.57,297.75,364.32,2014,,San Francisco,NaN
+122989,Rickey T Hall,"Stationary Eng, Sewage Plant",86679.03,828.18,6072.03,33930.69,93579.24,127509.93,2014,,San Francisco,NaN
+127225,Antonio Gonzalez Jr,Transit Operator,62808.04,13329.46,300.04,32576.02,76437.54,109013.56,2014,,San Francisco,NaN
+113440,Michael J Sallaberry,Eng/Arch/Landscape Arch Sr,151730.04,0.0,0.0,46271.62,151730.04,198001.66,2014,,San Francisco,NaN
+139109,Thomas A Molletta,General Utility Mechanic,31050.71,0.0,1150.0,12145.7,32200.71,44346.41,2014,,San Francisco,NaN
+110642,Jeffrey Adachi,Public Defender,225118.12,0.0,0.0,71225.59,225118.12,296343.71,2014,,San Francisco,NaN
+144605,Cody Wells W Blackshear,PS Aide to Prof,8368.49,0.0,0.0,83.67,8368.49,8452.16,2014,,San Francisco,NaN
+145819,Myrna Zelaya,Dental Aide,0.0,0.0,250.0,4645.56,250.0,4895.56,2014,,San Francisco,NaN
+123444,Timothy R Gholston,Registered Nurse,91453.25,150.86,2382.36,31209.67,93986.47,125196.14,2014,,San Francisco,NaN
+134401,Guofu Li,Custodian,54703.0,3161.4,0.0,25816.09,57864.4,83680.49,2014,,San Francisco,NaN
+138797,Kyle T Bernstein,Manager I,31944.16,0.0,2979.38,12880.04,34923.54,47803.58,2014,,San Francisco,NaN
+115117,Kevin J Salas,Firefighter,112703.76,2662.53,20837.33,43415.47,136203.62,179619.09,2014,,San Francisco,NaN
+132171,Johanne C Untalan,Eligibility Worker,63513.59,0.0,125.0,27548.06,63638.59,91186.65,2014,,San Francisco,NaN
+131104,Anastasia V Mandrussow,Occupational Therapist,66990.44,0.0,3777.13,24250.26,70767.57,95017.83,2014,,San Francisco,NaN
+118699,Veronica C Moran-Diaz,Manager II,95660.64,15333.36,600.0,40277.08,111594.0,151871.08,2014,,San Francisco,NaN
+130213,Marilou C Natividad-Bustos,Senior Water Services Clerk,67651.04,1611.21,593.7,28778.39,69855.95,98634.34,2014,,San Francisco,NaN
+143766,Karen Fritzy E Perez,Junior Clerk,6886.0,0.0,0.0,4191.56,6886.0,11077.56,2014,,San Francisco,NaN
+130801,Judith L Starbuck,Employment & Training Spec 3,69202.87,0.0,0.0,26960.74,69202.87,96163.61,2014,,San Francisco,NaN
+137296,Stanley Yee,Library Page,41288.54,0.0,1076.64,22458.49,42365.18,64823.67,2014,,San Francisco,NaN
+131908,Maria Asuncion,Senior Clerk Typist,62714.44,1900.56,0.0,27569.34,64615.0,92184.34,2014,,San Francisco,NaN
+136903,Jaime Espinoza,Gardener,46980.57,1404.82,0.0,20471.44,48385.39,68856.83,2014,,San Francisco,NaN
+129908,Tammy H Lansang,Licensed Vocational Nurse,63008.9,7533.13,924.29,28493.02,71466.32,99959.34,2014,,San Francisco,NaN
+146865,Sandra E Funes,Secretary 2,1856.16,0.0,17.64,791.33,1873.8,2665.13,2014,,San Francisco,NaN
+118873,Abdullah A Wazwaz,Deputy Sheriff,90080.61,11477.2,12047.63,37453.38,113605.44,151058.82,2014,,San Francisco,NaN
+123104,Annie Lai Chan,IS Business Analyst-Senior,92843.91,0.0,0.0,34161.69,92843.91,127005.6,2014,,San Francisco,NaN
+138086,Asia D Harrigan,Sheriff's Property Keeper,37405.01,0.0,0.0,19057.14,37405.01,56462.15,2014,,San Francisco,NaN
+135379,Liesel Harris-Boundy,Librarian 1,55043.76,0.0,1619.94,23209.61,56663.7,79873.31,2014,,San Francisco,NaN
+72833,Irwin Sidharta,Junior Clerk,-166.01,249.02,0.0,6.56,83.01,89.57,2012,,San Francisco,
+72866,Robert Scott,Junior Clerk,-121.63,182.7,0.0,5.44,61.07,66.51,2012,,San Francisco,
+  </script>
+
+  <!-- Utilidades JS ligeras (cambio de tema y redimensionado de gráficos) -->
+  <script>
+    (function () {
+      const btnTheme = document.getElementById("btnTheme");
+      btnTheme.addEventListener("click", () => {
+        document.documentElement.classList.toggle("dark");
+        window.dispatchEvent(new CustomEvent("theme-changed"));
+      });
+    })();
+  </script>
+
+  <!-- ====================================================================== -->
+  <!-- MOTOR ANALÍTICO EN PYTHON + PANDAS + PYARROW + NUMPY (PYSCRIPT)        -->
+  <!-- ====================================================================== -->
+  <script type="py" config='{"packages": ["pandas", "numpy", "pyarrow"]}'>
+import io
+import re
+import math
+import asyncio
+import js
+import numpy as np
+import pandas as pd
+from pyodide.ffi import create_proxy, to_js
+from pyodide.http import pyfetch
+
+doc = js.document
+win = js.window
+_PROXIES = []
+
+NUMERIC_COLS = ["BasePay", "OvertimePay", "OtherPay", "Benefits", "TotalPay", "TotalPayBenefits"]
+METRIC_LABELS = {
+    "BasePay": "Sueldo Base (BasePay)",
+    "TotalPayBenefits": "Total + Beneficios (TotalPayBenefits)",
+    "TotalPay": "Pago Total (TotalPay)",
+    "OvertimePay": "Horas Extra (OvertimePay)",
+    "Benefits": "Beneficios (Benefits)",
+    "OtherPay": "Otros Pagos (OtherPay)",
+}
+
+STATE = {
+    "raw_df": None,
+    "filtered_df": None,
+    "source_mode": "none",  # "remote", "local_http", "file", "sample"
+    "source_label": "",
+    "years": {2011, 2012, 2013, 2014},
+    "ot_filter": "all",  # "all", "yes", "no"
+    "active_tab": "overview",
+    "search_timer": None,
+}
+
+FAMILY_PATTERNS = [
+    ("Salud y Enfermería", re.compile(r"NURSE|PHYSICIAN|MEDICAL|HEALTH|PATIENT|PHARM|HOSPITAL|CLINIC|DENTAL|THERAP|SURG|RADIOLOG|EPIDEM|DIETIT|PSYCHIAT")),
+    ("Bomberos y Emergencias", re.compile(r"\bFIRE\b|FIREFIGHT|BATTALION|PARAMEDIC|\bEMT\b|RESCUE|ASSISTANT DEPUTY CHIEF")),
+    ("Policía y Seguridad", re.compile(r"POLICE|SHERIFF|SERGEANT|LIEUTENANT|CAPTAIN|SAFETY|CORRECTION|SECURITY|DISPATCH|PATROL|DEPUTY|PROBATION|PAROLE")),
+    ("Transporte y Tránsito", re.compile(r"TRANSIT|DRIVER|AUTOMOTIVE|TRAFFIC|PARKING|RAIL|MECHANIC|AIRPORT|AVIATION|MUNI|FERRY|STATION AGENT|FARE")),
+    ("Ingeniería y Tecnología", re.compile(r"ENGINEER|ARCHITECT|\bIS\b|\bIT\b|SYSTEM|PROGRAMMER|SOFTWARE|DATABASE|NETWORK|TECH|SCIENT|GIS|SURVEYOR|PLANNER")),
+    ("Legal y Justicia", re.compile(r"ATTORNEY|LAWYER|LEGAL|COURT|JUDGE|COUNSEL|DEFENDER|PARALEGAL|BAILIFF|LAW CLERK|DISTRICT ATT")),
+    ("Mantenimiento y Obras", re.compile(r"CUSTODIAN|PORTER|LABORER|PLUMBER|ELECTRIC|CARPENTER|PAINTER|GARDENER|MAINT|JANITOR|SEWER|WATER|STREET|UTILITY|SHEET METAL|CEMENT|ROOFER")),
+    ("Educación y Recreación", re.compile(r"RECREATION|LIBRAR|TEACHER|SCHOOL|MUSEUM|CURATOR|PARK|COUNSELOR|AQUATIC|ATHLETIC|YOUTH|CAMP")),
+    ("Administración y Finanzas", re.compile(r"MANAGER|DIRECTOR|ADMIN|CLERK|ACCOUNT|FINANC|BUDGET|HUMAN RES|SECRETARY|CHIEF|ANALYST|AUDITOR|TREASUR|PAYROLL|BUYER|PURCHAS|ASSESSOR|SUPERVISOR|EXEC|MAYOR|COMMISSION")),
+]
+
+
+def add_listener(el, evt, fn):
+    proxy = create_proxy(fn)
+    _PROXIES.append(proxy)
+    el.addEventListener(evt, proxy)
+
+
+def to_js_obj(obj):
+    return to_js(obj, dict_converter=js.Object.fromEntries)
+
+
+def set_status(text, mode="loading"):
+    pill = doc.getElementById("statusPill")
+    pill.classList.remove("ready", "sample", "error")
+    if mode in ("ready", "sample", "error"):
+        pill.classList.add(mode)
+    doc.getElementById("statusText").textContent = text
+
+
+def fmt_usd(val, decimals=0):
+    if val is None or pd.isna(val):
+        return "N/D"
+    fval = float(val)
+    if math.isnan(fval) or math.isinf(fval):
+        return "N/D"
+    sign = "-" if fval < 0 else ""
+    v = abs(fval)
+    if decimals == 0:
+        s = f"{v:,.0f}"
+    else:
+        s = f"{v:,.{decimals}f}"
+    # Formato español: separador de miles '.', decimales ','
+    s = s.replace(",", "_").replace(".", ",").replace("_", ".")
+    return f"{sign}${s}"
+
+
+def fmt_usd_compact(val):
+    if val is None or pd.isna(val):
+        return "N/D"
+    fval = float(val)
+    if math.isnan(fval) or math.isinf(fval):
+        return "N/D"
+    sign = "-" if fval < 0 else ""
+    v = abs(fval)
+    if v >= 1e9:
+        return f"{sign}${v/1e9:.2f}B".replace(".", ",")
+    if v >= 1e6:
+        return f"{sign}${v/1e6:.2f}M".replace(".", ",")
+    if v >= 1e3:
+        return f"{sign}${v/1e3:.1f}k".replace(".", ",")
+    return fmt_usd(fval, 0)
+
+
+def fmt_int(val):
+    if val is None or pd.isna(val):
+        return "0"
+    fval = float(val)
+    if math.isnan(fval) or math.isinf(fval):
+        return "0"
+    return f"{int(round(fval)):,}".replace(",", ".")
+
+
+def fmt_pct(val, decimals=1):
+    if val is None or pd.isna(val):
+        return "0%"
+    fval = float(val)
+    if math.isnan(fval) or math.isinf(fval):
+        return "0%"
+    return f"{fval:.{decimals}f}%".replace(".", ",")
+
+
+def escape_html(s):
+    s = "" if s is None else str(s)
+    return (
+        s.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
+
+
+def classify_job_family(title_upper):
+    if not title_upper or title_upper == "NOT PROVIDED":
+        return "Otros cargos"
+    for fam, pat in FAMILY_PATTERNS:
+        if pat.search(title_upper):
+            return fam
+    return "Otros cargos"
+
+
+def get_theme_colors():
+    is_dark = doc.documentElement.classList.contains("dark")
+    if is_dark:
+        return {
+            "dark": True,
+            "paper": "#111827",
+            "plot": "#111827",
+            "fg": "#f1f5f9",
+            "muted": "#94a3b8",
+            "grid": "#1e293b",
+            "zero": "#334155",
+            "primary": "#3b82f6",
+            "accent": "#38bdf8",
+            "warning": "#f59e0b",
+            "purple": "#a855f7",
+            "success": "#22c55e",
+            "error": "#f87171",
+            "teal": "#2dd4bf",
+            "pink": "#f472b6",
+        }
+    return {
+        "dark": False,
+        "paper": "#ffffff",
+        "plot": "#ffffff",
+        "fg": "#0f172a",
+        "muted": "#475569",
+        "grid": "#e2e8f0",
+        "zero": "#cbd5e1",
+        "primary": "#2563eb",
+        "accent": "#0ea5e9",
+        "warning": "#d97706",
+        "purple": "#7c3aed",
+        "success": "#16a34a",
+        "error": "#dc2626",
+        "teal": "#0d9488",
+        "pink": "#db2777",
+    }
+
+
+def read_parquet_bytes(raw_bytes):
+    buf = io.BytesIO(raw_bytes)
+    return pd.read_parquet(buf, engine="pyarrow")
+
+
+def read_dataset_bytes(raw_bytes, filename_hint=""):
+    is_parquet = (
+        (len(raw_bytes) >= 8 and raw_bytes[:4] == b"PAR1")
+        or filename_hint.lower().endswith((".parquet", ".pq"))
+    )
+    if is_parquet:
+        return read_parquet_bytes(raw_bytes)
+    text = raw_bytes.decode("utf-8", errors="replace")
+    return pd.read_csv(io.StringIO(text), low_memory=False)
+
+
+def prepare_dataframe(df):
+    df = df.copy()
+    for col in NUMERIC_COLS:
+        if col in df.columns:
+            df[col] = pd.to_numeric(df[col], errors="coerce").astype("float64")
+        else:
+            df[col] = np.nan
+
+    if "Id" in df.columns:
+        df["Id"] = pd.to_numeric(df["Id"], errors="coerce").fillna(0).astype("int64")
+    else:
+        df["Id"] = np.arange(1, len(df) + 1, dtype="int64")
+
+    df["Year"] = pd.to_numeric(df.get("Year"), errors="coerce").fillna(0).astype("int64")
+    df["EmployeeName"] = df.get("EmployeeName", "").fillna("Not provided").astype(str).str.strip()
+    df["EmployeeNameUpper"] = df["EmployeeName"].str.upper()
+
+    raw_jobs = df.get("JobTitle", "").fillna("Not provided").astype(str).str.strip()
+    df["JobTitleRaw"] = raw_jobs
+
+    # Normalización y clasificación por títulos únicos (muy rápido incluso en 148k filas)
+    unique_raw = raw_jobs.unique()
+    norm_map = {t: re.sub(r"\s+", " ", t.upper()) for t in unique_raw}
+    df["JobTitleNorm"] = raw_jobs.map(norm_map)
+
+    unique_norm = set(norm_map.values())
+    fam_map = {t: classify_job_family(t) for t in unique_norm}
+    df["JobFamily"] = df["JobTitleNorm"].map(fam_map)
+
+    for opt_col in ("Notes", "Status"):
+        if opt_col not in df.columns:
+            df[opt_col] = np.nan
+        else:
+            df[opt_col] = pd.to_numeric(df[opt_col], errors="coerce").astype("float64")
+    if "Agency" not in df.columns:
+        df["Agency"] = "San Francisco"
+    else:
+        df["Agency"] = df["Agency"].fillna("San Francisco").astype(str)
+
+    # Bandera de anomalías conocidas del cuaderno
+    df["IsAnomaly"] = (
+        df["BasePay"].isna()
+        | (df["BasePay"] < 0)
+        | (df["TotalPayBenefits"] <= 0)
+        | (df["JobTitleNorm"] == "NOT PROVIDED")
+        | (df["EmployeeNameUpper"] == "NOT PROVIDED")
+    )
+    return df
+
+
+def read_params():
+    metric = doc.getElementById("metricSelect").value
+    family = doc.getElementById("familySelect").value
+    search = doc.getElementById("searchInput").value.strip()
+    min_pay_str = doc.getElementById("minPayInput").value.strip()
+    max_pay_str = doc.getElementById("maxPayInput").value.strip()
+    min_pay = float(min_pay_str) if min_pay_str != "" else None
+    max_pay = float(max_pay_str) if max_pay_str != "" else None
+    rank_mode = doc.getElementById("rankModeSelect").value
+    top_n = int(doc.getElementById("sliderTopN").value)
+    min_count = int(doc.getElementById("sliderMinCount").value)
+    tax_rate = float(doc.getElementById("sliderTaxRate").value) / 100.0
+    tail_pct = float(doc.getElementById("sliderTailPct").value) / 100.0
+    bins = int(doc.getElementById("sliderBins").value)
+    norm_jobs = bool(doc.getElementById("chkNormalizeJobs").checked)
+    excl_anom = bool(doc.getElementById("chkExcludeAnomalies").checked)
+    trend_mode = doc.getElementById("trendModeSelect").value
+    dist_view = doc.getElementById("distViewSelect").value
+    comp_mode = doc.getElementById("compModeSelect").value
+    scatter_y = doc.getElementById("scatterYSelect").value
+    return {
+        "years": sorted(STATE["years"]),
+        "metric": metric,
+        "family": family,
+        "search": search,
+        "ot_filter": STATE["ot_filter"],
+        "min_pay": min_pay,
+        "max_pay": max_pay,
+        "rank_mode": rank_mode,
+        "top_n": top_n,
+        "min_count": min_count,
+        "tax_rate": tax_rate,
+        "tail_pct": tail_pct,
+        "bins": bins,
+        "norm_jobs": norm_jobs,
+        "excl_anom": excl_anom,
+        "trend_mode": trend_mode,
+        "dist_view": dist_view,
+        "comp_mode": comp_mode,
+        "scatter_y": scatter_y,
+    }
+
+
+def apply_filters(df, p):
+    mask = df["Year"].isin(p["years"])
+    if p["family"] != "TODAS":
+        mask &= df["JobFamily"] == p["family"]
+    if p["excl_anom"]:
+        mask &= ~df["IsAnomaly"]
+    if p["ot_filter"] == "yes":
+        mask &= df["OvertimePay"].fillna(0) > 0
+    elif p["ot_filter"] == "no":
+        mask &= df["OvertimePay"].fillna(0) <= 0
+    if p["search"]:
+        q = p["search"].upper()
+        mask &= (
+            df["JobTitleNorm"].str.contains(q, regex=False, na=False)
+            | df["EmployeeNameUpper"].str.contains(q, regex=False, na=False)
+        )
+    if p["min_pay"] is not None:
+        mask &= df[p["metric"]].fillna(-1e18) >= p["min_pay"]
+    if p["max_pay"] is not None:
+        mask &= df[p["metric"]].fillna(1e18) <= p["max_pay"]
+
+    sub = df.loc[mask].copy()
+    sub["JobDisplay"] = sub["JobTitleNorm"] if p["norm_jobs"] else sub["JobTitleRaw"]
+    sub["Taxes"] = sub["BasePay"].fillna(0.0) * p["tax_rate"]
+    return sub
+
+
+def safe_series_stats(s):
+    clean = s.dropna()
+    if len(clean) == 0:
+        return None
+    return {
+        "count": int(len(clean)),
+        "mean": float(clean.mean()),
+        "median": float(clean.median()),
+        "std": float(clean.std()) if len(clean) > 1 else 0.0,
+        "min": float(clean.min()),
+        "max": float(clean.max()),
+        "sum": float(clean.sum()),
+    }
+
+
+def render_kpis_and_story(sub, raw_df, p):
+    n = len(sub)
+    total_raw = len(raw_df)
+    pct_of_total = (n / total_raw * 100.0) if total_raw > 0 else 0.0
+    unique_jobs = int(sub["JobDisplay"].nunique())
+
+    doc.getElementById("kpiCount").textContent = fmt_int(n)
+    doc.getElementById("kpiCountSub").textContent = (
+        f"{fmt_pct(pct_of_total)} del dataset · {fmt_int(unique_jobs)} cargos únicos"
+    )
+
+    m = p["metric"]
+    doc.getElementById("kpiMeanLabel").textContent = f"Media · {m}"
+    doc.getElementById("kpiMedianLabel").textContent = f"Mediana · {m}"
+    doc.getElementById("kpiMaxLabel").textContent = f"Máximo · {m}"
+
+    st = safe_series_stats(sub[m])
+    if st:
+        doc.getElementById("kpiMean").textContent = fmt_usd(st["mean"])
+        doc.getElementById("kpiMeanSub").textContent = f"Desv. estándar: {fmt_usd(st['std'])}"
+        doc.getElementById("kpiMedian").textContent = fmt_usd(st["median"])
+        ratio_mm = (st["mean"] / st["median"]) if st["median"] not in (0, None) else 0
+        skew_txt = "cola derecha (sueldos altos elevan la media)" if st["mean"] > st["median"] else "distribución equilibrada"
+        doc.getElementById("kpiMedianSub").textContent = f"Media/Mediana: {ratio_mm:.2f}× · {skew_txt}".replace(".", ",")
+
+        idx_max = sub[m].idxmax()
+        row_max = sub.loc[idx_max]
+        doc.getElementById("kpiMax").textContent = fmt_usd(st["max"])
+        doc.getElementById("kpiMaxSub").textContent = (
+            f"{row_max['EmployeeName']} ({row_max['Year']}) · {row_max['JobDisplay'][:38]}"
+        )
+    else:
+        for cid in ("kpiMean", "kpiMedian", "kpiMax"):
+            doc.getElementById(cid).textContent = "N/D"
+        doc.getElementById("kpiMeanSub").textContent = "Sin datos numéricos válidos en esta métrica"
+        doc.getElementById("kpiMedianSub").textContent = "—"
+        doc.getElementById("kpiMaxSub").textContent = "—"
+
+    # Horas extra (Ejercicio 11)
+    ot_mask = sub["OvertimePay"].fillna(0) > 0
+    ot_count = int(ot_mask.sum())
+    ot_pct = (ot_count / n * 100.0) if n > 0 else 0.0
+    ot_sum = float(sub["OvertimePay"].fillna(0).sum())
+    doc.getElementById("kpiOvertime").textContent = fmt_int(ot_count)
+    doc.getElementById("kpiOvertimeSub").textContent = (
+        f"{fmt_pct(ot_pct)} de la dotación · Masa extra: {fmt_usd_compact(ot_sum)}"
+    )
+
+    # Impuestos simulados (Ejercicios 16 y 17)
+    tax_pct_int = int(round(p["tax_rate"] * 100))
+    doc.getElementById("kpiTaxLabel").textContent = f"Impuestos simulados ({tax_pct_int}%)"
+    tax_total = float(sub["Taxes"].sum())
+    tax_2013 = float(sub.loc[sub["Year"] == 2013, "Taxes"].sum())
+    doc.getElementById("kpiTax").textContent = fmt_usd_compact(tax_total)
+    doc.getElementById("kpiTaxSub").textContent = (
+        f"Año 2013: {fmt_usd_compact(tax_2013)} · Promedio/emp: {fmt_usd(tax_total / n if n else 0)}"
+    )
+
+    # Brecha Top P% vs Bottom P% en BasePay (Ejercicios 18 y 19)
+    tail_int = int(round(p["tail_pct"] * 100))
+    doc.getElementById("kpiGapLabel").textContent = f"Brecha Top {tail_int}% vs Bottom {tail_int}%"
+    bp_valid = sub["BasePay"].dropna().sort_values()
+    if len(bp_valid) >= 10:
+        k = max(1, int(len(bp_valid) * p["tail_pct"]))
+        low_avg = float(bp_valid.iloc[:k].mean())
+        high_avg = float(bp_valid.iloc[-k:].mean())
+        ratio = (high_avg / low_avg) if low_avg > 0 else float("inf")
+        ratio_txt = f"{ratio:.1f}×".replace(".", ",") if math.isfinite(ratio) else "∞"
+        doc.getElementById("kpiGap").textContent = ratio_txt
+        doc.getElementById("kpiGapSub").textContent = (
+            f"Top {tail_int}%: {fmt_usd(high_avg)} · Bottom {tail_int}%: {fmt_usd(low_avg)}"
+        )
+    else:
+        low_avg = high_avg = None
+        doc.getElementById("kpiGap").textContent = "N/D"
+        doc.getElementById("kpiGapSub").textContent = "Se requieren al menos 10 registros con BasePay"
+
+    # Calidad de datos (Ejercicio 15)
+    null_bp = int(sub["BasePay"].isna().sum())
+    null_ben = int(sub["Benefits"].isna().sum())
+    neg_cnt = int(((sub["BasePay"].fillna(0) < 0) | (sub["TotalPayBenefits"].fillna(0) < 0)).sum())
+    anom_cnt = int(sub["IsAnomaly"].sum())
+    doc.getElementById("kpiQuality").textContent = f"{fmt_int(anom_cnt)} alertas"
+    doc.getElementById("kpiQualitySub").textContent = (
+        f"BasePay nulo: {fmt_int(null_bp)} · Benefits nulo: {fmt_int(null_ben)} · Negativos: {fmt_int(neg_cnt)}"
+    )
+
+    # Narrativa automática (Storytelling)
+    bullets = []
+    if st:
+        diff_pct = ((st["mean"] - st["median"]) / st["median"] * 100.0) if st["median"] > 0 else 0
+        bullets.append(
+            f"<strong>Asimetría salarial:</strong> En <code>{m}</code>, la media ({fmt_usd(st['mean'])}) "
+            f"{'supera' if diff_pct >= 0 else 'es inferior'} a la mediana ({fmt_usd(st['median'])}) en "
+            f"<strong>{fmt_pct(abs(diff_pct))}</strong>, evidenciando el efecto de los cargos directivos y horas extra en el promedio."
+        )
+
+    fam_mass = sub.groupby("JobFamily")["TotalPayBenefits"].sum().sort_values(ascending=False)
+    if len(fam_mass) > 0 and fam_mass.sum() > 0:
+        top_fam = fam_mass.index[0]
+        top_fam_share = fam_mass.iloc[0] / fam_mass.sum() * 100.0
+        bullets.append(
+            f"<strong>Concentración presupuestaria:</strong> El área <strong>{escape_html(top_fam)}</strong> lidera la masa salarial "
+            f"con <strong>{fmt_usd_compact(fam_mass.iloc[0])}</strong> ({fmt_pct(top_fam_share)} del total filtrado)."
+        )
+
+    bullets.append(
+        f"<strong>Peso de las horas extra:</strong> <strong>{fmt_int(ot_count)}</strong> empleados ({fmt_pct(ot_pct)}) "
+        f"reciben <code>OvertimePay &gt; 0</code>, sumando <strong>{fmt_usd_compact(ot_sum)}</strong> en compensación variable."
+    )
+
+    if 2011 in p["years"] and null_ben > 0:
+        bullets.append(
+            f"<strong>Hallazgo de calidad de datos:</strong> Se detectan <strong>{fmt_int(null_ben)}</strong> registros sin "
+            f"<code>Benefits</code> (principalmente de 2011, cuando la ciudad no reportaba esta columna por separado)."
+        )
+    elif high_avg is not None and low_avg is not None:
+        bullets.append(
+            f"<strong>Dispersión extrema (Ej. 18–19):</strong> El {tail_int}% mejor remunerado promedia "
+            f"<strong>{fmt_usd(high_avg)}</strong> en sueldo base frente a <strong>{fmt_usd(low_avg)}</strong> en el {tail_int}% más bajo."
+        )
+
+    doc.getElementById("storyList").innerHTML = "".join(f"<li>{b}</li>" for b in bullets)
+
+
+def base_layout(th, title="", xaxis=None, yaxis=None, legend_top=True, margin=None):
+    default_margin = {"l": 60, "r": 22, "t": 68 if legend_top else 20, "b": 46}
+    if margin:
+        default_margin.update(margin)
+        if legend_top and default_margin["t"] < 64:
+            default_margin["t"] = 68
+    layout = {
+        "paper_bgcolor": th["paper"],
+        "plot_bgcolor": th["plot"],
+        "font": {"color": th["fg"], "family": "system-ui, -apple-system, Segoe UI, Roboto, sans-serif", "size": 12},
+        "margin": default_margin,
+        "hovermode": "closest",
+        "xaxis": {"gridcolor": th["grid"], "zerolinecolor": th["zero"], "automargin": True},
+        "yaxis": {"gridcolor": th["grid"], "zerolinecolor": th["zero"], "automargin": True},
+    }
+    if title:
+        layout["title"] = {"text": title, "font": {"size": 13}}
+    if legend_top:
+        layout["legend"] = {
+            "orientation": "h",
+            "yanchor": "bottom",
+            "y": 1.07,
+            "xanchor": "left",
+            "x": 0,
+            "bgcolor": "rgba(0,0,0,0)",
+            "font": {"size": 11},
+        }
+    if xaxis:
+        layout["xaxis"].update(xaxis)
+    if yaxis:
+        layout["yaxis"].update(yaxis)
+    return layout
+
+
+PLOT_CONFIG = {"responsive": True, "displaylogo": False, "modeBarButtonsToRemove": ["lasso2d", "select2d"]}
+
+
+def plot_chart(div_id, traces, layout):
+    js.Plotly.react(div_id, to_js_obj(traces), to_js_obj(layout), to_js_obj(PLOT_CONFIG))
+
+
+# ==================== GRÁFICO 1: EVOLUCIÓN ANUAL ====================
+def render_chart_trend(sub, p, th):
+    agg = p["trend_mode"]
+    by_yr = sub.groupby("Year")[["BasePay", "OvertimePay", "OtherPay", "Benefits"]].agg(
+        "mean" if agg == "mean" else "sum"
+    ).fillna(0.0).sort_index()
+
+    years = [str(int(y)) for y in by_yr.index.tolist()]
+    comps = [
+        ("BasePay", "Sueldo Base", th["primary"]),
+        ("Benefits", "Beneficios", th["teal"]),
+        ("OvertimePay", "Horas Extra", th["warning"]),
+        ("OtherPay", "Otros Pagos", th["purple"]),
+    ]
+
+    traces = []
+    for col, label, color in comps:
+        vals = [float(v) for v in by_yr[col].tolist()]
+        traces.append({
+            "type": "bar",
+            "name": label,
+            "x": years,
+            "y": vals,
+            "marker": {"color": color},
+            "hovertemplate": f"<b>{label}</b> (%{{x}})<br>$%{{y:,.0f}}<extra></extra>",
+        })
+
+    # Línea de TotalPayBenefits
+    tot_series = sub.groupby("Year")["TotalPayBenefits"].agg("mean" if agg == "mean" else "sum").reindex(by_yr.index).fillna(0.0)
+    traces.append({
+        "type": "scatter",
+        "mode": "lines+markers",
+        "name": "Total + Beneficios",
+        "x": years,
+        "y": [float(v) for v in tot_series.tolist()],
+        "line": {"color": th["fg"], "width": 2.5},
+        "marker": {"size": 7},
+        "hovertemplate": "<b>TotalPayBenefits</b> (%{x})<br>$%{y:,.0f}<extra></extra>",
+    })
+
+    y_title = "USD promedio / empleado" if agg == "mean" else "USD masa salarial total"
+    layout = base_layout(
+        th,
+        xaxis={"title": "Año", "type": "category"},
+        yaxis={"title": y_title, "tickprefix": "$"},
+    )
+    layout["barmode"] = "stack"
+    plot_chart("chartTrend", traces, layout)
+
+
+# ==================== GRÁFICO 2: DISTRIBUCIÓN ====================
+def render_chart_dist(sub, p, th):
+    m = p["metric"]
+    view = p["dist_view"]
+    doc.getElementById("distChartTitle").textContent = f"2. Distribución de {m}"
+
+    s = sub[m].dropna()
+    if len(s) == 0:
+        plot_chart("chartDist", [], base_layout(th))
+        return
+
+    if view == "box":
+        traces = []
+        colors = [th["primary"], th["teal"], th["warning"], th["purple"]]
+        for i, yr in enumerate(sorted(sub["Year"].unique())):
+            vals = sub.loc[sub["Year"] == yr, m].dropna()
+            if len(vals) == 0:
+                continue
+            # Muestrear si supera 4000 por año para mantener interactividad instantánea
+            if len(vals) > 4000:
+                vals = vals.sample(4000, random_state=42)
+            traces.append({
+                "type": "box",
+                "name": str(int(yr)),
+                "y": [float(v) for v in vals.tolist()],
+                "marker": {"color": colors[i % len(colors)]},
+                "boxmean": True,
+            })
+        layout = base_layout(
+            th,
+            xaxis={"title": "Año"},
+            yaxis={"title": m, "tickprefix": "$"},
+            legend_top=False,
+        )
+        plot_chart("chartDist", traces, layout)
+        return
+
+    # Histograma calculado en NumPy (ultra rápido para 148k filas!)
+    vals = s.to_numpy(dtype=float)
+    mean_v = float(np.mean(vals))
+    med_v = float(np.median(vals))
+    q_low = float(np.quantile(vals, p["tail_pct"]))
+    q_high = float(np.quantile(vals, 1.0 - p["tail_pct"]))
+
+    # Recortar cola extrema superior al 99.5% solo para legibilidad del eje X si hay outliers extremos
+    p995 = float(np.quantile(vals, 0.995))
+    lo = float(np.min(vals))
+    hi = max(p995, q_high * 1.05, lo + 1.0)
+    clipped = np.clip(vals, lo, hi)
+    counts, edges = np.histogram(clipped, bins=p["bins"])
+    centers = ((edges[:-1] + edges[1:]) / 2.0).tolist()
+    widths = (edges[1:] - edges[:-1]).tolist()
+    max_y = int(counts.max()) if len(counts) > 0 else 1
+
+    traces = [{
+        "type": "bar",
+        "name": "Frecuencia",
+        "x": [float(x) for x in centers],
+        "y": [int(c) for c in counts.tolist()],
+        "width": [float(w * 0.92) for w in widths],
+        "marker": {"color": th["primary"], "opacity": 0.78},
+        "hovertemplate": "Rango aprox: $%{x:,.0f}<br>Empleados: %{y:,}<extra></extra>",
+    }]
+
+    tail_int = int(round(p["tail_pct"] * 100))
+    ref_lines = [
+        (mean_v, f"Media ({fmt_usd_compact(mean_v)})", th["error"], "dash"),
+        (med_v, f"Mediana ({fmt_usd_compact(med_v)})", th["success"], "solid"),
+        (q_low, f"P{tail_int} ({fmt_usd_compact(q_low)})", th["warning"], "dot"),
+        (q_high, f"P{100-tail_int} ({fmt_usd_compact(q_high)})", th["purple"], "dot"),
+    ]
+    for xv, lbl, col, dash in ref_lines:
+        traces.append({
+            "type": "scatter",
+            "mode": "lines",
+            "name": lbl,
+            "x": [xv, xv],
+            "y": [0, max_y * 1.06],
+            "line": {"color": col, "width": 2.2, "dash": dash},
+            "hoverinfo": "name",
+        })
+
+    layout = base_layout(
+        th,
+        xaxis={"title": f"{m} (USD)", "tickprefix": "$"},
+        yaxis={"title": "Cantidad de empleados"},
+    )
+    plot_chart("chartDist", traces, layout)
+
+
+# ==================== GRÁFICO 3: RANKING DE CARGOS ====================
+def render_chart_rank(sub, p, th):
+    m = p["metric"]
+    mode = p["rank_mode"]
+    top_n = p["top_n"]
+    min_c = p["min_count"]
+
+    grp = sub.groupby("JobDisplay").agg(
+        count=("Id", "count"),
+        mean_val=(m, "mean"),
+        median_val=(m, "median"),
+        sum_val=(m, "sum"),
+        ot_sum=("OvertimePay", "sum"),
+        tp_sum=("TotalPay", "sum"),
+    )
+    grp["ot_share"] = np.where(grp["tp_sum"] > 0, grp["ot_sum"] / grp["tp_sum"] * 100.0, 0.0)
+
+    # Aplicar filtro de mínimo de empleados salvo que el criterio sea por dotación
+    if mode != "count":
+        elig = grp[grp["count"] >= min_c]
+        if len(elig) == 0:
+            elig = grp  # Respaldo amable si el umbral es muy alto para un filtro pequeño
+            min_note = f"(umbral {min_c} excedido; mostrando todos los cargos disponibles)"
+        else:
+            min_note = f"(cargos con al menos {min_c} registros)"
+    else:
+        elig = grp
+        min_note = "(ordenado por cantidad total de registros)"
+
+    col_map = {
+        "mean": ("mean_val", f"Top {top_n} cargos por promedio de {m}", "$", ",.0f"),
+        "median": ("median_val", f"Top {top_n} cargos por mediana de {m}", "$", ",.0f"),
+        "count": ("count", f"Top {top_n} cargos con mayor dotación", "", ",.0f"),
+        "sum": ("sum_val", f"Top {top_n} cargos por masa salarial total ({m})", "$", ",.0f"),
+        "ot_share": ("ot_share", f"Top {top_n} cargos con mayor dependencia de horas extra (%)", "", ".1f"),
+    }
+    sort_col, title_txt, prefix, num_fmt = col_map[mode]
+    top_df = elig.dropna(subset=[sort_col]).sort_values(sort_col, ascending=False).head(top_n)
+    top_df = top_df.iloc[::-1]  # Invertir para que el #1 quede arriba en barra horizontal
+
+    doc.getElementById("rankChartTitle").textContent = f"3. {title_txt}"
+    doc.getElementById("rankChartSub").textContent = f"Criterio activo: {mode} {min_note}."
+
+    labels = [t if len(t) <= 38 else t[:35] + "…" for t in top_df.index.tolist()]
+    vals = [float(v) for v in top_df[sort_col].tolist()]
+    counts = [int(c) for c in top_df["count"].tolist()]
+    means = [float(v) if not pd.isna(v) else 0.0 for v in top_df["mean_val"].tolist()]
+
+    if mode == "ot_share":
+        text_lbls = [f"{v:.1f}% ({c} emp.)" for v, c in zip(vals, counts)]
+        hover = "<b>%{customdata[0]}</b><br>% Horas Extra: %{x:.1f}%<br>Registros: %{customdata[1]:,}<br>Media métrica: $%{customdata[2]:,.0f}<extra></extra>"
+    elif mode == "count":
+        text_lbls = [f"{int(v):,}".replace(",", ".") for v in vals]
+        hover = "<b>%{customdata[0]}</b><br>Registros: %{x:,}<br>Media métrica: $%{customdata[2]:,.0f}<extra></extra>"
+    else:
+        text_lbls = [f"{fmt_usd_compact(v)} ({c})" for v, c in zip(vals, counts)]
+        hover = "<b>%{customdata[0]}</b><br>Valor: $%{x:,.0f}<br>Registros: %{customdata[1]:,}<extra></extra>"
+
+    customdata = [[full, c, mn] for full, c, mn in zip(top_df.index.tolist(), counts, means)]
+    bar_colors = [th["accent"] if i < len(vals) - 3 else th["primary"] for i in range(len(vals))]
+
+    traces = [{
+        "type": "bar",
+        "orientation": "h",
+        "y": labels,
+        "x": vals,
+        "text": text_lbls,
+        "textposition": "outside",
+        "cliponaxis": False,
+        "customdata": customdata,
+        "marker": {"color": bar_colors},
+        "hovertemplate": hover,
+    }]
+
+    layout = base_layout(
+        th,
+        xaxis={"title": sort_col if mode == "count" else (f"% sobre TotalPay" if mode == "ot_share" else f"{m} (USD)"), "tickprefix": prefix},
+        yaxis={"automargin": True},
+        legend_top=False,
+        margin={"l": 190, "r": 95, "t": 18, "b": 44},
+    )
+    plot_chart("chartRank", traces, layout)
+
+
+# ==================== GRÁFICO 4: COMPOSICIÓN POR ÁREA ====================
+def render_chart_comp(sub, p, th):
+    mode = p["comp_mode"]
+    fam = sub.groupby("JobFamily")[["BasePay", "OvertimePay", "OtherPay", "Benefits"]].mean().fillna(0.0)
+    fam["Total"] = fam.sum(axis=1)
+    fam = fam[fam["Total"] > 0].sort_values("Total", ascending=True)
+
+    if len(fam) == 0:
+        plot_chart("chartComp", [], base_layout(th))
+        return
+
+    y_labels = fam.index.tolist()
+    comps = [
+        ("BasePay", "Base", th["primary"]),
+        ("Benefits", "Beneficios", th["teal"]),
+        ("OvertimePay", "H. Extra", th["warning"]),
+        ("OtherPay", "Otros", th["purple"]),
+    ]
+
+    traces = []
+    for col, lbl, color in comps:
+        if mode == "pct":
+            vals = [float(v / t * 100.0) if t > 0 else 0.0 for v, t in zip(fam[col], fam["Total"])]
+            hover = f"<b>{lbl}</b> · %{{y}}<br>%{{x:.1f}}% del paquete<extra></extra>"
+        else:
+            vals = [float(v) for v in fam[col]]
+            hover = f"<b>{lbl}</b> · %{{y}}<br>$%{{x:,.0f}} promedio<extra></extra>"
+
+        traces.append({
+            "type": "bar",
+            "orientation": "h",
+            "name": lbl,
+            "y": y_labels,
+            "x": vals,
+            "marker": {"color": color},
+            "hovertemplate": hover,
+        })
+
+    layout = base_layout(
+        th,
+        xaxis={"title": "% de la compensación total" if mode == "pct" else "USD promedio por empleado", "ticksuffix": "%" if mode == "pct" else "", "tickprefix": "" if mode == "pct" else "$"},
+        yaxis={"automargin": True},
+        margin={"l": 145, "r": 18, "t": 36, "b": 44},
+    )
+    layout["barmode"] = "stack"
+    plot_chart("chartComp", traces, layout)
+
+
+# ==================== GRÁFICO 5: DISPERSIÓN BASE vs COMPONENTE ====================
+def render_chart_scatter(sub, p, th):
+    y_col = p["scatter_y"]
+    valid = sub[["BasePay", y_col, "Year", "EmployeeName", "JobDisplay"]].dropna(subset=["BasePay", y_col])
+    if len(valid) == 0:
+        plot_chart("chartScatter", [], base_layout(th))
+        return
+
+    # Preservar top 25 outliers + muestra aleatoria hasta 2000 puntos para render instantáneo
+    if len(valid) > 2000:
+        top_out = valid.nlargest(25, y_col)
+        rest = valid.drop(top_out.index)
+        samp = rest.sample(min(1975, len(rest)), random_state=42)
+        plot_df = pd.concat([samp, top_out], ignore_index=True)
+    else:
+        plot_df = valid
+
+    colors = {2011: th["primary"], 2012: th["teal"], 2013: th["warning"], 2014: th["purple"]}
+    traces = []
+    for yr in sorted(plot_df["Year"].unique()):
+        part = plot_df[plot_df["Year"] == yr]
+        traces.append({
+            "type": "scattergl" if len(plot_df) > 600 else "scatter",
+            "mode": "markers",
+            "name": str(int(yr)),
+            "x": [float(v) for v in part["BasePay"].tolist()],
+            "y": [float(v) for v in part[y_col].tolist()],
+            "text": [f"{e}<br>{j}" for e, j in zip(part["EmployeeName"], part["JobDisplay"])],
+            "marker": {"size": 6, "opacity": 0.62, "color": colors.get(int(yr), th["accent"])},
+            "hovertemplate": "<b>%{text}</b><br>BasePay: $%{x:,.0f}<br>" + y_col + ": $%{y:,.0f}<extra></extra>",
+        })
+
+    layout = base_layout(
+        th,
+        xaxis={"title": "BasePay (USD)", "tickprefix": "$"},
+        yaxis={"title": f"{y_col} (USD)", "tickprefix": "$"},
+    )
+    plot_chart("chartScatter", traces, layout)
+
+
+# ==================== GRÁFICO 6: DECILES E IMPUESTOS ====================
+def render_chart_deciles_tax(sub, p, th):
+    bp = sub["BasePay"].dropna().sort_values()
+    if len(bp) < 10:
+        plot_chart("chartDecilesTax", [], base_layout(th))
+        return
+
+    # Dividir en 10 deciles exactos por posición
+    chunks = np.array_split(bp.to_numpy(dtype=float), 10)
+    dec_labels = [f"D{i}" for i in range(1, 11)]
+    dec_means = [float(np.mean(c)) for c in chunks]
+    dec_taxes = [float(np.sum(c) * p["tax_rate"]) for c in chunks]
+
+    dec_colors = [
+        th["error"] if i == 0 else (th["success"] if i == 9 else th["primary"])
+        for i in range(10)
+    ]
+
+    tax_pct_int = int(round(p["tax_rate"] * 100))
+    traces = [
+        {
+            "type": "bar",
+            "name": "Sueldo Base promedio (decil)",
+            "x": dec_labels,
+            "y": dec_means,
+            "marker": {"color": dec_colors},
+            "yaxis": "y",
+            "hovertemplate": "<b>Decil %{x}</b><br>BasePay promedio: $%{y:,.0f}<extra></extra>",
+        },
+        {
+            "type": "scatter",
+            "mode": "lines+markers",
+            "name": f"Recaudación Taxes ({tax_pct_int}%) del decil",
+            "x": dec_labels,
+            "y": dec_taxes,
+            "line": {"color": th["warning"], "width": 3},
+            "marker": {"size": 8},
+            "yaxis": "y2",
+            "hovertemplate": f"<b>Decil %{{x}}</b><br>Recaudación Taxes ({tax_pct_int}%): $%{{y:,.0f}}<extra></extra>",
+        },
+    ]
+
+    layout = base_layout(
+        th,
+        xaxis={"title": "Deciles de Sueldo Base (D1 = 10% más bajo · D10 = 10% más alto)"},
+        yaxis={"title": "BasePay promedio (USD)", "tickprefix": "$"},
+        margin={"l": 65, "r": 70, "t": 38, "b": 46},
+    )
+    layout["yaxis2"] = {
+        "title": f"Recaudación Taxes ({tax_pct_int}%) USD",
+        "overlaying": "y",
+        "side": "right",
+        "tickprefix": "$",
+        "showgrid": False,
+        "automargin": True,
+    }
+    plot_chart("chartDecilesTax", traces, layout)
+
+
+# ==================== PESTAÑA 2: EJERCICIOS DEL CUADERNO ====================
+def render_notebook_tab(sub, p):
+    bp = sub["BasePay"].dropna()
+    bp_max = float(bp.max()) if len(bp) else None
+    bp_med = float(bp.median()) if len(bp) else None
+    bp_mean = float(bp.mean()) if len(bp) else None
+
+    bp_2013 = sub.loc[sub["Year"] == 2013, "BasePay"].dropna()
+    bp_2013_max = float(bp_2013.max()) if len(bp_2013) else None
+    ot_people = int((sub["OvertimePay"].fillna(0) > 0).sum())
+
+    # Mejor y peor pagado (TotalPayBenefits)
+    tpb = sub["TotalPayBenefits"].dropna()
+    if len(tpb):
+        best_row = sub.loc[tpb.idxmax()]
+        worst_row = sub.loc[tpb.idxmin()]
+        best_txt = f"{best_row['EmployeeName']} — {fmt_usd(best_row['TotalPayBenefits'])} ({best_row['JobDisplay']})"
+        worst_txt = f"{worst_row['EmployeeName']} — {fmt_usd(worst_row['TotalPayBenefits'])} ({worst_row['JobDisplay']})"
+    else:
+        best_txt = worst_txt = "N/D"
+
+    tax_rate_pct = int(round(p["tax_rate"] * 100))
+    tax_2013 = float(sub.loc[sub["Year"] == 2013, "Taxes"].sum())
+    tax_all = float(sub["Taxes"].sum())
+
+    tail_pct = p["tail_pct"]
+    tail_int = int(round(tail_pct * 100))
+    if len(bp) >= 10:
+        bp_sorted = bp.sort_values()
+        k = max(1, int(len(bp_sorted) * tail_pct))
+        top_avg = float(bp_sorted.iloc[-k:].mean())
+        bot_avg = float(bp_sorted.iloc[:k].mean())
+    else:
+        top_avg = bot_avg = None
+
+    items = [
+        ("Ejercicio 7", "¿Cuál es el monto del sueldo base más alto? (BasePay)", fmt_usd(bp_max, 2), 'salarios["BasePay"].max()'),
+        ("Ejercicio 8", "¿Cuál es la mediana del sueldo base?", fmt_usd(bp_med, 2), 'salarios["BasePay"].median()'),
+        ("Ejercicio 9", "¿Cuál es la media del sueldo base?", fmt_usd(bp_mean, 2), 'salarios["BasePay"].mean()'),
+        ("Ejercicio 10", "¿Cuánto fue el sueldo base más alto del año 2013?", fmt_usd(bp_2013_max, 2), 'salarios[salarios["Year"] == 2013]["BasePay"].max()'),
+        ("Ejercicio 11", "¿A cuántas personas se les paga tiempo extra? (OvertimePay > 0)", f"{fmt_int(ot_people)} personas", '(salarios["OvertimePay"] > 0).sum()'),
+        ("Ejercicio 14", "¿Quién es la persona mejor pagada (beneficios incluidos)?", escape_html(best_txt), 'salarios.loc[salarios["TotalPayBenefits"].idxmax()]'),
+        ("Ejercicio 15", "¿Quién es la persona peor pagada? (Anomalía negativa)", escape_html(worst_txt), 'salarios.loc[salarios["TotalPayBenefits"].idxmin()]'),
+        ("Ejercicios 16–17", f"Recaudación Taxes ({tax_rate_pct}% de BasePay) en 2013 / Total", f"2013: {fmt_usd(tax_2013)} · Total: {fmt_usd(tax_all)}", f'salarios["Taxes"] = salarios["BasePay"] * {p["tax_rate"]:.2f}'),
+        ("Ejercicio 18", f"Promedio del {tail_int}% de sueldos base más altos", fmt_usd(top_avg, 2), f'salarios.nlargest(int(len(salarios)*{tail_pct:.2f}), "BasePay")["BasePay"].mean()'),
+        ("Ejercicio 19", f"Promedio del {tail_int}% de sueldos base más bajos", fmt_usd(bot_avg, 2), f'salarios.nsmallest(int(len(salarios)*{tail_pct:.2f}), "BasePay")["BasePay"].mean()'),
+    ]
+
+    doc.getElementById("qaGrid").innerHTML = "".join(
+        f"""<div class="qa-item">
+          <div class="qa-num">{num}</div>
+          <div class="qa-q">{q}</div>
+          <div class="qa-ans">{ans}</div>
+          <div class="qa-code">{escape_html(code)}</div>
+        </div>"""
+        for num, q, ans, code in items
+    )
+
+    # .describe()
+    desc_cols = ["BasePay", "OvertimePay", "OtherPay", "Benefits", "TotalPay", "TotalPayBenefits", "Taxes"]
+    desc = sub[desc_cols].describe().T
+    rows_html = []
+    for col, r in desc.iterrows():
+        rows_html.append(
+            f"<tr><td><strong>{col}</strong></td>"
+            f"<td class='num'>{fmt_int(r['count'])}</td>"
+            f"<td class='num'>{fmt_usd(r['mean'])}</td>"
+            f"<td class='num'>{fmt_usd(r['std'])}</td>"
+            f"<td class='num'>{fmt_usd(r['min'])}</td>"
+            f"<td class='num'>{fmt_usd(r['25%'])}</td>"
+            f"<td class='num'>{fmt_usd(r['50%'])}</td>"
+            f"<td class='num'>{fmt_usd(r['75%'])}</td>"
+            f"<td class='num'>{fmt_usd(r['max'])}</td></tr>"
+        )
+    doc.getElementById("describeTableWrap").innerHTML = (
+        "<table class='data-table'><thead><tr>"
+        "<th>Columna (.describe)</th><th class='num'>count</th><th class='num'>mean</th><th class='num'>std</th>"
+        "<th class='num'>min</th><th class='num'>25%</th><th class='num'>50% (mediana)</th><th class='num'>75%</th><th class='num'>max</th>"
+        "</tr></thead><tbody>" + "".join(rows_html) + "</tbody></table>"
+    )
+
+    # .info() resumen
+    info_cols = ["Id", "EmployeeName", "JobTitle", "BasePay", "OvertimePay", "OtherPay", "Benefits", "TotalPay", "TotalPayBenefits", "Year", "Notes", "Agency", "Status"]
+    info_rows = []
+    n_sub = len(sub)
+    for col in info_cols:
+        if col not in sub.columns:
+            continue
+        non_null = int(sub[col].notna().sum())
+        nulls = n_sub - non_null
+        pct_null = (nulls / n_sub * 100.0) if n_sub > 0 else 0.0
+        dtype = str(sub[col].dtype)
+        info_rows.append(
+            f"<tr><td><strong>{col}</strong></td><td><code>{dtype}</code></td>"
+            f"<td class='num'>{fmt_int(non_null)}</td><td class='num'>{fmt_int(nulls)}</td>"
+            f"<td class='num'>{fmt_pct(pct_null)}</td></tr>"
+        )
+    doc.getElementById("infoTableWrap").innerHTML = (
+        "<table class='data-table'><thead><tr>"
+        "<th>Columna (.info)</th><th>Dtype</th><th class='num'>No nulos</th><th class='num'>Nulos</th><th class='num'>% Nulos</th>"
+        "</tr></thead><tbody>" + "".join(info_rows) + "</tbody></table>"
+    )
+
+    run_employee_lookup()
+
+
+def run_employee_lookup(evt=None):
+    df = STATE["raw_df"]
+    if df is None:
+        return
+    q = doc.getElementById("empLookupInput").value.strip()
+    exact_case = bool(doc.getElementById("chkEmpExactCase").checked)
+    if not q:
+        doc.getElementById("empLookupResult").innerHTML = "<div style='padding:12px;color:var(--muted);'>Escribe un nombre para buscar.</div>"
+        return
+
+    if exact_case:
+        matches = df[df["EmployeeName"] == q]
+    else:
+        matches = df[df["EmployeeName"].str.contains(q, case=False, regex=False, na=False)].head(25)
+
+    if len(matches) == 0:
+        doc.getElementById("empLookupResult").innerHTML = (
+            f"<div style='padding:12px;color:var(--muted);'>Sin coincidencias para <strong>{escape_html(q)}</strong> "
+            f"({'sensible a mayúsculas' if exact_case else 'búsqueda insensible'}).</div>"
+        )
+        return
+
+    rows = []
+    for _, r in matches.iterrows():
+        tpb = r["TotalPayBenefits"]
+        tpb_html = f"<span class='badge-neg'>{fmt_usd(tpb, 2)}</span>" if pd.notna(tpb) and tpb < 0 else fmt_usd(tpb, 2)
+        rows.append(
+            f"<tr><td>{int(r['Id'])}</td><td><strong>{escape_html(r['EmployeeName'])}</strong></td>"
+            f"<td>{escape_html(r['JobTitleRaw'])}</td><td class='num'>{int(r['Year'])}</td>"
+            f"<td class='num'>{fmt_usd(r['BasePay'], 2)}</td><td class='num'>{fmt_usd(r['OvertimePay'], 2)}</td>"
+            f"<td class='num'>{fmt_usd(r['Benefits'], 2)}</td><td class='num'>{tpb_html}</td></tr>"
+        )
+    doc.getElementById("empLookupResult").innerHTML = (
+        "<table class='data-table'><thead><tr>"
+        "<th>Id</th><th>EmployeeName</th><th>JobTitle</th><th class='num'>Year</th>"
+        "<th class='num'>BasePay</th><th class='num'>OvertimePay</th><th class='num'>Benefits</th><th class='num'>TotalPayBenefits</th>"
+        "</tr></thead><tbody>" + "".join(rows) + "</tbody></table>"
+    )
+
+
+# ==================== PESTAÑA 3: EXPLORADOR ====================
+def render_explorer_tab(sub):
+    sort_col = doc.getElementById("sortColSelect").value
+    asc = doc.getElementById("sortDirSelect").value == "asc"
+    limit = int(doc.getElementById("rowsLimitSelect").value)
+
+    if sub is None or len(sub) == 0:
+        doc.getElementById("explorerCount").textContent = "0 registros filtrados."
+        doc.getElementById("explorerTableWrap").innerHTML = "<div style='padding:14px;color:var(--muted);'>Sin registros para mostrar.</div>"
+        return
+
+    view_df = sub.sort_values(by=sort_col, ascending=asc, na_position="last").head(limit)
+    doc.getElementById("explorerCount").textContent = (
+        f"Mostrando {fmt_int(len(view_df))} de {fmt_int(len(sub))} registros filtrados · Orden: {sort_col} ({'asc' if asc else 'desc'})."
+    )
+
+    rows = []
+    for _, r in view_df.iterrows():
+        tpb = r["TotalPayBenefits"]
+        tpb_html = f"<span class='badge-neg'>{fmt_usd(tpb)}</span>" if pd.notna(tpb) and tpb < 0 else fmt_usd(tpb)
+        rows.append(
+            f"<tr><td>{int(r['Id'])}</td><td>{escape_html(r['EmployeeName'])}</td>"
+            f"<td>{escape_html(r['JobDisplay'])}</td><td>{escape_html(r['JobFamily'])}</td>"
+            f"<td class='num'>{int(r['Year'])}</td>"
+            f"<td class='num'>{fmt_usd(r['BasePay'])}</td>"
+            f"<td class='num'>{fmt_usd(r['OvertimePay'])}</td>"
+            f"<td class='num'>{fmt_usd(r['OtherPay'])}</td>"
+            f"<td class='num'>{fmt_usd(r['Benefits'])}</td>"
+            f"<td class='num'>{tpb_html}</td>"
+            f"<td class='num'>{fmt_usd(r['Taxes'])}</td></tr>"
+        )
+
+    doc.getElementById("explorerTableWrap").innerHTML = (
+        "<table class='data-table'><thead><tr>"
+        "<th>Id</th><th>Empleado</th><th>Cargo</th><th>Área</th><th class='num'>Año</th>"
+        "<th class='num'>BasePay</th><th class='num'>OvertimePay</th><th class='num'>OtherPay</th>"
+        "<th class='num'>Benefits</th><th class='num'>TotalPayBenefits</th><th class='num'>Taxes</th>"
+        "</tr></thead><tbody>" + "".join(rows) + "</tbody></table>"
+    )
+
+
+def update_dashboard(evt=None):
+    raw_df = STATE["raw_df"]
+    if raw_df is None:
+        return
+
+    p = read_params()
+    # Actualizar etiquetas de sliders y años
+    doc.getElementById("valTopN").textContent = str(p["top_n"])
+    doc.getElementById("valMinCount").textContent = str(p["min_count"])
+    doc.getElementById("valTaxRate").textContent = f"{int(round(p['tax_rate']*100))}%"
+    doc.getElementById("valTailPct").textContent = f"{int(round(p['tail_pct']*100))}%"
+    doc.getElementById("valBins").textContent = str(p["bins"])
+    yr_txt = ", ".join(str(y) for y in p["years"]) if p["years"] else "Ninguno"
+    if len(p["years"]) == 4:
+        yr_txt = "2011–2014"
+    doc.getElementById("lblYears").textContent = yr_txt
+
+    sub = apply_filters(raw_df, p)
+    STATE["filtered_df"] = sub
+
+    empty_banner = doc.getElementById("emptyBanner")
+    if len(sub) == 0:
+        empty_banner.classList.add("visible")
+        doc.getElementById("kpiCount").textContent = "0"
+        doc.getElementById("kpiCountSub").textContent = "0% del dataset"
+        for cid in ("kpiMean", "kpiMedian", "kpiMax", "kpiOvertime", "kpiTax", "kpiGap", "kpiQuality"):
+            doc.getElementById(cid).textContent = "—"
+        for plot_id in ("chartTrend", "chartDist", "chartRank", "chartComp", "chartScatter", "chartDecilesTax"):
+            plot_chart(plot_id, [], base_layout(get_theme_colors()))
+        render_explorer_tab(sub)
+        return
+
+    empty_banner.classList.remove("visible")
+    th = get_theme_colors()
+    render_kpis_and_story(sub, raw_df, p)
+    render_chart_trend(sub, p, th)
+    render_chart_dist(sub, p, th)
+    render_chart_rank(sub, p, th)
+    render_chart_comp(sub, p, th)
+    render_chart_scatter(sub, p, th)
+    render_chart_deciles_tax(sub, p, th)
+    render_notebook_tab(sub, p)
+    render_explorer_tab(sub)
+
+
+def activate_dataset(df_raw, mode, label):
+    df = prepare_dataframe(df_raw)
+    STATE["raw_df"] = df
+    STATE["source_mode"] = mode
+    STATE["source_label"] = label
+
+    # Ajustar umbral mínimo de empleados por cargo según tamaño del dataset
+    min_slider = doc.getElementById("sliderMinCount")
+    if len(df) < 2000:
+        min_slider.value = "2"
+    else:
+        min_slider.value = "20"
+
+    doc.getElementById("loadingBox").style.display = "none"
+    cors_alert = doc.getElementById("corsAlert")
+    if mode == "sample":
+        cors_alert.classList.add("visible")
+        set_status(f"Muestra embebida · {fmt_int(len(df))} reg.", "sample")
+    else:
+        cors_alert.classList.remove("visible")
+        set_status(f"{label} · {fmt_int(len(df))} reg.", "ready")
+
+    update_dashboard()
+
+
+def load_embedded_sample():
+    sample_text = doc.getElementById("embedded-sample").textContent.strip()
+    df_sample = pd.read_csv(io.StringIO(sample_text), low_memory=False)
+    activate_dataset(df_sample, "sample", "Muestra embebida")
+
+
+async def load_from_url(url, allow_fallback=True):
+    doc.getElementById("loadingBox").style.display = "block"
+    doc.getElementById("loadingTitle").textContent = "Descargando salarios.parquet…"
+    doc.getElementById("loadingDetail").textContent = f"Leyendo desde: {url}"
+    set_status("Descargando Parquet…", "loading")
+    await asyncio.sleep(0)
+
+    # 1. Intento directo a la URL solicitada (por defecto https://patricioaraneda.cl/public/salarios.parquet)
+    try:
+        resp = await pyfetch(url)
+        if resp.ok:
+            doc.getElementById("loadingTitle").textContent = "Leyendo Parquet en Pandas (PyArrow)…"
+            await asyncio.sleep(0)
+            raw_bytes = bytes(await resp.bytes())
+            df_loaded = read_dataset_bytes(raw_bytes, url)
+            if "JobTitle" in df_loaded.columns and "BasePay" in df_loaded.columns:
+                is_pq = raw_bytes[:4] == b"PAR1" or url.lower().endswith((".parquet", ".pq"))
+                activate_dataset(df_loaded, "remote", "Parquet remoto" if is_pq else "CSV remoto")
+                return
+    except Exception as exc:
+        js.console.warn(f"No se pudo cargar URL remota ({url}): {exc}")
+
+    # 2. Si es un servidor local con salarios.parquet junto al HTML
+    if allow_fallback and str(win.location.protocol) in ("http:", "https:"):
+        for local_name in ("./salarios.parquet", "./Salaries.csv"):
+            try:
+                resp_local = await pyfetch(local_name)
+                if resp_local.ok:
+                    doc.getElementById("loadingTitle").textContent = f"Cargando archivo local {local_name}…"
+                    await asyncio.sleep(0)
+                    raw_bytes = bytes(await resp_local.bytes())
+                    df_loaded = read_dataset_bytes(raw_bytes, local_name)
+                    if "JobTitle" in df_loaded.columns and "BasePay" in df_loaded.columns:
+                        activate_dataset(df_loaded, "local_http", f"{local_name.lstrip('./')} local")
+                        return
+            except Exception:
+                pass
+
+    # 3. Respaldo autocontenido embebido (muestra estratificada real de 450 filas)
+    if allow_fallback:
+        load_embedded_sample()
+    else:
+        doc.getElementById("loadingBox").style.display = "none"
+        doc.getElementById("corsAlert").classList.add("visible")
+        set_status("Error al cargar URL Parquet", "error")
+
+
+async def on_file_selected(evt):
+    files = evt.target.files
+    if not files or files.length == 0:
+        return
+    f = files.item(0)
+    doc.getElementById("loadingBox").style.display = "block"
+    doc.getElementById("loadingTitle").textContent = f"Leyendo archivo local: {f.name}…"
+    doc.getElementById("loadingDetail").textContent = "Decodificando Parquet y clasificando cargos en Pandas…"
+    set_status("Procesando Parquet local…", "loading")
+    await asyncio.sleep(0)
+    try:
+        arr_buf = await f.arrayBuffer()
+        raw_bytes = bytes(arr_buf.to_py())
+        df_loaded = read_dataset_bytes(raw_bytes, str(f.name))
+        activate_dataset(df_loaded, "file", str(f.name))
+    except Exception as exc:
+        doc.getElementById("loadingBox").style.display = "none"
+        set_status(f"Error leyendo {f.name}", "error")
+        js.console.error(f"Error al leer archivo local {f.name}: {exc}")
+
+
+def on_export_csv(evt):
+    sub = STATE["filtered_df"]
+    if sub is None or len(sub) == 0:
+        return
+    export_cols = ["Id", "EmployeeName", "JobDisplay", "JobFamily", "Year", "BasePay", "OvertimePay", "OtherPay", "Benefits", "TotalPay", "TotalPayBenefits", "Taxes"]
+    csv_data = sub[export_cols].to_csv(index=False)
+    blob = js.Blob.new([csv_data], to_js_obj({"type": "text/csv;charset=utf-8;"}))
+    url = js.URL.createObjectURL(blob)
+    a = doc.createElement("a")
+    a.href = url
+    a.download = "salarios_sf_filtrado.csv"
+    doc.body.appendChild(a)
+    a.click()
+    doc.body.removeChild(a)
+    js.URL.revokeObjectURL(url)
+
+
+def on_reset(evt):
+    STATE["years"] = {2011, 2012, 2013, 2014}
+    for btn in doc.querySelectorAll("#yearPills .year-pill"):
+        btn.classList.add("active")
+    STATE["ot_filter"] = "all"
+    for btn in doc.querySelectorAll("#otSegment .seg-btn"):
+        btn.classList.toggle("active", btn.dataset.ot == "all")
+    doc.getElementById("metricSelect").value = "BasePay"
+    doc.getElementById("familySelect").value = "TODAS"
+    doc.getElementById("searchInput").value = ""
+    doc.getElementById("minPayInput").value = ""
+    doc.getElementById("maxPayInput").value = ""
+    doc.getElementById("rankModeSelect").value = "mean"
+    doc.getElementById("sliderTopN").value = "12"
+    doc.getElementById("sliderMinCount").value = "2" if (STATE["raw_df"] is not None and len(STATE["raw_df"]) < 2000) else "20"
+    doc.getElementById("sliderTaxRate").value = "10"
+    doc.getElementById("sliderTailPct").value = "10"
+    doc.getElementById("sliderBins").value = "35"
+    doc.getElementById("chkNormalizeJobs").checked = True
+    doc.getElementById("chkExcludeAnomalies").checked = False
+    doc.getElementById("trendModeSelect").value = "mean"
+    doc.getElementById("distViewSelect").value = "hist"
+    doc.getElementById("compModeSelect").value = "pct"
+    doc.getElementById("scatterYSelect").value = "OvertimePay"
+    update_dashboard()
+
+
+def bind_ui_events():
+    # Años
+    for btn in doc.querySelectorAll("#yearPills .year-pill"):
+        def _toggle_year(e):
+            yr = int(e.currentTarget.dataset.year)
+            if yr in STATE["years"]:
+                if len(STATE["years"]) > 1:
+                    STATE["years"].remove(yr)
+                    e.currentTarget.classList.remove("active")
+            else:
+                STATE["years"].add(yr)
+                e.currentTarget.classList.add("active")
+            update_dashboard()
+        add_listener(btn, "click", _toggle_year)
+
+    # Horas extra segmentado
+    for btn in doc.querySelectorAll("#otSegment .seg-btn"):
+        def _set_ot(e):
+            STATE["ot_filter"] = e.currentTarget.dataset.ot
+            for b in doc.querySelectorAll("#otSegment .seg-btn"):
+                b.classList.toggle("active", b.dataset.ot == STATE["ot_filter"])
+            update_dashboard()
+        add_listener(btn, "click", _set_ot)
+
+    # Pestañas
+    for btn in doc.querySelectorAll("#navTabs .tab-btn"):
+        def _switch_tab(e):
+            tab = e.currentTarget.dataset.tab
+            STATE["active_tab"] = tab
+            for b in doc.querySelectorAll("#navTabs .tab-btn"):
+                b.classList.toggle("active", b.dataset.tab == tab)
+            for pane in doc.querySelectorAll(".tab-pane"):
+                pane.classList.toggle("active", pane.id == f"tab-{tab}")
+            if tab == "overview":
+                for pid in ("chartTrend", "chartDist", "chartRank", "chartComp", "chartScatter", "chartDecilesTax"):
+                    el = doc.getElementById(pid)
+                    if el:
+                        js.Plotly.Plots.resize(el)
+        add_listener(btn, "click", _switch_tab)
+
+    # Controles directos
+    change_ids = [
+        "metricSelect", "familySelect", "rankModeSelect",
+        "minPayInput", "maxPayInput",
+        "sliderTopN", "sliderMinCount", "sliderTaxRate", "sliderTailPct", "sliderBins",
+        "chkNormalizeJobs", "chkExcludeAnomalies",
+        "trendModeSelect", "distViewSelect", "compModeSelect", "scatterYSelect",
+    ]
+    for cid in change_ids:
+        add_listener(doc.getElementById(cid), "change", update_dashboard)
+
+    # Feedback visual inmediato al deslizar sliders
+    slider_map = [
+        ("sliderTopN", "valTopN", ""),
+        ("sliderMinCount", "valMinCount", ""),
+        ("sliderTaxRate", "valTaxRate", "%"),
+        ("sliderTailPct", "valTailPct", "%"),
+        ("sliderBins", "valBins", ""),
+    ]
+    for sid, vid, suf in slider_map:
+        def _make_lbl(s_id, v_id, sfx):
+            def _fn(e):
+                doc.getElementById(v_id).textContent = doc.getElementById(s_id).value + sfx
+            return _fn
+        add_listener(doc.getElementById(sid), "input", _make_lbl(sid, vid, suf))
+
+    # Búsqueda con debounce ligero (proxy reutilizable)
+    _search_cb = create_proxy(lambda: update_dashboard())
+    _PROXIES.append(_search_cb)
+    def _on_search_input(e):
+        if STATE["search_timer"] is not None:
+            win.clearTimeout(STATE["search_timer"])
+        STATE["search_timer"] = win.setTimeout(_search_cb, 260)
+    add_listener(doc.getElementById("searchInput"), "input", _on_search_input)
+
+    # Botones de carga y utilidades
+    add_listener(doc.getElementById("btnReset"), "click", on_reset)
+    add_listener(doc.getElementById("btnExportCsv"), "click", on_export_csv)
+    add_listener(doc.getElementById("dataFileInput"), "change", lambda e: asyncio.ensure_future(on_file_selected(e)))
+    add_listener(
+        doc.getElementById("btnLoadUrl"),
+        "click",
+        lambda e: asyncio.ensure_future(load_from_url(doc.getElementById("dataUrlInput").value.strip(), allow_fallback=False)),
+    )
+    add_listener(
+        doc.getElementById("btnLoadSample"),
+        "click",
+        lambda e: load_embedded_sample(),
+    )
+
+    # Consulta directa de empleado (pestaña cuaderno)
+    add_listener(doc.getElementById("btnEmpLookup"), "click", run_employee_lookup)
+    add_listener(doc.getElementById("chkEmpExactCase"), "change", run_employee_lookup)
+    add_listener(doc.getElementById("empLookupInput"), "keydown", lambda e: run_employee_lookup() if e.key == "Enter" else None)
+    for btn in doc.querySelectorAll(".emp-preset"):
+        def _preset(e):
+            doc.getElementById("empLookupInput").value = e.currentTarget.dataset.emp
+            run_employee_lookup()
+        add_listener(btn, "click", _preset)
+
+    # Ordenamiento del explorador
+    for cid in ("sortColSelect", "sortDirSelect", "rowsLimitSelect"):
+        add_listener(doc.getElementById(cid), "change", lambda e: render_explorer_tab(STATE["filtered_df"]))
+
+    # Cambio de tema
+    add_listener(win, "theme-changed", update_dashboard)
+
+
+async def bootstrap():
+    bind_ui_events()
+    url = doc.getElementById("dataUrlInput").value.strip()
+    await load_from_url(url, allow_fallback=True)
+
+
+asyncio.ensure_future(bootstrap())
+  </script>
+</body>
+</html>

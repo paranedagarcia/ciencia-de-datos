@@ -59,6 +59,8 @@ Los conjuntos de datos incluidos en `scikit-learn` constituyen el estándar acad
 
 Además de los conjuntos integrados en `scikit-learn`, también se incorpora repositorios externos (como UCI Machine Learning Repository, Kaggle y Stanford) para abordar problemáticas de ingeniería de datos a escala y preprocesamiento complejo:
 
+* **<a href="/ciencia-de-datos/files/salarios.html" target="_blank">Salarios San Francisco</a>:** Registro de salarios de funcionarios del condado de San Francisco (USA), período de 2011 a 2014.
+
 * **IMDb Movie Reviews / Rotten Tomatoes (Análisis de Sentimientos):** Colecciones de reseñas cinematográficas en texto libre. La variable de interés es la polaridad del sentimiento (clasificación binaria *positivo/negativo* en IMDb o multiclase de 5 niveles en Rotten Tomatoes). Se emplean en flujos de vectorización `TfidfVectorizer` combinados con **Regresión Logística** y **Latent Dirichlet Allocation (LDA)** para descubrimiento de tópicos.
 
 

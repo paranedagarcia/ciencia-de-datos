@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador Interactivo de CNN (Red Neuronal Convolucional) — PyScript + NumPy</title>
+
+  <!-- PyScript 2026.7.2 (CDN oficial) -->
+  <link rel="stylesheet" href="https://pyscript.net/releases/2026.7.2/core.css" />
+  <script type="module" src="https://pyscript.net/releases/2026.7.2/core.js"></script>
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #cbd5e1;
+      --fg: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --success: #16a34a;
+      --error: #dc2626;
+      --warning: #d97706;
+      --purple: #7c3aed;
+      --cyan: #0891b2;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    html.dark {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-alt: #1e293b;
+      --border: #334155;
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-fg: #ffffff;
+      --success: #22c55e;
+      --error: #ef4444;
+      --warning: #f59e0b;
+      --purple: #a855f7;
+      --cyan: #06b6d4;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.55;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 20px 18px 48px;
+    }
+
+    header.hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    header.hero h1 {
+      margin: 0 0 4px;
+      font-size: 1.65rem;
+      letter-spacing: -0.02em;
+    }
+
+    header.hero p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--warning);
+      animation: pulse 1.2s infinite;
+    }
+
+    .status-pill.ready .status-dot { background: var(--success); animation: none; }
+    .status-pill.ready { color: var(--success); border-color: var(--success); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .tab-btn {
+      padding: 8px 15px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      font-size: 0.87rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tab-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .tab-btn.active { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 { margin: 0 0 6px; font-size: 1.22rem; }
+    .card .subtitle { margin: 0 0 14px; font-size: 0.9rem; color: var(--muted); }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.84rem;
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button.btn {
+      padding: 6px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    button.btn:hover { border-color: var(--primary); color: var(--primary); }
+    button.btn.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+    button.btn.primary:hover { filter: brightness(1.08); color: var(--primary-fg); }
+
+    select {
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    label.chk {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.82rem;
+    }
+
+    canvas.sim-canvas {
+      width: 100%;
+      display: block;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    .conv-layout {
+      display: grid;
+      grid-template-columns: 1fr 225px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .conv-layout { grid-template-columns: 1fr; }
+    }
+
+    .panel-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.82rem;
+    }
+
+    .kernel-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .kernel-grid input {
+      width: 100%;
+      padding: 6px 4px;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 0.84rem;
+      font-weight: 700;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+    }
+
+    .formula-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82rem;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 13px;
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .cnn-grid {
+      display: grid;
+      grid-template-columns: 230px 1fr 245px;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 960px) {
+      .two-col, .cnn-grid { grid-template-columns: 1fr; }
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 0;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .stat-row:last-child { border-bottom: none; }
+    .mono { font-family: ui-monospace, SFMono-Regular, monospace; }
+
+    .prob-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-bottom: 8px;
+    }
+
+    .prob-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 11px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.16s ease;
+    }
+
+    .hidden-section { display: none; }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: 24px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div>
+        <h1>Redes Neuronales Convolucionales (CNN): Simulador en PyScript</h1>
+        <p>Convolución 2D animada, filtros editables, <em>Max/Avg Pooling</em> y clasificación <em>end-to-end</em> ejecutados en <strong>Python + NumPy</strong></p>
+      </div>
+      <div class="header-actions">
+        <div id="pyStatus" class="status-pill">
+          <span class="status-dot"></span>
+          <span id="pyStatusText">Cargando Python + NumPy (PyScript)...</span>
+        </div>
+        <button id="btnTheme" class="btn" title="Alternar tema claro/oscuro">🌓 Tema</button>
+      </div>
+    </header>
+
+    <nav class="nav-tabs">
+      <button class="tab-btn active" data-view="all">Ver todos los módulos</button>
+      <button class="tab-btn" data-view="sec-conv">1. Convolución 2D (Ventana deslizante)</button>
+      <button class="tab-btn" data-view="sec-pool">2. Pooling e Invarianza</button>
+      <button class="tab-btn" data-view="sec-e2e">3. CNN Clasificadora en Vivo</button>
+    </nav>
+
+    <!-- ================================================================== -->
+    <!-- MÓDULO 1: CONVOLUCIÓN 2D ANIMADA                                   -->
+    <!-- ================================================================== -->
+    <section id="sec-conv" class="card">
+      <h2>1. Convolución 2D Paso a Paso: Campo Receptivo, Kernel, Padding y Stride</h2>
+      <p class="subtitle">
+        Un filtro <strong>K (3×3)</strong> se desliza sobre la imagen de entrada <strong>I (8×8)</strong> calculando el producto punto local en cada posición. Puedes <strong>hacer clic en los píxeles de la entrada</strong> para editar la imagen y modificar cualquiera de los 9 pesos del filtro en tiempo real.
+      </p>
+
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <span style="color:var(--muted);font-weight:600;">Imagen:</span>
+          <select id="imgPresetSelect">
+            <option value="cross">Cruz (+)</option>
+            <option value="square">Cuadrado (□)</option>
+            <option value="diag">Diagonal (/)</option>
+            <option value="seven">Dígito 7</option>
+            <option value="stripes">Barras verticales</option>
+          </select>
+
+          <span style="color:var(--muted);margin-left:4px;">Filtro (Kernel):</span>
+          <select id="kernPresetSelect">
+            <option value="sobel_x">Borde Vertical (Sobel X)</option>
+            <option value="sobel_y">Borde Horizontal (Sobel Y)</option>
+            <option value="laplace">Detector de Bordes (Laplaciano)</option>
+            <option value="diag">Detector Diagonal (/)</option>
+            <option value="sharpen">Enfoque (Sharpen)</option>
+            <option value="blur">Suavizado (Blur)</option>
+          </select>
+
+          <span style="color:var(--muted);margin-left:4px;">Padding P:</span>
+          <select id="padSelect">
+            <option value="0">0 (Valid)</option>
+            <option value="1">1 (Same)</option>
+          </select>
+
+          <span style="color:var(--muted);margin-left:4px;">Stride S:</span>
+          <select id="strideSelect">
+            <option value="1">1</option>
+            <option value="2">2</option>
+          </select>
+
+          <label class="chk">
+            <input id="reluChk" type="checkbox" checked />
+            Aplicar ReLU
+          </label>
+        </div>
+
+        <div class="toolbar-group">
+          <button id="convBtnStep" class="btn">Paso →</button>
+          <button id="convBtnPlay" class="btn primary">▶ Animar</button>
+          <button id="convBtnFill" class="btn">⚡ Completar</button>
+          <button id="convBtnReset" class="btn">↺</button>
+        </div>
+      </div>
+
+      <div class="conv-layout">
+        <div>
+          <canvas id="convCanvas" class="sim-canvas" style="height: 315px; cursor: pointer;"></canvas>
+          <div style="margin-top:6px;font-size:0.8rem;color:var(--muted);">
+            Haz clic en las celdas de la imagen izquierda para alternar píxeles (0 ↔ 1).
+          </div>
+        </div>
+
+        <!-- Editor del Kernel 3x3 + Dimensiones -->
+        <div class="panel-box">
+          <strong style="font-size:0.85rem;">Pesos del Kernel K (3×3)</strong>
+          <div class="kernel-grid">
+            <input id="k00" type="number" step="0.5" value="-1" />
+            <input id="k01" type="number" step="0.5" value="0" />
+            <input id="k02" type="number" step="0.5" value="1" />
+            <input id="k10" type="number" step="0.5" value="-2" />
+            <input id="k11" type="number" step="0.5" value="0" />
+            <input id="k12" type="number" step="0.5" value="2" />
+            <input id="k20" type="number" step="0.5" value="-1" />
+            <input id="k21" type="number" step="0.5" value="0" />
+            <input id="k22" type="number" step="0.5" value="1" />
+          </div>
+
+          <div style="border-top:1px solid var(--border);padding-top:8px;">
+            <div class="stat-row">
+              <span style="color:var(--muted);">Entrada (N×N)</span>
+              <span class="mono" style="font-weight:700;">8 × 8</span>
+            </div>
+            <div class="stat-row">
+              <span style="color:var(--muted);">Con Padding</span>
+              <span id="convPadDim" class="mono">8 × 8</span>
+            </div>
+            <div class="stat-row">
+              <span style="color:var(--muted);">Salida O×O</span>
+              <span id="convOutDim" class="mono" style="font-weight:700;color:var(--primary);">6 × 6</span>
+            </div>
+            <div class="stat-row">
+              <span style="color:var(--muted);">Posición (r, c)</span>
+              <span id="convPosStat" class="mono">(0, 0)</span>
+            </div>
+          </div>
+
+          <button id="btnShiftImg" class="btn" title="Desplaza la imagen 1 píxel a la derecha para probar equivariancia/invarianza">⇄ Desplazar imagen 1 px</button>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <span id="convEqReadout">O = ⌊(8 + 2·0 − 3) / 1⌋ + 1 = 6  |  Esperando Python...</span>
+        <span id="convValReadout" style="font-weight:700;color:var(--primary);">z = 0.00 → ReLU = 0.00</span>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- MÓDULO 2: SUBMUESTREO (MAX POOLING VS AVERAGE POOLING)             -->
+    <!-- ================================================================== -->
+    <section id="sec-pool" class="card">
+      <h2>2. Submuestreo Espacial: Max Pooling vs. Average Pooling (2×2, Stride 2)</h2>
+      <p class="subtitle">
+        El <em>Pooling</em> toma el mapa de características producido por la capa convolucional anterior, reduce su resolución espacial y aporta <strong>invarianza local a pequeñas traslaciones</strong>. Prueba desplazar la imagen 1 píxel arriba y observa qué tan estable permanece el mapa reducido.
+      </p>
+
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <span style="color:var(--muted);font-weight:600;">Tipo de Pooling:</span>
+          <select id="poolTypeSelect">
+            <option value="max">Max Pooling (toma el máximo)</option>
+            <option value="avg">Average Pooling (calcula el promedio)</option>
+          </select>
+        </div>
+
+        <div class="toolbar-group">
+          <button id="poolBtnStep" class="btn">Paso →</button>
+          <button id="poolBtnPlay" class="btn primary">▶ Animar Pooling</button>
+          <button id="poolBtnFill" class="btn">⚡ Completar</button>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <canvas id="poolCanvas" class="sim-canvas" style="height: 270px;"></canvas>
+
+        <div class="panel-box">
+          <strong style="font-size:0.86rem;">Operación en la ventana actual (2×2)</strong>
+          <div id="poolMathBox" class="mono" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px;font-size:0.8rem;line-height:1.55;white-space:pre-wrap;">
+            Inicializando ventana de pooling...
+          </div>
+          <div>
+            <div class="stat-row">
+              <span style="color:var(--muted);">Mapa de entrada</span>
+              <span id="poolInDim" class="mono">6 × 6 (36 vals)</span>
+            </div>
+            <div class="stat-row">
+              <span style="color:var(--muted);">Mapa tras Pooling</span>
+              <span id="poolOutDim" class="mono" style="font-weight:700;color:var(--success);">3 × 3 (9 vals)</span>
+            </div>
+            <div class="stat-row">
+              <span style="color:var(--muted);">Compresión espacial</span>
+              <span id="poolRedStat" class="mono" style="font-weight:700;color:var(--primary);">−75.0%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- MÓDULO 3: CNN END-TO-END INTERACTIVA (DIBUJO -> CLASIFICACIÓN)     -->
+    <!-- ================================================================== -->
+    <section id="sec-e2e" class="card">
+      <h2>3. Pipeline Completo de una CNN: Dibuja un Patrón y Observa Todas las Capas</h2>
+      <p class="subtitle">
+        Dibuja libremente en el lienzo 8×8 (o elige un patrón) para ver en tiempo real cómo <strong>4 filtros convolucionales</strong> extraen bordes verticales, horizontales y diagonales, cómo <strong>MaxPool</strong> los comprime, cómo <strong>Flatten</strong> los convierte en un vector de 36 números y cómo la capa densa con <strong>Softmax</strong> clasifica la figura.
+      </p>
+
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <span style="color:var(--muted);font-weight:600;">Cargar patrón:</span>
+          <button id="drawCross" class="btn">Cruz (+)</button>
+          <button id="drawSquare" class="btn">Cuadrado (□)</button>
+          <button id="drawDiag" class="btn">Diagonal (/)</button>
+          <button id="drawHoriz" class="btn">Horizontal (—)</button>
+          <button id="drawClear" class="btn">Limpiar</button>
+        </div>
+
+        <div class="toolbar-group">
+          <button id="btnTrainCNN" class="btn primary">⚡ Re-entrenar capa densa (Backprop en NumPy)</button>
+        </div>
+      </div>
+
+      <div class="cnn-grid">
+        <!-- Lienzo de dibujo 8x8 -->
+        <div class="panel-box" style="align-items:center;">
+          <strong style="font-size:0.85rem;">Entrada 8×8 (Dibuja aquí)</strong>
+          <canvas id="drawCanvas" class="sim-canvas" style="width: 196px; height: 196px; cursor: crosshair;"></canvas>
+          <div style="font-size:0.77rem;color:var(--muted);text-align:center;">
+            Clic / arrastra: pintar (1)<br/>Shift + clic: borrar (0)
+          </div>
+        </div>
+
+        <!-- Capas intermedias: 4 Conv+ReLU -> 4 MaxPool -> Flatten -->
+        <div class="panel-box">
+          <strong style="font-size:0.85rem;">Activaciones internas: Conv(4×3×3)+ReLU → MaxPool(2×2) → Flatten(36)</strong>
+          <canvas id="layersCanvas" class="sim-canvas" style="height: 220px;"></canvas>
+        </div>
+
+        <!-- Capa de salida Softmax -->
+        <div class="panel-box">
+          <strong style="font-size:0.85rem;">Capa Densa + Softmax (Salida)</strong>
+          <div id="probContainer" style="margin-top:4px;">
+            <div class="prob-row">
+              <div class="prob-header"><span>Cruz (+)</span><span id="pVal0" class="mono">0.0%</span></div>
+              <div class="bar-track"><div id="pBar0" class="bar-fill" style="width:0%;background:var(--primary);"></div></div>
+            </div>
+            <div class="prob-row">
+              <div class="prob-header"><span>Cuadrado (□)</span><span id="pVal1" class="mono">0.0%</span></div>
+              <div class="bar-track"><div id="pBar1" class="bar-fill" style="width:0%;background:var(--purple);"></div></div>
+            </div>
+            <div class="prob-row">
+              <div class="prob-header"><span>Diagonal (/)</span><span id="pVal2" class="mono">0.0%</span></div>
+              <div class="bar-track"><div id="pBar2" class="bar-fill" style="width:0%;background:var(--cyan);"></div></div>
+            </div>
+            <div class="prob-row">
+              <div class="prob-header"><span>Horizontal (—)</span><span id="pVal3" class="mono">0.0%</span></div>
+              <div class="bar-track"><div id="pBar3" class="bar-fill" style="width:0%;background:var(--warning);"></div></div>
+            </div>
+          </div>
+
+          <div style="border-top:1px solid var(--border);padding-top:8px;">
+            <div style="font-size:0.78rem;color:var(--muted);">Predicción ganadora:</div>
+            <div id="cnnPredLabel" style="font-size:1.05rem;font-weight:800;color:var(--success);">—</div>
+            <div id="cnnTrainNote" style="font-size:0.76rem;color:var(--muted);margin-top:4px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Ejecutado localmente en el navegador con <strong>PyScript 2026.7.2 + Pyodide + NumPy</strong> · Simulador interactivo de Redes Neuronales Convolucionales (CNN).
+    </footer>
+  </div>
+
+  <!-- Navegación ligera y tema -->
+  <script>
+    document.getElementById("btnTheme").addEventListener("click", () => {
+      document.documentElement.classList.toggle("dark");
+    });
+
+    const tabBtns = document.querySelectorAll(".tab-btn");
+    const sections = ["sec-conv", "sec-pool", "sec-e2e"];
+    tabBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        tabBtns.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.view;
+        sections.forEach(id => {
+          const el = document.getElementById(id);
+          if (target === "all" || target === id) el.classList.remove("hidden-section");
+          else el.classList.add("hidden-section");
+        });
+        window.dispatchEvent(new Event("resize"));
+      });
+    });
+  </script>
+
+  <!-- ==================================================================== -->
+  <!-- MOTOR DE CNN EN PYTHON + NUMPY (PYSCRIPT)                            -->
+  <!-- ==================================================================== -->
+  <script type="py" config='{"packages": ["numpy"]}'>
+import math
+import time
+import js
+import numpy as np
+from pyodide.ffi import create_proxy
+from pyscript import when
+
+doc = js.document
+win = js.window
+_PROXIES = []
+
+
+def get_palette():
+    cs = win.getComputedStyle(doc.documentElement)
+    is_dark = doc.documentElement.classList.contains("dark")
+    def cv(name, fb):
+        v = cs.getPropertyValue(name).strip()
+        return v if v else fb
+    return {
+        "dark": is_dark,
+        "bg": cv("--bg", "#f8fafc"),
+        "surface": cv("--surface", "#ffffff"),
+        "alt": cv("--surface-alt", "#f1f5f9"),
+        "border": cv("--border", "#cbd5e1"),
+        "fg": cv("--fg", "#0f172a"),
+        "muted": cv("--muted", "#475569"),
+        "primary": cv("--primary", "#2563eb"),
+        "success": cv("--success", "#16a34a"),
+        "error": cv("--error", "#dc2626"),
+        "warning": cv("--warning", "#d97706"),
+        "purple": cv("--purple", "#7c3aed"),
+        "cyan": cv("--cyan", "#0891b2"),
+    }
+
+
+def setup_canvas(cid):
+    c = doc.getElementById(cid)
+    rect = c.getBoundingClientRect()
+    w = max(120.0, float(rect.width))
+    h = max(80.0, float(rect.height))
+    dpr = float(win.devicePixelRatio or 1.0)
+    c.width = int(round(w * dpr))
+    c.height = int(round(h * dpr))
+    ctx = c.getContext("2d")
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    return c, ctx, w, h
+
+
+# ==============================================================================
+# OPERACIONES FUNDAMENTALES DE CNN EN NUMPY
+# ==============================================================================
+def make_pattern(kind):
+    img = np.zeros((8, 8), dtype=float)
+    if kind == "cross":
+        img[1:7, 3:5] = 1.0
+        img[3:5, 1:7] = 1.0
+    elif kind == "square":
+        img[1:7, 1] = 1.0; img[1:7, 6] = 1.0
+        img[1, 1:7] = 1.0; img[6, 1:7] = 1.0
+    elif kind == "diag":
+        for i in range(1, 7):
+            img[i, 7 - i] = 1.0
+            if 6 - i >= 0:
+                img[i, 6 - i] = 0.7
+    elif kind == "seven":
+        img[1, 1:7] = 1.0
+        for i in range(2, 7):
+            img[i, max(1, 7 - i)] = 1.0
+    elif kind == "stripes":
+        img[:, 1] = 1.0; img[:, 4] = 1.0; img[:, 6] = 1.0
+    elif kind == "horiz":
+        img[2, 1:7] = 1.0
+        img[5, 1:7] = 1.0
+    return img
+
+
+KERNELS = {
+    "sobel_x": np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], dtype=float),
+    "sobel_y": np.array([[-1, -2, -1], [0, 0, 0], [1, 2, 1]], dtype=float),
+    "laplace": np.array([[0, -1, 0], [-1, 4, -1], [0, -1, 0]], dtype=float),
+    "diag":    np.array([[-1, -1, 2], [-1, 2, -1], [2, -1, -1]], dtype=float),
+    "sharpen": np.array([[0, -1, 0], [-1, 5, -1], [0, -1, 0]], dtype=float),
+    "blur":    np.full((3, 3), 0.11, dtype=float),
+}
+
+
+def conv2d_full(img, kernel, pad=0, stride=1, use_relu=True):
+    if pad > 0:
+        padded = np.pad(img, ((pad, pad), (pad, pad)), mode="constant", constant_values=0.0)
+    else:
+        padded = img.copy()
+    H, W = padded.shape
+    kh, kw = kernel.shape
+    oh = (H - kh) // stride + 1
+    ow = (W - kw) // stride + 1
+    raw = np.zeros((oh, ow), dtype=float)
+    for r in range(oh):
+        for c in range(ow):
+            patch = padded[r * stride:r * stride + kh, c * stride:c * stride + kw]
+            raw[r, c] = float(np.sum(patch * kernel))
+    out = np.maximum(0.0, raw) if use_relu else raw.copy()
+    return padded, raw, out
+
+
+def pool2d_full(fmap, mode="max"):
+    H, W = fmap.shape
+    oh, ow = max(1, H // 2), max(1, W // 2)
+    out = np.zeros((oh, ow), dtype=float)
+    winners = {}
+    for r in range(oh):
+        for c in range(ow):
+            patch = fmap[r * 2:r * 2 + 2, c * 2:c * 2 + 2]
+            if mode == "max":
+                idx = int(np.argmax(patch))
+                wr, wc = r * 2 + (idx // 2), c * 2 + (idx % 2)
+                out[r, c] = float(patch[idx // 2, idx % 2])
+                winners[(r, c)] = (wr, wc)
+            else:
+                out[r, c] = float(np.mean(patch))
+    return out, winners
+
+
+def softmax(logits):
+    z = logits - np.max(logits)
+    ex = np.exp(z)
+    return ex / np.sum(ex)
+
+
+def heatmap_color(val, vmin, vmax, dark):
+    """Mapea un escalar a color legible (azul negativo, neutro cero, verde/ámbar positivo)."""
+    if abs(vmax - vmin) < 1e-6:
+        return "#1e293b" if dark else "#f1f5f9"
+    if val >= 0:
+        t = min(1.0, val / max(1e-6, abs(vmax)))
+        if dark:
+            r = int(20 + 25 * t); g = int(40 + 175 * t); b = int(55 + 80 * t)
+        else:
+            r = int(242 - 195 * t); g = int(248 - 75 * t); b = int(245 - 165 * t)
+    else:
+        t = min(1.0, abs(val) / max(1e-6, abs(vmin)))
+        if dark:
+            r = int(55 + 175 * t); g = int(30 + 25 * t); b = int(45 + 35 * t)
+        else:
+            r = int(250 - 30 * t); g = int(240 - 175 * t); b = int(240 - 175 * t)
+    return f"rgb({r},{g},{b})"
+
+
+# ==============================================================================
+# MÓDULO 1 & 2: ESTADO DE CONVOLUCIÓN Y POOLING
+# ==============================================================================
+conv = {
+    "img": make_pattern("cross"),
+    "kernel": KERNELS["sobel_x"].copy(),
+    "pad": 0,
+    "stride": 1,
+    "relu": True,
+    "padded": None,
+    "raw": None,
+    "fmap": None,
+    "step": 0,          # Posición actual en el barrido
+    "revealed": 1,      # Cuántas celdas del mapa de salida ya están calculadas
+    "playing": False,
+    "timer": 0.0,
+    "in_box": None,     # Coordenadas del lienzo de entrada para clic interactivo
+}
+
+pool = {
+    "mode": "max",
+    "out": None,
+    "winners": {},
+    "step": 0,
+    "revealed": 1,
+    "playing": False,
+    "timer": 0.0,
+}
+
+
+def sync_kernel_inputs():
+    for r in range(3):
+        for c in range(3):
+            doc.getElementById(f"k{r}{c}").value = f"{conv['kernel'][r, c]:.2g}"
+
+
+def recompute_conv_and_pool(keep_reveal=False):
+    conv["padded"], conv["raw"], conv["fmap"] = conv2d_full(
+        conv["img"], conv["kernel"], conv["pad"], conv["stride"], conv["relu"]
+    )
+    oh, ow = conv["fmap"].shape
+    total = oh * ow
+    if not keep_reveal:
+        conv["step"] = 0
+        conv["revealed"] = 1
+    else:
+        conv["step"] = min(conv["step"], total - 1)
+        conv["revealed"] = min(max(1, conv["revealed"]), total)
+
+    pool["out"], pool["winners"] = pool2d_full(conv["fmap"], pool["mode"])
+    p_total = pool["out"].size
+    if not keep_reveal:
+        pool["step"] = 0
+        pool["revealed"] = 1
+    else:
+        pool["step"] = min(pool["step"], p_total - 1)
+        pool["revealed"] = min(max(1, pool["revealed"]), p_total)
+
+    sync_conv_ui()
+    sync_pool_ui()
+    draw_conv()
+    draw_pool()
+
+
+def sync_conv_ui():
+    P, S = conv["pad"], conv["stride"]
+    H, W = conv["padded"].shape
+    oh, ow = conv["fmap"].shape
+    r, c = divmod(conv["step"], ow)
+
+    doc.getElementById("convPadDim").textContent = f"{H} × {W}"
+    doc.getElementById("convOutDim").textContent = f"{oh} × {ow}"
+    doc.getElementById("convPosStat").textContent = f"({r}, {c})"
+
+    z = float(conv["raw"][r, c])
+    a = float(conv["fmap"][r, c])
+    patch = conv["padded"][r * S:r * S + 3, c * S:c * S + 3]
+    terms = [f"({patch[i,j]:.1g}·{conv['kernel'][i,j]:+.1g})" for i in range(3) for j in range(3) if abs(patch[i,j] * conv["kernel"][i,j]) > 1e-4]
+    sum_str = " + ".join(terms[:5]) + (" + ..." if len(terms) > 5 else "") if terms else "0"
+
+    doc.getElementById("convEqReadout").textContent = f"O = ⌊(8 + 2·{P} − 3)/{S}⌋ + 1 = {oh}  |  Σ(I⊙K) = {sum_str}"
+    if conv["relu"]:
+        doc.getElementById("convValReadout").textContent = f"z = {z:+.2f}  →  ReLU(z) = {a:.2f}"
+    else:
+        doc.getElementById("convValReadout").textContent = f"z = {z:+.2f} (sin ReLU)"
+
+
+def draw_conv():
+    c = doc.getElementById("convCanvas")
+    rect = c.getBoundingClientRect()
+    W, H = float(rect.width), float(rect.height)
+    if W < 120 or H < 80 or conv["fmap"] is None:
+        return
+    ctx = c.getContext("2d")
+    C = get_palette()
+    ctx.clearRect(0, 0, W, H)
+    ctx.fillStyle = C["surface"]
+    ctx.fillRect(0, 0, W, H)
+
+    padded = conv["padded"]
+    fmap = conv["fmap"]
+    N_p = padded.shape[0]
+    O = fmap.shape[0]
+    S = conv["stride"]
+    P = conv["pad"]
+    cur_r, cur_c = divmod(conv["step"], O)
+
+    # Tres bloques horizontales: Entrada (izquierda), Kernel (centro), Feature Map (derecha)
+    pad_top = 32.0
+    avail_h = H - pad_top - 18.0
+    in_size = min(avail_h, W * 0.34)
+    out_size = min(avail_h, W * 0.30)
+    k_size = min(114.0, W * 0.16)
+
+    in_x = max(16.0, W * 0.04)
+    in_y = pad_top + (avail_h - in_size) / 2.0
+    k_x = (W - k_size) / 2.0
+    k_y = pad_top + (avail_h - k_size) / 2.0
+    out_x = W - out_size - max(16.0, W * 0.04)
+    out_y = pad_top + (avail_h - out_size) / 2.0
+
+    # Guardar caja de entrada real (sin padding) para clics del usuario
+    cell_in = in_size / N_p
+    conv["in_box"] = (in_x + P * cell_in, in_y + P * cell_in, cell_in)
+
+    # Títulos
+    ctx.font = "700 11.5px system-ui, sans-serif"
+    ctx.fillStyle = C["fg"]; ctx.textAlign = "center"
+    ctx.fillText(f"Imagen Entrada ({N_p}×{N_p})", in_x + in_size / 2.0, 18)
+    ctx.fillText("Kernel K (3×3)", k_x + k_size / 2.0, 18)
+    ctx.fillText(f"Feature Map ({O}×{O})", out_x + out_size / 2.0, 18)
+
+    # 1) Imagen de entrada + padding
+    for r in range(N_p):
+        for col in range(N_p):
+            v = float(padded[r, col])
+            is_pad = (r < P or r >= N_p - P or col < P or col >= N_p - P)
+            x0, y0 = in_x + col * cell_in, in_y + r * cell_in
+            if is_pad:
+                ctx.fillStyle = C["alt"]
+            else:
+                g = int(245 - v * 205) if not C["dark"] else int(25 + v * 205)
+                ctx.fillStyle = f"rgb({g},{g},{g})"
+            ctx.fillRect(x0, y0, cell_in, cell_in)
+            ctx.strokeStyle = C["border"]; ctx.lineWidth = 0.8
+            if is_pad: ctx.setLineDash([2, 2])
+            ctx.strokeRect(x0, y0, cell_in, cell_in)
+            ctx.setLineDash([])
+            if cell_in >= 20:
+                ctx.font = "600 9.5px ui-monospace, monospace"
+                ctx.fillStyle = C["muted"] if is_pad else ("#0f172a" if (v < 0.5 and not C["dark"]) or (v >= 0.5 and C["dark"]) else "#f8fafc")
+                ctx.textAlign = "center"; ctx.textBaseline = "middle"
+                ctx.fillText("0" if is_pad else f"{v:.1g}", x0 + cell_in / 2.0, y0 + cell_in / 2.0)
+
+    # Ventana deslizante (campo receptivo 3x3)
+    rx = in_x + cur_c * S * cell_in
+    ry = in_y + cur_r * S * cell_in
+    rw = 3 * cell_in
+    ctx.strokeStyle = C["primary"]; ctx.lineWidth = 2.8
+    ctx.strokeRect(rx, ry, rw, rw)
+    ctx.fillStyle = C["primary"]; ctx.globalAlpha = 0.14
+    ctx.fillRect(rx, ry, rw, rw); ctx.globalAlpha = 1.0
+
+    # 2) Kernel 3x3 en el centro con productos locales
+    cell_k = k_size / 3.0
+    kmax = max(1.0, float(np.max(np.abs(conv["kernel"]))))
+    for r in range(3):
+        for col in range(3):
+            kv = float(conv["kernel"][r, col])
+            x0, y0 = k_x + col * cell_k, k_y + r * cell_k
+            ctx.fillStyle = heatmap_color(kv, -kmax, kmax, C["dark"])
+            ctx.fillRect(x0, y0, cell_k, cell_k)
+            ctx.strokeStyle = C["border"]; ctx.lineWidth = 1.0
+            ctx.strokeRect(x0, y0, cell_k, cell_k)
+            ctx.font = "700 10.5px ui-monospace, monospace"
+            ctx.fillStyle = C["fg"]; ctx.textAlign = "center"; ctx.textBaseline = "middle"
+            ctx.fillText(f"{kv:+.1g}", x0 + cell_k / 2.0, y0 + cell_k / 2.0)
+
+    ctx.font = "700 16px system-ui"; ctx.fillStyle = C["muted"]; ctx.textAlign = "center"
+    ctx.fillText("∗", (in_x + in_size + k_x) / 2.0, k_y + k_size / 2.0)
+    ctx.fillText("=", (k_x + k_size + out_x) / 2.0, k_y + k_size / 2.0)
+
+    # 3) Mapa de características de salida
+    cell_out = out_size / O
+    vmin = float(np.min(fmap)); vmax = float(np.max(fmap))
+    if vmax == vmin: vmax = vmin + 1.0
+
+    for r in range(O):
+        for col in range(O):
+            idx = r * O + col
+            x0, y0 = out_x + col * cell_out, out_y + r * cell_out
+            if idx < conv["revealed"]:
+                val = float(fmap[r, col])
+                ctx.fillStyle = heatmap_color(val, vmin, vmax, C["dark"])
+                ctx.fillRect(x0, y0, cell_out, cell_out)
+                if cell_out >= 24:
+                    ctx.font = "600 9.5px ui-monospace, monospace"
+                    ctx.fillStyle = C["fg"]; ctx.textAlign = "center"; ctx.textBaseline = "middle"
+                    ctx.fillText(f"{val:.1f}", x0 + cell_out / 2.0, y0 + cell_out / 2.0)
+            else:
+                ctx.fillStyle = C["alt"]
+                ctx.fillRect(x0, y0, cell_out, cell_out)
+            ctx.strokeStyle = C["border"]; ctx.lineWidth = 0.8
+            ctx.strokeRect(x0, y0, cell_out, cell_out)
+
+    # Celda activa en salida + líneas de proyección
+    ox = out_x + cur_c * cell_out
+    oy = out_y + cur_r * cell_out
+    ctx.strokeStyle = C["warning"]; ctx.lineWidth = 2.8
+    ctx.strokeRect(ox, oy, cell_out, cell_out)
+
+    ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = C["primary"]; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.2
+    ctx.beginPath(); ctx.moveTo(rx + rw, ry); ctx.lineTo(k_x, k_y); ctx.stroke()
+    ctx.beginPath(); ctx.moveTo(rx + rw, ry + rw); ctx.lineTo(k_x, k_y + k_size); ctx.stroke()
+    ctx.strokeStyle = C["warning"]
+    ctx.beginPath(); ctx.moveTo(k_x + k_size, k_y); ctx.lineTo(ox, oy); ctx.stroke()
+    ctx.beginPath(); ctx.moveTo(k_x + k_size, k_y + k_size); ctx.lineTo(ox, oy + cell_out); ctx.stroke()
+    ctx.restore()
+
+
+def sync_pool_ui():
+    fmap = conv["fmap"]
+    pout = pool["out"]
+    oh, ow = pout.shape
+    r, c = divmod(pool["step"], ow)
+    patch = fmap[r * 2:r * 2 + 2, c * 2:c * 2 + 2]
+    res = float(pout[r, c])
+
+    in_n = fmap.size
+    out_n = pout.size
+    red = (1.0 - out_n / max(1, in_n)) * 100.0
+    doc.getElementById("poolInDim").textContent = f"{fmap.shape[0]} × {fmap.shape[1]} ({in_n} vals)"
+    doc.getElementById("poolOutDim").textContent = f"{oh} × {ow} ({out_n} vals)"
+    doc.getElementById("poolRedStat").textContent = f"−{red:.1f}%"
+
+    op_name = "max" if pool["mode"] == "max" else "promedio"
+    vals_txt = f"[{patch[0,0]:.2f}, {patch[0,1]:.2f}]\n[{patch[1,0]:.2f}, {patch[1,1]:.2f}]"
+    doc.getElementById("poolMathBox").textContent = (
+        f"Ventana 2×2 en ({r*2}:{r*2+2}, {c*2}:{c*2+2}):\n"
+        f"{vals_txt}\n\n"
+        f"→ {op_name} = {res:.2f}"
+    )
+
+
+def draw_pool():
+    c = doc.getElementById("poolCanvas")
+    rect = c.getBoundingClientRect()
+    W, H = float(rect.width), float(rect.height)
+    if W < 120 or H < 80 or pool["out"] is None:
+        return
+    ctx = c.getContext("2d")
+    C = get_palette()
+    ctx.clearRect(0, 0, W, H)
+    ctx.fillStyle = C["surface"]
+    ctx.fillRect(0, 0, W, H)
+
+    fmap = conv["fmap"]
+    pout = pool["out"]
+    Fin = fmap.shape[0]
+    Fout = pout.shape[0]
+    cur_r, cur_c = divmod(pool["step"], Fout)
+
+    pad_top = 30.0
+    avail_h = H - pad_top - 16.0
+    s_in = min(avail_h, W * 0.40)
+    s_out = min(avail_h * 0.78, W * 0.30)
+
+    x_in = max(22.0, W * 0.08)
+    y_in = pad_top + (avail_h - s_in) / 2.0
+    x_out = W - s_out - max(22.0, W * 0.08)
+    y_out = pad_top + (avail_h - s_out) / 2.0
+
+    ctx.font = "700 11.5px system-ui"; ctx.fillStyle = C["fg"]; ctx.textAlign = "center"
+    ctx.fillText(f"Feature Map ({Fin}×{Fin})", x_in + s_in / 2.0, 18)
+    ctx.fillText(f"{'Max' if pool['mode']=='max' else 'Avg'} Pool ({Fout}×{Fout})", x_out + s_out / 2.0, 18)
+
+    vmin, vmax = float(np.min(fmap)), float(np.max(fmap))
+    if vmax == vmin: vmax = vmin + 1.0
+
+    ci = s_in / Fin
+    for r in range(Fin):
+        for col in range(Fin):
+            val = float(fmap[r, col])
+            x0, y0 = x_in + col * ci, y_in + r * ci
+            ctx.fillStyle = heatmap_color(val, vmin, vmax, C["dark"])
+            ctx.fillRect(x0, y0, ci, ci)
+            ctx.strokeStyle = C["border"]; ctx.lineWidth = 0.8
+            ctx.strokeRect(x0, y0, ci, ci)
+            if ci >= 22:
+                ctx.font = "600 9.5px ui-monospace"; ctx.fillStyle = C["fg"]
+                ctx.textAlign = "center"; ctx.textBaseline = "middle"
+                ctx.fillText(f"{val:.1f}", x0 + ci / 2.0, y0 + ci / 2.0)
+
+    # Ventana 2x2 de pooling
+    wx, wy = x_in + cur_c * 2 * ci, y_in + cur_r * 2 * ci
+    ctx.strokeStyle = C["purple"]; ctx.lineWidth = 2.8
+    ctx.strokeRect(wx, wy, 2 * ci, 2 * ci)
+    if pool["mode"] == "max" and (cur_r, cur_c) in pool["winners"]:
+        wr, wc = pool["winners"][(cur_r, cur_c)]
+        ctx.strokeStyle = C["warning"]; ctx.lineWidth = 2.6
+        ctx.strokeRect(x_in + wc * ci + 2, y_in + wr * ci + 2, ci - 4, ci - 4)
+
+    # Flecha central
+    ctx.font = "700 18px system-ui"; ctx.fillStyle = C["purple"]; ctx.textAlign = "center"
+    ctx.fillText("→", (x_in + s_in + x_out) / 2.0, H / 2.0 + 4)
+
+    # Mapa tras pooling
+    co = s_out / Fout
+    for r in range(Fout):
+        for col in range(Fout):
+            idx = r * Fout + col
+            x0, y0 = x_out + col * co, y_out + r * co
+            if idx < pool["revealed"]:
+                val = float(pout[r, col])
+                ctx.fillStyle = heatmap_color(val, vmin, vmax, C["dark"])
+                ctx.fillRect(x0, y0, co, co)
+                ctx.font = "700 11px ui-monospace"; ctx.fillStyle = C["fg"]
+                ctx.textAlign = "center"; ctx.textBaseline = "middle"
+                ctx.fillText(f"{val:.1f}", x0 + co / 2.0, y0 + co / 2.0)
+            else:
+                ctx.fillStyle = C["alt"]; ctx.fillRect(x0, y0, co, co)
+            ctx.strokeStyle = C["border"]; ctx.lineWidth = 1.0
+            ctx.strokeRect(x0, y0, co, co)
+
+    ctx.strokeStyle = C["warning"]; ctx.lineWidth = 2.8
+    ctx.strokeRect(x_out + cur_c * co, y_out + cur_r * co, co, co)
+
+
+def conv_advance():
+    total = conv["fmap"].size
+    conv["step"] = (conv["step"] + 1) % total
+    conv["revealed"] = max(conv["revealed"], conv["step"] + 1)
+    if conv["step"] == 0:
+        conv["revealed"] = 1
+    sync_conv_ui()
+    draw_conv()
+
+
+def pool_advance():
+    total = pool["out"].size
+    pool["step"] = (pool["step"] + 1) % total
+    pool["revealed"] = max(pool["revealed"], pool["step"] + 1)
+    if pool["step"] == 0:
+        pool["revealed"] = 1
+    sync_pool_ui()
+    draw_pool()
+
+
+@when("change", "#imgPresetSelect")
+def _img_preset(e):
+    conv["img"] = make_pattern(e.target.value)
+    recompute_conv_and_pool(keep_reveal=False)
+
+@when("change", "#kernPresetSelect")
+def _kern_preset(e):
+    conv["kernel"] = KERNELS[e.target.value].copy()
+    sync_kernel_inputs()
+    recompute_conv_and_pool(keep_reveal=True)
+
+@when("change", "#padSelect")
+def _pad_sel(e):
+    conv["pad"] = int(e.target.value)
+    recompute_conv_and_pool(keep_reveal=False)
+
+@when("change", "#strideSelect")
+def _stride_sel(e):
+    conv["stride"] = int(e.target.value)
+    recompute_conv_and_pool(keep_reveal=False)
+
+@when("change", "#reluChk")
+def _relu_chk(e):
+    conv["relu"] = bool(e.target.checked)
+    recompute_conv_and_pool(keep_reveal=True)
+
+@when("click", "#convBtnStep")
+def _conv_step(e):
+    conv["playing"] = False
+    doc.getElementById("convBtnPlay").textContent = "▶ Animar"
+    conv_advance()
+
+@when("click", "#convBtnPlay")
+def _conv_play(e):
+    conv["playing"] = not conv["playing"]
+    doc.getElementById("convBtnPlay").textContent = "⏸ Pausar" if conv["playing"] else "▶ Animar"
+
+@when("click", "#convBtnFill")
+def _conv_fill(e):
+    conv["playing"] = False
+    doc.getElementById("convBtnPlay").textContent = "▶ Animar"
+    conv["revealed"] = conv["fmap"].size
+    conv["step"] = conv["fmap"].size - 1
+    sync_conv_ui()
+    draw_conv()
+
+@when("click", "#convBtnReset")
+def _conv_reset(e):
+    conv["playing"] = False
+    doc.getElementById("convBtnPlay").textContent = "▶ Animar"
+    recompute_conv_and_pool(keep_reveal=False)
+
+@when("click", "#btnShiftImg")
+def _shift_img(e):
+    conv["img"] = np.roll(conv["img"], shift=1, axis=1)
+    recompute_conv_and_pool(keep_reveal=True)
+
+@when("click", "#convCanvas")
+def _conv_canvas_click(e):
+    if conv["in_box"] is None:
+        return
+    c = doc.getElementById("convCanvas")
+    rect = c.getBoundingClientRect()
+    mx = float(e.clientX) - float(rect.left)
+    my = float(e.clientY) - float(rect.top)
+    bx, by, cell = conv["in_box"]
+    col = int((mx - bx) // cell)
+    row = int((my - by) // cell)
+    if 0 <= row < 8 and 0 <= col < 8:
+        conv["img"][row, col] = 0.0 if conv["img"][row, col] > 0.5 else 1.0
+        recompute_conv_and_pool(keep_reveal=True)
+
+for _kr in range(3):
+    for _kc in range(3):
+        def _mk_kcb(rr, cc):
+            def _cb(ev):
+                try:
+                    conv["kernel"][rr, cc] = float(ev.target.value)
+                    recompute_conv_and_pool(keep_reveal=True)
+                except Exception:
+                    pass
+            return _cb
+        _pk = create_proxy(_mk_kcb(_kr, _kc))
+        _PROXIES.append(_pk)
+        doc.getElementById(f"k{_kr}{_kc}").addEventListener("input", _pk)
+
+@when("change", "#poolTypeSelect")
+def _pool_type(e):
+    pool["mode"] = e.target.value
+    recompute_conv_and_pool(keep_reveal=True)
+
+@when("click", "#poolBtnStep")
+def _pool_step(e):
+    pool["playing"] = False
+    doc.getElementById("poolBtnPlay").textContent = "▶ Animar Pooling"
+    pool_advance()
+
+@when("click", "#poolBtnPlay")
+def _pool_play(e):
+    pool["playing"] = not pool["playing"]
+    doc.getElementById("poolBtnPlay").textContent = "⏸ Pausar" if pool["playing"] else "▶ Animar Pooling"
+
+@when("click", "#poolBtnFill")
+def _pool_fill(e):
+    pool["playing"] = False
+    doc.getElementById("poolBtnPlay").textContent = "▶ Animar Pooling"
+    pool["revealed"] = pool["out"].size
+    pool["step"] = pool["out"].size - 1
+    sync_pool_ui()
+    draw_pool()
+
+
+# ==============================================================================
+# MÓDULO 3: PIPELINE COMPLETO DE CNN CLASIFICADORA (4 FILTROS + SOFTMAX)
+# ==============================================================================
+CNN_CLASSES = ["Cruz (+)", "Cuadrado (□)", "Diagonal (/)", "Horizontal (—)"]
+CNN_FILTERS = [
+    ("Vert", np.array([[-1, 2, -1], [-1, 2, -1], [-1, 2, -1]], dtype=float)),
+    ("Horiz", np.array([[-1, -1, -1], [2, 2, 2], [-1, -1, -1]], dtype=float)),
+    ("Diag/", np.array([[-1, -1, 2], [-1, 2, -1], [2, -1, -1]], dtype=float)),
+    ("Esq",  np.array([[0, -1, 0], [-1, 4, -1], [0, -1, 0]], dtype=float)),
+]
+
+e2e = {
+    "img": make_pattern("cross"),
+    "W_dense": None,
+    "b_dense": None,
+    "fmaps": [],
+    "pmaps": [],
+    "flat": np.zeros(36),
+    "probs": np.full(4, 0.25),
+    "drawing": False,
+}
+
+
+def cnn_extract_features(img):
+    fmaps, pmaps = [], []
+    for _, k in CNN_FILTERS:
+        _, _, fm = conv2d_full(img, k, pad=0, stride=1, use_relu=True)  # 6x6
+        pm, _ = pool2d_full(fm, "max")                                   # 3x3
+        fmaps.append(fm)
+        pmaps.append(pm)
+    flat = np.concatenate([p.ravel() for p in pmaps])  # 4 * 9 = 36
+    norm = float(np.linalg.norm(flat))
+    if norm > 1e-6:
+        flat = flat / norm
+    return fmaps, pmaps, flat
+
+
+def train_cnn_head(epochs=220):
+    t0 = time.perf_counter()
+    rng = np.random.default_rng(123)
+    bases = [make_pattern("cross"), make_pattern("square"), make_pattern("diag"), make_pattern("horiz")]
+    X_list, y_list = [], []
+    for cls_idx, base in enumerate(bases):
+        for sh_r in (-1, 0, 1):
+            for sh_c in (-1, 0, 1):
+                shifted = np.roll(np.roll(base, sh_r, axis=0), sh_c, axis=1)
+                _, _, feat = cnn_extract_features(shifted)
+                X_list.append(feat)
+                y_list.append(cls_idx)
+                # Versión con ligero ruido
+                noisy = np.clip(shifted + rng.normal(0.0, 0.14, (8, 8)), 0.0, 1.0)
+                _, _, feat_n = cnn_extract_features(noisy)
+                X_list.append(feat_n)
+                y_list.append(cls_idx)
+
+    X = np.vstack(X_list)
+    Y_oh = np.eye(4)[np.array(y_list)]
+    W = rng.normal(0.0, 0.2, (36, 4))
+    b = np.zeros((1, 4))
+    eta = 1.4
+    n = float(len(X))
+
+    for _ in range(epochs):
+        logits = X @ W + b
+        logits -= np.max(logits, axis=1, keepdims=True)
+        ex = np.exp(logits)
+        probs = ex / np.sum(ex, axis=1, keepdims=True)
+        dz = (probs - Y_oh) / n
+        W -= eta * (X.T @ dz)
+        b -= eta * np.sum(dz, axis=0, keepdims=True)
+
+    e2e["W_dense"] = W
+    e2e["b_dense"] = b
+    ms = (time.perf_counter() - t0) * 1000.0
+    doc.getElementById("cnnTrainNote").textContent = f"Capa densa entrenada ({epochs} épocas, 72 muestras en {ms:.0f} ms)"
+    run_e2e_inference()
+
+
+def run_e2e_inference():
+    e2e["fmaps"], e2e["pmaps"], e2e["flat"] = cnn_extract_features(e2e["img"])
+    logits = (e2e["flat"] @ e2e["W_dense"] + e2e["b_dense"]).ravel()
+    e2e["probs"] = softmax(logits)
+
+    best = int(np.argmax(e2e["probs"]))
+    for i in range(4):
+        pct = float(e2e["probs"][i]) * 100.0
+        doc.getElementById(f"pVal{i}").textContent = f"{pct:.1f}%"
+        doc.getElementById(f"pBar{i}").style.width = f"{pct:.1f}%"
+    doc.getElementById("cnnPredLabel").textContent = f"{CNN_CLASSES[best]} ({e2e['probs'][best]*100:.1f}%)"
+
+    draw_pad()
+    draw_layers()
+
+
+def draw_pad():
+    c = doc.getElementById("drawCanvas")
+    rect = c.getBoundingClientRect()
+    W, H = float(rect.width), float(rect.height)
+    if W < 50: return
+    ctx = c.getContext("2d")
+    C = get_palette()
+    cell = W / 8.0
+    ctx.clearRect(0, 0, W, H)
+    for r in range(8):
+        for col in range(8):
+            v = float(e2e["img"][r, col])
+            g = int(246 - v * 215) if not C["dark"] else int(24 + v * 210)
+            ctx.fillStyle = f"rgb({g},{g},{g})"
+            ctx.fillRect(col * cell, r * cell, cell, cell)
+            ctx.strokeStyle = C["border"]; ctx.lineWidth = 0.8
+            ctx.strokeRect(col * cell, r * cell, cell, cell)
+
+
+def draw_layers():
+    c = doc.getElementById("layersCanvas")
+    rect = c.getBoundingClientRect()
+    W, H = float(rect.width), float(rect.height)
+    if W < 120 or H < 80 or not e2e["fmaps"]:
+        return
+    ctx = c.getContext("2d")
+    C = get_palette()
+    ctx.clearRect(0, 0, W, H)
+    ctx.fillStyle = C["surface"]
+    ctx.fillRect(0, 0, W, H)
+
+    # 4 columnas para los 4 filtros: arriba Conv+ReLU (6x6), abajo MaxPool (3x3), base Flatten (36)
+    col_w = W / 4.0
+    fm_sz = min(74.0, col_w - 22.0)
+    pm_sz = min(48.0, col_w - 34.0)
+
+    for idx in range(4):
+        cx = idx * col_w + col_w / 2.0
+        name = CNN_FILTERS[idx][0]
+        ctx.font = "700 10.5px system-ui"; ctx.fillStyle = C["fg"]; ctx.textAlign = "center"
+        ctx.fillText(f"F{idx+1}: {name}", cx, 14)
+
+        # Feature map 6x6
+        fm = e2e["fmaps"][idx]
+        vmax = max(1.0, float(np.max(fm)))
+        x0, y0 = cx - fm_sz / 2.0, 22.0
+        cs = fm_sz / 6.0
+        for r in range(6):
+            for col in range(6):
+                ctx.fillStyle = heatmap_color(float(fm[r, col]), 0.0, vmax, C["dark"])
+                ctx.fillRect(x0 + col * cs, y0 + r * cs, cs, cs)
+        ctx.strokeStyle = C["border"]; ctx.lineWidth = 1.0
+        ctx.strokeRect(x0, y0, fm_sz, fm_sz)
+
+        # Flecha a MaxPool
+        ctx.fillStyle = C["muted"]; ctx.font = "700 11px system-ui"
+        ctx.fillText("↓", cx, y0 + fm_sz + 11)
+
+        # Pooled map 3x3
+        pm = e2e["pmaps"][idx]
+        px0, py0 = cx - pm_sz / 2.0, y0 + fm_sz + 16.0
+        pcs = pm_sz / 3.0
+        for r in range(3):
+            for col in range(3):
+                ctx.fillStyle = heatmap_color(float(pm[r, col]), 0.0, vmax, C["dark"])
+                ctx.fillRect(px0 + col * pcs, py0 + r * pcs, pcs, pcs)
+        ctx.strokeStyle = C["purple"]; ctx.lineWidth = 1.2
+        ctx.strokeRect(px0, py0, pm_sz, pm_sz)
+
+    # Tira inferior del vector Flatten (36 valores)
+    flat_y = H - 30.0
+    flat_x = 14.0
+    flat_w = W - 28.0
+    cw = flat_w / 36.0
+    fmax = max(0.2, float(np.max(e2e["flat"])))
+    ctx.font = "600 10px system-ui"; ctx.fillStyle = C["muted"]; ctx.textAlign = "left"
+    ctx.fillText("Vector Flatten (36 características → Capa Densa):", flat_x, flat_y - 5)
+    for i in range(36):
+        ctx.fillStyle = heatmap_color(float(e2e["flat"][i]), 0.0, fmax, C["dark"])
+        ctx.fillRect(flat_x + i * cw, flat_y, cw - 0.6, 18.0)
+    ctx.strokeStyle = C["border"]; ctx.lineWidth = 1.0
+    ctx.strokeRect(flat_x, flat_y, flat_w, 18.0)
+
+
+def paint_draw_canvas(ev):
+    c = doc.getElementById("drawCanvas")
+    rect = c.getBoundingClientRect()
+    mx = float(ev.clientX) - float(rect.left)
+    my = float(ev.clientY) - float(rect.top)
+    cell = float(rect.width) / 8.0
+    col = int(mx // cell)
+    row = int(my // cell)
+    if 0 <= row < 8 and 0 <= col < 8:
+        e2e["img"][row, col] = 0.0 if ev.shiftKey else 1.0
+        run_e2e_inference()
+
+
+@when("mousedown", "#drawCanvas")
+def _draw_down(e):
+    e2e["drawing"] = True
+    paint_draw_canvas(e)
+
+@when("mousemove", "#drawCanvas")
+def _draw_move(e):
+    if e2e["drawing"]:
+        paint_draw_canvas(e)
+
+def _draw_up(e):
+    e2e["drawing"] = False
+
+_up_proxy = create_proxy(_draw_up)
+_PROXIES.append(_up_proxy)
+win.addEventListener("mouseup", _up_proxy)
+
+@when("click", "#drawCross")
+def _d_cross(e):
+    e2e["img"] = make_pattern("cross"); run_e2e_inference()
+
+@when("click", "#drawSquare")
+def _d_sq(e):
+    e2e["img"] = make_pattern("square"); run_e2e_inference()
+
+@when("click", "#drawDiag")
+def _d_diag(e):
+    e2e["img"] = make_pattern("diag"); run_e2e_inference()
+
+@when("click", "#drawHoriz")
+def _d_horiz(e):
+    e2e["img"] = make_pattern("horiz"); run_e2e_inference()
+
+@when("click", "#drawClear")
+def _d_clear(e):
+    e2e["img"] = np.zeros((8, 8), dtype=float); run_e2e_inference()
+
+@when("click", "#btnTrainCNN")
+def _retrain_cnn(e):
+    train_cnn_head(epochs=240)
+
+
+# ==============================================================================
+# BUCLE DE ANIMACIÓN Y RESIZE
+# ==============================================================================
+def resize_all(ev=None):
+    for cid in ("convCanvas", "poolCanvas", "drawCanvas", "layersCanvas"):
+        setup_canvas(cid)
+    draw_conv()
+    draw_pool()
+    draw_pad()
+    draw_layers()
+
+
+_last_ts = [float(win.performance.now())]
+
+def main_loop(now_ts):
+    dt = min(0.05, max(0.0, (float(now_ts) - _last_ts[0]) / 1000.0))
+    _last_ts[0] = float(now_ts)
+
+    if conv["playing"]:
+        conv["timer"] += dt
+        if conv["timer"] >= 0.16:
+            conv["timer"] = 0.0
+            conv_advance()
+
+    if pool["playing"]:
+        pool["timer"] += dt
+        if pool["timer"] >= 0.34:
+            pool["timer"] = 0.0
+            pool_advance()
+
+    win.requestAnimationFrame(_raf_proxy)
+
+
+_resize_proxy = create_proxy(resize_all)
+_raf_proxy = create_proxy(main_loop)
+_PROXIES.extend([_resize_proxy, _raf_proxy])
+win.addEventListener("resize", _resize_proxy)
+
+@when("click", "#btnTheme")
+def _theme_click(e):
+    draw_conv()
+    draw_pool()
+    draw_pad()
+    draw_layers()
+
+# Inicialización
+sync_kernel_inputs()
+recompute_conv_and_pool(keep_reveal=False)
+train_cnn_head(epochs=220)
+resize_all()
+
+status_el = doc.getElementById("pyStatus")
+status_el.classList.add("ready")
+doc.getElementById("pyStatusText").textContent = f"Python + NumPy {np.__version__} activos (PyScript)"
+
+win.requestAnimationFrame(_raf_proxy)
+  </script>
+</body>
+</html>

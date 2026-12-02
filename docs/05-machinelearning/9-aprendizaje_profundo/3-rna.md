@@ -69,7 +69,7 @@ Donde cada componente cumple una función específica:
 
 ### Simulación de RNA
 <iframe
-  src="/files/rna.html"
+  src="/ciencia-de-datos/files/rna.html"
   title="Demo interactiva de Backpropagation"
   width="100%"
   height="660"
@@ -88,6 +88,62 @@ La arquitectura interna (capas ocultas) de un Perceptrón Multicapa (*MLP*) func
 | **Neuronas en la capa de salida** | **1 neurona** (o $d$ neuronas si se predicen $d$ variables continuas simultáneamente).  | **1 neurona** que entrega la probabilidad de pertenecer a la clase positiva ($1$).  | **$K$ neuronas** (una por cada clase), utilizando etiquetas codificadas en formato *One-Hot Encoding*.  |
 | **Función de activación de salida** | **Lineal / Ninguna** (permite valores en $(-\infty ,+\infty )$), o *ReLU* si la salida debe ser estrictamente positiva.  | **Sigmoide** ($\sigma (z)=\frac{1}{1+{e}^{-z}}$), que comprime el resultado al rango $[0,1]$.  | **Softmax**, que transforma las salidas en una distribución de probabilidad donde todas suman $1$.  |
 | **Función de pérdida (*Loss*)** | Error Cuadrático Medio (**MSE**), Error Absoluto Medio (**MAE**) o pérdida **Huber** (robusta ante *outliers*).  | Entropía Cruzada Binaria (*Binary Cross-Entropy* / *Log-Loss*). | Entropía Cruzada Categórica (*Categorical Cross-Entropy*). |
+
+### Cantidad de capas y neuronas
+
+No existe una fórmula matemática cerrada que diga exactamente cuántas capas y neuronas necesita un problema: ambos son **hiperparámetros de arquitectura** que se establecen combinando **reglas de partida**, **diagnóstico de sesgo/varianza** y **validación empírica**.
+
+A continuación tienes la guía metodológica utilizada en ciencia de datos y *Deep Learning* (en línea con textos como *Hands-On Machine Learning* de A. Géron):
+
+
+#### Lo que SÍ está fijo por tu problema (entrada y salida)
+Antes de diseñar las capas ocultas, los extremos quedan determinados automáticamente:
+- **Capa de entrada:** número de variables predictoras ($n_{\text{features}}$) o dimensiones del tensor (por ejemplo, `alto × ancho × canales` en imágenes).
+- **Capa de salida:**
+  - **Regresión escalar:** `1` neurona (activación lineal).
+  - **Clasificación binaria:** `1` neurona (`Sigmoide`).
+  - **Clasificación multiclase ($K$ clases):** `K` neuronas (`Softmax`).
+
+
+
+#### Cómo definir la cantidad de capas ocultas (profundidad)
+
+| Complejidad del problema | Capas ocultas recomendadas | Criterio técnico |
+| :--- | :--- | :--- |
+| **Linealmente separable** | **0 capas** | Un perceptrón o regresión logística/lineal es suficiente. |
+| **Tabular simple / no linealidad suave** | **1 capa oculta** | Por el **Teorema de Aproximación Universal**, una sola capa oculta con suficientes neuronas puede aproximar cualquier función continua. |
+| **Tabular complejo** | **2 a 5 capas ocultas** | Apilar capas aprende representaciones jerárquicas usando exponencialmente menos neuronas que una sola capa muy ancha. *(Nota: en datos tabulares, conviene comparar también contra XGBoost o LightGBM).* |
+| **Imágenes, audio o texto** | **Decenas o cientos de capas** | No se diseñan desde cero: se usan arquitecturas especializadas (CNN, ResNets, Transformers) y **Transfer Learning** a partir de modelos preentrenados. |
+
+
+
+#### Cómo definir las neuronas por capa (anchura)
+- **Reglas prácticas de arranque (para datos tabulares):**
+  - Un buen punto inicial suele ubicarse entre el tamaño de entrada y el de salida, por ejemplo entre $\frac{1}{2} N_{\text{in}}$ y $2 N_{\text{in}}$, redondeado a potencias de 2 (`16, 32, 64, 128, 256`) por eficiencia de memoria y hardware.
+  - **Forma uniforme vs. embudo:** tradicionalmente se reducían las neuronas capa a capa en forma de pirámide (`128 → 64 → 32`). En la práctica moderna, usar el **mismo número de neuronas en todas las capas ocultas** (`64 → 64 → 64`) suele rendir igual de bien y reduce drásticamente el número de hiperparámetros a ajustar.
+- **Relación con la cantidad de datos:** evita que el total de parámetros entrenables supere en varios órdenes de magnitud al número de muestras disponibles (salvo que uses regularización fuerte o modelos preentrenados), ya que la red memorizará el ruido.
+
+
+
+#### El protocolo profesional paso a paso (método de «pantalones elásticos»)
+En lugar de intentar adivinar el tamaño exacto desde el inicio, el enfoque más efectivo en ingeniería de ML sigue 4 pasos:
+
+1. **Crea una línea base (*baseline*) mínima:** empieza con una arquitectura pequeña (por ejemplo, `1` o `2` capas ocultas de `32` neuronas) y verifica que el entrenamiento converge y supera un modelo simple.
+2. **Aumenta capacidad hasta sobreajustar:** si el error en entrenamiento sigue siendo alto, incrementa progresivamente neuronas y luego capas hasta comprobar que la red **sí es capaz de ajustar los datos de entrenamiento**.
+3. **Regulariza en lugar de recortar a ciegas:** una vez que la red tiene capacidad ligeramente sobrada, controla la generalización con **Early Stopping**, **Dropout**, **regularización L2/L1** y **Batch Normalization** (esto suele ser más rápido y robusto que afinar neurona por neurona).
+4. **Optimiza sobre validación:** si necesitas afinar la arquitectura, utiliza **búsqueda aleatoria (*Random Search*)** u **optimización bayesiana** (`Optuna`, `KerasTuner`) evaluando siempre sobre un conjunto de **validación** (o *k-fold cross-validation*), nunca sobre el conjunto de prueba (*test*).
+
+
+
+#### Tabla rápida de diagnóstico con curvas de aprendizaje
+
+| Síntoma observado | Diagnóstico | Acción sobre la arquitectura |
+| :--- | :--- | :--- |
+| Error **alto** en entrenamiento y **alto** en validación | **Subajuste (*Underfitting*)** | **Falta capacidad:** aumenta neuronas o capas ocultas, entrena más épocas o reduce la regularización. |
+| Error **muy bajo** en entrenamiento y **alto** en validación | **Sobreajuste (*Overfitting*)** | **Sobra capacidad (o faltan datos):** reduce neuronas/capas, añade más datos o aplica `Dropout`, `L2` y `Early Stopping`. |
+| Ambos errores **bajos** y cercanos entre sí | **Buen ajuste** | Arquitectura adecuada; puedes probar si una red más pequeña logra la misma métrica para ganar velocidad. |
+
+Si tienes un análisis o dataset específico en mente (tipo de datos, número de filas, columnas y objetivo), dime sus características y diseñamos juntos la arquitectura inicial y su estrategia de validación.
 
 
 ### Implementación
