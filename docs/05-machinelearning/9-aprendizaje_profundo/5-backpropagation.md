@@ -50,7 +50,7 @@ Para comprender qué es y cómo opera el algoritmo de **retropropagación (*Back
   src="/ciencia-de-datos/files/backpropagation.html"
   title="Demo interactiva de Backpropagation"
   width="100%"
-  height="680"
+  height="720"
   style={{ border: 1 }}
   allowFullScreen
 />

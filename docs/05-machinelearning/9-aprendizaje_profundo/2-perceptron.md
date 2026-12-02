@@ -61,23 +61,18 @@ Su arquitectura y flujo de procesamiento constan de cuatro elementos esenciales:
 </div>
 
 :::info[Ejecutar simulación]
-Descarga: [perceptron_pyscript.html](/files/perceptron_pyscript.html)
 
-En una carpeta, y luego accede a ella:
-```
-cd c:\proyectos\perceptron-lab
-python -m http.server 8000
-```
+<a target="_blank" href='/files/perceptron_pyscript.html'>**Simulación de Perceptron** en tu navegador. </a>
 
-Luego abre http://localhost:8000/perceptron_pyscript.html en tu navegador (requiere conexión a internet la primera vez para cargar PyScript y NumPy).
 :::
 
+
 <iframe
-  src="/ciencia-de-datos/files/backpropagation.html"
+  src="/ciencia-de-datos/files/perceptron.html"
   title="Demo interactiva"
   width="100%"
-  height="680"
-  style={{ border: 0 }}
+  height="720"
+  style={{ border: 1 }}
   allowFullScreen
 />
 
