@@ -24,7 +24,7 @@ Para que el algoritmo opere con eficiencia, es fundamental considerar tres propi
 ### Simulación
 
 <iframe
-  src="/ciencia-de-datos/files/descenso_gradiente_matematico.html"
+  src="/files/descenso_gradiente_matematico.html"
   title="Demo interactiva de Backpropagation"
   width="100%"
   height="720"

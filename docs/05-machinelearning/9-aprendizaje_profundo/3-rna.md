@@ -69,7 +69,7 @@ Donde cada componente cumple una función específica:
 
 ### Simulación de RNA
 <iframe
-  src="/ciencia-de-datos/files/rna.html"
+  src="/files/rna.html"
   title="Demo interactiva de Backpropagation"
   width="100%"
   height="660"

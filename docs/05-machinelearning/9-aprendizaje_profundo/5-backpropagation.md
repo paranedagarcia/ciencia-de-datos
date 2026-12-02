@@ -43,7 +43,7 @@ Para comprender qué es y cómo opera el algoritmo de **retropropagación (*Back
   4. Una vez que cada empleado conoce su grado exacto de desviación (su factor de error local **$\delta$**), ajusta la perilla de calibración de su máquina (los pesos y sesgos) mediante un paso de **Descenso de Gradiente**.
 
 <iframe
-  src="/ciencia-de-datos/files/backpropagation.html"
+  src="/files/backpropagation.html"
   title="Demo interactiva de Backpropagation"
   width="100%"
   height="560"
