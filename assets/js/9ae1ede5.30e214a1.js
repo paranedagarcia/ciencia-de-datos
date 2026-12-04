@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkciencia_de_datos=self.webpackChunkciencia_de_datos||[]).push([["2811"],{12919(e){e.exports=JSON.parse('{"metadata":{"permalink":"/ciencia-de-datos/blog","page":1,"postsPerPage":10,"totalPages":1,"totalCount":0,"blogDescription":"Blog","blogTitle":"Blog"}}')}}]);
