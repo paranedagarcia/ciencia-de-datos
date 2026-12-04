@@ -1,7 +1,7 @@
 ---
 id: rna-ejemplos
 title: "Ejemplos RNA"
-sidebar_label: "📄 Ejemplos RNA"
+sidebar_label: "📄 Ejemplos de RNA"
 description: "Ejemplos de uso de redes neuronales"
 hide_title: true
 ---
