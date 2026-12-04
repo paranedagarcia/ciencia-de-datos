@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkciencia_de_datos=self.webpackChunkciencia_de_datos||[]).push([["8620"],{28391(e,c,a){a.d(c,{createInfoServices:()=>s.v});var s=a(6491);a(51400)}}]);

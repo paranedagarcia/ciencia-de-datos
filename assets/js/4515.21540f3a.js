@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkciencia_de_datos=self.webpackChunkciencia_de_datos||[]).push([["4515"],{48478(e,a,c){c.d(a,{createWardleyServices:()=>s.J});var s=c(88937);c(51400)}}]);

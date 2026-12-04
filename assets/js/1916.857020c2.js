@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkciencia_de_datos=self.webpackChunkciencia_de_datos||[]).push([["1916"],{47671(e,a,c){c.d(a,{createTreemapServices:()=>s.d});var s=c(14687);c(51400)}}]);

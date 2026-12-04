@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkciencia_de_datos=self.webpackChunkciencia_de_datos||[]).push([["106"],{94578(e,a,s){s.d(a,{A:()=>i}),s(96540);var c=s(799),t=s(50773),d=s(57250);let i={...c.A,Tabs:t.A,TabItem:d.A}}}]);

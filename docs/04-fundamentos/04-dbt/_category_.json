@@ -1,8 +1,0 @@
-{
-  "label": "📁 Data Build Tool",
-  "link": {
-    "type": "generated-index",
-    "description": "dbt (Data Build Tool), incluyendo modelado, transformación y gestión de datos.",
-    "slug": "/dbt"
-  }
-}

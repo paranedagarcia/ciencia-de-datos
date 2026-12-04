@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkciencia_de_datos=self.webpackChunkciencia_de_datos||[]).push([["2246"],{64229(e,c,a){a.d(c,{createCynefinServices:()=>s.t});var s=a(63486);a(51400)}}]);
