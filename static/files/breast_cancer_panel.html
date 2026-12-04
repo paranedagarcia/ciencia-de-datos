@@ -1,0 +1,2392 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Breast Cancer Wisconsin — Panel Interactivo de Clasificación (PyScript)</title>
+
+  <!-- PyScript 2026.7.2 -->
+  <link rel="stylesheet" href="https://pyscript.net/releases/2026.7.2/core.css" />
+  <script type="module" src="https://pyscript.net/releases/2026.7.2/core.js"></script>
+
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+
+      --malignant: #e11d48;
+      --malignant-soft: #fff1f2;
+      --malignant-border: #fecdd3;
+
+      --benign: #059669;
+      --benign-soft: #ecfdf5;
+      --benign-border: #a7f3d0;
+
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* Overlay de carga inicial */
+    #loading-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(244, 247, 251, 0.96);
+      backdrop-filter: blur(6px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 24px;
+      text-align: center;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    #loading-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid #dbeafe;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .loading-sub {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      max-width: 460px;
+    }
+
+    /* Barra superior */
+    header.topbar {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #1e3a5f 100%);
+      color: #f8fafc;
+      padding: 18px 28px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6, #e11d48);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .header-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #f1f5f9;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .dot-mal { background: #fb7185; }
+    .dot-ben { background: #34d399; }
+    .dot-py  { background: #60a5fa; }
+
+    /* Layout principal */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 320px minmax(0, 1fr);
+      gap: 22px;
+      max-width: 1620px;
+      margin: 0 auto;
+      padding: 22px 24px 40px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+        padding: 16px;
+      }
+    }
+
+    /* Sidebar de controles */
+    aside.sidebar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      position: sticky;
+      top: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    @media (max-width: 1024px) {
+      aside.sidebar {
+        position: static;
+      }
+    }
+
+    .panel-section-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-soft);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .control-group:last-of-type {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .val-badge {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 1px 7px;
+      border-radius: 6px;
+    }
+
+    select, input[type="number"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    select:focus, input[type="number"]:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .threshold-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+    }
+
+    .threshold-box .val-badge {
+      color: var(--malignant);
+      background: var(--malignant-soft);
+    }
+
+    .threshold-hint {
+      font-size: 0.74rem;
+      color: var(--text-soft);
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+
+    .hp-block {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--surface-alt);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .hp-block.active {
+      display: flex;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-size: 0.86rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-alt);
+      border-color: var(--text-soft);
+    }
+
+    .btn-sm {
+      width: auto;
+      padding: 7px 12px;
+      font-size: 0.8rem;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .status-note {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+
+    .error-banner {
+      display: none;
+      background: var(--malignant-soft);
+      border: 1px solid var(--malignant-border);
+      color: #9f1239;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      margin-bottom: 14px;
+      white-space: pre-wrap;
+    }
+
+    .error-banner.visible {
+      display: block;
+    }
+
+    /* Área principal */
+    main.content {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    /* Aviso clínico */
+    .convention-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--malignant);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .convention-bar strong {
+      color: var(--text);
+    }
+
+    #model-runtime-badge {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-soft);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 1360px) {
+      .kpi-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--primary);
+    }
+
+    .kpi-card.accent-mal::before { background: var(--malignant); }
+    .kpi-card.accent-ben::before { background: var(--benign); }
+    .kpi-card.accent-warn::before { background: var(--warning); }
+
+    .kpi-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-value {
+      font-size: 1.48rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    /* Pestañas */
+    .tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 6px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tab-btn {
+      flex: 1;
+      min-width: 135px;
+      padding: 9px 14px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .tab-btn:hover {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.22);
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    /* Tarjetas y Grillas de gráficos */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .card-subtitle {
+      font-size: 0.78rem;
+      color: var(--text-soft);
+      margin-top: 2px;
+    }
+
+    .plot-container {
+      width: 100%;
+      min-height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    .plot-container img {
+      width: 100%;
+      height: auto;
+      display: block;
+      max-height: 440px;
+      object-fit: contain;
+    }
+
+    .plot-placeholder {
+      font-size: 0.85rem;
+      color: var(--text-soft);
+      padding: 40px 16px;
+      text-align: center;
+    }
+
+    /* Tablas */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+    }
+
+    table.data-table th,
+    table.data-table td {
+      padding: 9px 12px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.data-table th:first-child,
+    table.data-table td:first-child {
+      text-align: left;
+    }
+
+    table.data-table thead th {
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    table.data-table tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    .tag-mal {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: var(--malignant-soft);
+      color: var(--malignant);
+      border: 1px solid var(--malignant-border);
+    }
+
+    .tag-ben {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: var(--benign-soft);
+      color: var(--benign);
+      border: 1px solid var(--benign-border);
+    }
+
+    .row-highlight {
+      background: #eff6ff !important;
+      font-weight: 600;
+    }
+
+    /* Controles inline EDA y Simulador */
+    .inline-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: end;
+    }
+
+    .inline-controls .field {
+      min-width: 210px;
+      flex: 1;
+    }
+
+    /* Simulador What-If */
+    .sim-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(290px, 0.85fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .sim-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 16px;
+    }
+
+    @media (max-width: 640px) {
+      .sliders-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .sim-slider-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .sim-slider-card label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sim-range-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      color: var(--text-soft);
+      font-family: var(--font-mono);
+    }
+
+    .pred-result-box {
+      border-radius: var(--radius);
+      padding: 20px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .pred-verdict {
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      text-align: center;
+      border: 1px solid var(--border);
+    }
+
+    .pred-verdict.is-mal {
+      background: var(--malignant-soft);
+      border-color: var(--malignant-border);
+      color: #9f1239;
+    }
+
+    .pred-verdict.is-ben {
+      background: var(--benign-soft);
+      border-color: var(--benign-border);
+      color: #065f46;
+    }
+
+    .pred-verdict .verdict-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+      opacity: 0.85;
+    }
+
+    .pred-verdict .verdict-main {
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .prob-bar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .prob-bar-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .prob-track {
+      height: 14px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .prob-fill-mal {
+      height: 100%;
+      background: linear-gradient(90deg, #fb7185, #e11d48);
+      transition: width 0.2s ease;
+    }
+
+    .prob-fill-ben {
+      height: 100%;
+      background: linear-gradient(90deg, #34d399, #059669);
+      transition: width 0.2s ease;
+    }
+
+    .threshold-marker {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #0f172a;
+    }
+
+    .sim-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .real-label-chip {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+
+    footer.app-footer {
+      max-width: 1620px;
+      margin: 0 auto;
+      padding: 0 24px 28px;
+      font-size: 0.77rem;
+      color: var(--text-soft);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Pantalla de carga mientras arranca Pyodide + scikit-learn -->
+  <div id="loading-overlay">
+    <div class="spinner"></div>
+    <div class="loading-title">Iniciando entorno científico en el navegador</div>
+    <div id="loading-status" class="loading-sub">
+      Cargando PyScript (Pyodide) y descargando scikit-learn, pandas, numpy y matplotlib. La primera carga puede tardar unos segundos...
+    </div>
+  </div>
+
+  <!-- Encabezado -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">BC</div>
+      <div>
+        <h1>Breast Cancer Wisconsin — Panel de Clasificación</h1>
+        <p>Análisis interactivo con scikit-learn, validación cruzada, ajuste de umbral y simulador clínico en PyScript</p>
+      </div>
+    </div>
+    <div class="header-badges">
+      <span class="pill"><span class="dot dot-py"></span>569 muestras · 30 variables</span>
+      <span class="pill"><span class="dot dot-mal"></span>212 Malignos (37.3%)</span>
+      <span class="pill"><span class="dot dot-ben"></span>357 Benignos (62.7%)</span>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <!-- Barra lateral de configuración -->
+    <aside class="sidebar">
+      <div class="control-group">
+        <div class="panel-section-title">1. Modelo de clasificación</div>
+
+        <div class="field">
+          <label for="model-select">Algoritmo</label>
+          <select id="model-select">
+            <option value="logreg" selected>Regresión Logística (LogisticRegression)</option>
+            <option value="rf">Random Forest (RandomForestClassifier)</option>
+            <option value="svm">Support Vector Machine (SVC)</option>
+            <option value="knn">K-Nearest Neighbors (KNeighborsClassifier)</option>
+            <option value="gb">Gradient Boosting (GradientBoostingClassifier)</option>
+            <option value="dt">Árbol de Decisión (DecisionTreeClassifier)</option>
+          </select>
+        </div>
+
+        <!-- Hiperparámetros: Regresión Logística -->
+        <div id="hp-logreg" class="hp-block active">
+          <div class="field">
+            <label for="lr-c">Regularización (C) <span id="lr-c-val" class="val-badge">1.00</span></label>
+            <input id="lr-c" type="range" min="-2" max="2" step="0.25" value="0" />
+          </div>
+          <div class="field">
+            <label for="lr-solver">Solver</label>
+            <select id="lr-solver">
+              <option value="lbfgs" selected>lbfgs</option>
+              <option value="liblinear">liblinear</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Hiperparámetros: Random Forest -->
+        <div id="hp-rf" class="hp-block">
+          <div class="field">
+            <label for="rf-trees">Árboles (n_estimators) <span id="rf-trees-val" class="val-badge">150</span></label>
+            <input id="rf-trees" type="range" min="20" max="300" step="10" value="150" />
+          </div>
+          <div class="field">
+            <label for="rf-depth">Profundidad máx. <span id="rf-depth-val" class="val-badge">Sin límite</span></label>
+            <input id="rf-depth" type="range" min="0" max="20" step="1" value="0" />
+          </div>
+        </div>
+
+        <!-- Hiperparámetros: SVM -->
+        <div id="hp-svm" class="hp-block">
+          <div class="field">
+            <label for="svm-kernel">Kernel</label>
+            <select id="svm-kernel">
+              <option value="rbf" selected>RBF (Gaussiano)</option>
+              <option value="linear">Lineal</option>
+              <option value="poly">Polinómico (grado 3)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="svm-c">Penalización (C) <span id="svm-c-val" class="val-badge">1.00</span></label>
+            <input id="svm-c" type="range" min="-2" max="2" step="0.25" value="0" />
+          </div>
+        </div>
+
+        <!-- Hiperparámetros: KNN -->
+        <div id="hp-knn" class="hp-block">
+          <div class="field">
+            <label for="knn-k">Vecinos (k) <span id="knn-k-val" class="val-badge">7</span></label>
+            <input id="knn-k" type="range" min="1" max="31" step="2" value="7" />
+          </div>
+          <div class="field">
+            <label for="knn-weights">Ponderación</label>
+            <select id="knn-weights">
+              <option value="uniform" selected>Uniforme</option>
+              <option value="distance">Por distancia</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Hiperparámetros: Gradient Boosting -->
+        <div id="hp-gb" class="hp-block">
+          <div class="field">
+            <label for="gb-trees">Estimadores <span id="gb-trees-val" class="val-badge">100</span></label>
+            <input id="gb-trees" type="range" min="20" max="200" step="10" value="100" />
+          </div>
+          <div class="field">
+            <label for="gb-lr">Learning rate <span id="gb-lr-val" class="val-badge">0.10</span></label>
+            <input id="gb-lr" type="range" min="0.02" max="0.40" step="0.02" value="0.10" />
+          </div>
+          <div class="field">
+            <label for="gb-depth">Profundidad máx. <span id="gb-depth-val" class="val-badge">3</span></label>
+            <input id="gb-depth" type="range" min="1" max="6" step="1" value="3" />
+          </div>
+        </div>
+
+        <!-- Hiperparámetros: Árbol de Decisión -->
+        <div id="hp-dt" class="hp-block">
+          <div class="field">
+            <label for="dt-depth">Profundidad máx. <span id="dt-depth-val" class="val-badge">5</span></label>
+            <input id="dt-depth" type="range" min="1" max="15" step="1" value="5" />
+          </div>
+          <div class="field">
+            <label for="dt-criterion">Criterio</label>
+            <select id="dt-criterion">
+              <option value="gini" selected>Gini</option>
+              <option value="entropy">Entropía</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="panel-section-title">2. Preprocesamiento y partición</div>
+
+        <div class="field">
+          <label for="scaler-select">Escalado de variables</label>
+          <select id="scaler-select">
+            <option value="standard" selected>StandardScaler (media 0, std 1)</option>
+            <option value="minmax">MinMaxScaler (rango 0 a 1)</option>
+            <option value="none">Sin escalado</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="test-size">Tamaño de prueba (test) <span id="test-size-val" class="val-badge">25%</span></label>
+          <input id="test-size" type="range" min="15" max="40" step="5" value="25" />
+        </div>
+
+        <div class="field">
+          <label for="random-seed">Semilla aleatoria (random_state)</label>
+          <input id="random-seed" type="number" min="0" max="9999" value="42" />
+        </div>
+
+        <button id="train-btn" class="btn btn-primary" type="button">
+          Entrenar y evaluar modelo
+        </button>
+      </div>
+
+      <div class="control-group">
+        <div class="panel-section-title">3. Umbral de decisión (tiempo real)</div>
+        <div class="threshold-box">
+          <div class="field">
+            <label for="threshold-slider">
+              Umbral P(Maligno)
+              <span id="threshold-val" class="val-badge">0.50</span>
+            </label>
+            <input id="threshold-slider" type="range" min="0.05" max="0.95" step="0.01" value="0.50" />
+          </div>
+          <p class="threshold-hint">
+            Bajar el umbral aumenta la <strong>sensibilidad</strong> (reduce falsos negativos en tumores malignos) a cambio de más falsos positivos. Se actualiza al instante sin reentrenar.
+          </p>
+        </div>
+      </div>
+
+      <div id="sidebar-status" class="status-note">
+        Listo para entrenar. Todo el cálculo se ejecuta localmente en tu navegador con PyScript.
+      </div>
+    </aside>
+
+    <!-- Contenido principal -->
+    <main class="content">
+      <div id="error-banner" class="error-banner"></div>
+
+      <!-- <div class="convention-bar">
+        <div>
+          <strong>Convención clínica:</strong> Clase positiva = <span class="tag-mal">Maligno (1)</span> y clase negativa = <span class="tag-ben">Benigno (0)</span>.
+          <em>(Invertida respecto al target original de scikit-learn donde 0=malignant y 1=benign para que Recall mida la detección de cáncer.)</em>
+        </div>
+        <span id="model-runtime-badge">Sin entrenar</span>
+      </div> -->
+
+      <!-- Tarjetas KPI -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Exactitud (Test)</span>
+          <span id="kpi-acc" class="kpi-value">--</span>
+          <span id="kpi-cv" class="kpi-sub">CV 5-fold: --</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">ROC-AUC</span>
+          <span id="kpi-auc" class="kpi-value">--</span>
+          <span id="kpi-ap" class="kpi-sub">PR-AUC (AP): --</span>
+        </div>
+        <div class="kpi-card accent-mal">
+          <span class="kpi-label">Sensibilidad (Maligno)</span>
+          <span id="kpi-recall" class="kpi-value">--</span>
+          <span id="kpi-fn" class="kpi-sub">Falsos negativos: --</span>
+        </div>
+        <div class="kpi-card accent-mal">
+          <span class="kpi-label">Precisión (Maligno)</span>
+          <span id="kpi-prec" class="kpi-value">--</span>
+          <span id="kpi-fp" class="kpi-sub">Falsos positivos: --</span>
+        </div>
+        <div class="kpi-card accent-warn">
+          <span class="kpi-label">F1-Score (Maligno)</span>
+          <span id="kpi-f1" class="kpi-value">--</span>
+          <span id="kpi-thr-note" class="kpi-sub">Umbral: 0.50</span>
+        </div>
+        <div class="kpi-card accent-ben">
+          <span class="kpi-label">Especificidad (Benigno)</span>
+          <span id="kpi-spec" class="kpi-value">--</span>
+          <span id="kpi-split-note" class="kpi-sub">Test: -- muestras</span>
+        </div>
+      </section>
+
+      <!-- Barra de pestañas -->
+      <nav class="tabs-bar" role="tablist">
+        <button class="tab-btn active" data-tab="tab-eval" type="button">Evaluación del modelo</button>
+        <button class="tab-btn" data-tab="tab-features" type="button">Importancia y PCA</button>
+        <button class="tab-btn" data-tab="tab-eda" type="button">Exploración (EDA)</button>
+        <button class="tab-btn" data-tab="tab-compare" type="button">Comparativa de modelos</button>
+        <button class="tab-btn" data-tab="tab-sim" type="button">Simulador clínico</button>
+      </nav>
+
+      <!-- PESTAÑA 1: Evaluación del modelo -->
+      <section id="tab-eval" class="tab-panel active">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Matriz de confusión (Test)</div>
+                <div class="card-subtitle">Recuento y porcentaje respecto al total de prueba según el umbral activo</div>
+              </div>
+            </div>
+            <div id="plot-cm" class="plot-container">
+              <span class="plot-placeholder">Generando matriz de confusión...</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Distribución de probabilidades P(Maligno)</div>
+                <div class="card-subtitle">Separación entre casos reales Benignos y Malignos con línea de umbral</div>
+              </div>
+            </div>
+            <div id="plot-proba" class="plot-container">
+              <span class="plot-placeholder">Generando distribución de probabilidades...</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Curva ROC</div>
+                <div class="card-subtitle">Compromiso entre tasa de verdaderos positivos y falsos positivos</div>
+              </div>
+            </div>
+            <div id="plot-roc" class="plot-container">
+              <span class="plot-placeholder">Generando curva ROC...</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Curva Precision-Recall</div>
+                <div class="card-subtitle">Desempeño sobre la clase Maligno para todos los umbrales posibles</div>
+              </div>
+            </div>
+            <div id="plot-pr" class="plot-container">
+              <span class="plot-placeholder">Generando curva Precision-Recall...</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Reporte de clasificación detallado</div>
+              <div class="card-subtitle">Métricas por clase y promedios en el conjunto de prueba</div>
+            </div>
+          </div>
+          <div id="classification-report-wrap" class="table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- PESTAÑA 2: Importancia y PCA -->
+      <section id="tab-features" class="tab-panel">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Top 15 características más influyentes</div>
+                <div id="feat-imp-subtitle" class="card-subtitle">Método según el modelo seleccionado</div>
+              </div>
+            </div>
+            <div id="plot-importance" class="plot-container">
+              <span class="plot-placeholder">Calculando importancia de variables...</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Proyección PCA 2D y errores en Test</div>
+                <div class="card-subtitle">Componentes principales (estandarizados) resaltando falsos negativos y falsos positivos</div>
+              </div>
+            </div>
+            <div id="plot-pca" class="plot-container">
+              <span class="plot-placeholder">Generando proyección PCA...</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PESTAÑA 3: Exploración (EDA) -->
+      <section id="tab-eda" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Explorador bivariado del dataset</div>
+              <div class="card-subtitle">Selecciona dos características nucleares de las biopsias para inspeccionar su separabilidad</div>
+            </div>
+          </div>
+          <div class="inline-controls">
+            <div class="field">
+              <label for="eda-x">Característica X (eje horizontal y distribución)</label>
+              <select id="eda-x"></select>
+            </div>
+            <div class="field">
+              <label for="eda-y">Característica Y (eje vertical en dispersión)</label>
+              <select id="eda-y"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Dispersión: X vs. Y por diagnóstico</div>
+                <div class="card-subtitle">Distribución conjunta de las 569 observaciones</div>
+              </div>
+            </div>
+            <div id="plot-eda-scatter" class="plot-container">
+              <span class="plot-placeholder">Generando gráfico de dispersión...</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Distribución de la característica X</div>
+                <div class="card-subtitle">Histograma comparativo entre tumores Benignos y Malignos</div>
+              </div>
+            </div>
+            <div id="plot-eda-dist" class="plot-container">
+              <span class="plot-placeholder">Generando distribución...</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Correlación (Top 10 variables con el diagnóstico)</div>
+                <div class="card-subtitle">Matriz de correlación de Pearson entre las variables más asociadas a malignidad</div>
+              </div>
+            </div>
+            <div id="plot-eda-corr" class="plot-container">
+              <span class="plot-placeholder">Generando mapa de calor...</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Estadísticas descriptivas por clase</div>
+                <div class="card-subtitle">Resumen numérico de las características seleccionadas (X e Y)</div>
+              </div>
+            </div>
+            <div id="eda-stats-wrap" class="table-wrap"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PESTAÑA 4: Comparativa de modelos -->
+      <section id="tab-compare" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Benchmark de clasificadores</div>
+              <div class="card-subtitle">Evalúa los 6 algoritmos con el mismo escalado, tamaño de prueba, semilla y umbral actual</div>
+            </div>
+            <button id="benchmark-btn" class="btn btn-primary btn-sm" type="button">
+              Ejecutar comparativa (6 modelos)
+            </button>
+          </div>
+          <div id="benchmark-table-wrap" class="table-wrap">
+            <p class="plot-placeholder">Pulsa «Ejecutar comparativa (6 modelos)» para entrenar y comparar todos los clasificadores.</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Curvas ROC comparadas</div>
+                <div class="card-subtitle">Comparación directa de discriminación global entre algoritmos</div>
+              </div>
+            </div>
+            <div id="plot-bench-roc" class="plot-container">
+              <span class="plot-placeholder">Ejecuta la comparativa para visualizar las curvas ROC.</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Métricas por clasificador</div>
+                <div class="card-subtitle">Exactitud, Sensibilidad (Maligno), F1 y ROC-AUC en conjunto de prueba</div>
+              </div>
+            </div>
+            <div id="plot-bench-bars" class="plot-container">
+              <span class="plot-placeholder">Ejecuta la comparativa para visualizar el resumen de métricas.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PESTAÑA 5: Simulador clínico (What-If) -->
+      <section id="tab-sim" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Simulador interactivo de predicción (What-If)</div>
+              <div class="card-subtitle">Modifica las 10 variables con mayor correlación con malignidad (las 20 restantes conservan el valor del caso cargado o la mediana)</div>
+            </div>
+            <div class="sim-actions">
+              <button id="sim-load-mal" class="btn btn-secondary btn-sm" type="button">Cargar caso Maligno (test)</button>
+              <button id="sim-load-ben" class="btn btn-secondary btn-sm" type="button">Cargar caso Benigno (test)</button>
+              <button id="sim-reset-med" class="btn btn-secondary btn-sm" type="button">Restablecer a medianas</button>
+            </div>
+          </div>
+
+          <div class="sim-layout">
+            <div id="sim-sliders" class="sliders-grid"></div>
+
+            <div class="pred-result-box">
+              <div id="sim-verdict" class="pred-verdict is-ben">
+                <div class="verdict-label">Diagnóstico estimado por el modelo</div>
+                <div id="sim-verdict-text" class="verdict-main">--</div>
+              </div>
+
+              <div class="prob-bar-wrap">
+                <div class="prob-bar-header">
+                  <span style="color: var(--malignant);">Probabilidad Maligno</span>
+                  <span id="sim-prob-mal" style="font-family: var(--font-mono);">--</span>
+                </div>
+                <div class="prob-track">
+                  <div id="sim-bar-mal" class="prob-fill-mal" style="width: 0%;"></div>
+                  <div id="sim-thr-marker" class="threshold-marker" style="left: 50%;" title="Umbral actual"></div>
+                </div>
+              </div>
+
+              <div class="prob-bar-wrap">
+                <div class="prob-bar-header">
+                  <span style="color: var(--benign);">Probabilidad Benigno</span>
+                  <span id="sim-prob-ben" style="font-family: var(--font-mono);">--</span>
+                </div>
+                <div class="prob-track">
+                  <div id="sim-bar-ben" class="prob-fill-ben" style="width: 0%;"></div>
+                </div>
+              </div>
+
+              <div id="sim-context-info" class="real-label-chip">
+                Caso base: Mediana del conjunto de datos.
+              </div>
+
+              <div id="plot-sim-radar" class="plot-container" style="min-height: 240px;">
+                <span class="plot-placeholder">Cargando perfil del caso...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="app-footer">
+    <span>Dataset: Breast Cancer Wisconsin (Diagnostic) — UCI / scikit-learn. Herramienta educativa de análisis de clasificación, no apta para uso médico real.</span>
+    <span>Motor: PyScript 2026.7.2 + Pyodide (100% local en el navegador)</span>
+  </footer>
+
+  <!-- Lógica ligera de UI (pestañas y etiquetas de sliders) -->
+  <script>
+    (function () {
+      // Pestañas
+      const tabButtons = document.querySelectorAll(".tab-btn");
+      const tabPanels = document.querySelectorAll(".tab-panel");
+      tabButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const targetId = btn.getAttribute("data-tab");
+          tabButtons.forEach((b) => b.classList.remove("active"));
+          tabPanels.forEach((p) => p.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById(targetId).classList.add("active");
+        });
+      });
+
+      // Mostrar/ocultar hiperparámetros por modelo
+      const modelSelect = document.getElementById("model-select");
+      const hpBlocks = {
+        logreg: document.getElementById("hp-logreg"),
+        rf: document.getElementById("hp-rf"),
+        svm: document.getElementById("hp-svm"),
+        knn: document.getElementById("hp-knn"),
+        gb: document.getElementById("hp-gb"),
+        dt: document.getElementById("hp-dt"),
+      };
+      function syncHpBlocks() {
+        const v = modelSelect.value;
+        Object.entries(hpBlocks).forEach(([k, el]) => {
+          el.classList.toggle("active", k === v);
+        });
+      }
+      modelSelect.addEventListener("change", syncHpBlocks);
+      syncHpBlocks();
+
+      // Etiquetas reactivas de controles deslizantes
+      const bindSlider = (id, labelId, formatter) => {
+        const el = document.getElementById(id);
+        const lbl = document.getElementById(labelId);
+        const update = () => { lbl.textContent = formatter(el.value); };
+        el.addEventListener("input", update);
+        update();
+      };
+
+      bindSlider("lr-c", "lr-c-val", (v) => Math.pow(10, parseFloat(v)).toFixed(2));
+      bindSlider("rf-trees", "rf-trees-val", (v) => v);
+      bindSlider("rf-depth", "rf-depth-val", (v) => parseInt(v, 10) === 0 ? "Sin límite" : v);
+      bindSlider("svm-c", "svm-c-val", (v) => Math.pow(10, parseFloat(v)).toFixed(2));
+      bindSlider("knn-k", "knn-k-val", (v) => v);
+      bindSlider("gb-trees", "gb-trees-val", (v) => v);
+      bindSlider("gb-lr", "gb-lr-val", (v) => parseFloat(v).toFixed(2));
+      bindSlider("gb-depth", "gb-depth-val", (v) => v);
+      bindSlider("dt-depth", "dt-depth-val", (v) => v);
+      bindSlider("test-size", "test-size-val", (v) => `${v}%`);
+      bindSlider("threshold-slider", "threshold-val", (v) => parseFloat(v).toFixed(2));
+    })();
+  </script>
+
+  <!-- Aplicación científica en Python vía PyScript -->
+  <script type="py" config='{"packages": ["scikit-learn", "numpy", "pandas", "matplotlib"]}'>
+import io
+import time
+import base64
+import warnings
+import traceback
+
+warnings.filterwarnings("ignore")
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split, StratifiedKFold, cross_val_score
+from sklearn.preprocessing import StandardScaler, MinMaxScaler
+from sklearn.pipeline import Pipeline
+from sklearn.decomposition import PCA
+from sklearn.inspection import permutation_importance
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
+from sklearn.svm import SVC
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    roc_auc_score,
+    average_precision_score,
+    roc_curve,
+    precision_recall_curve,
+    confusion_matrix,
+    classification_report,
+)
+
+from js import document, console
+from pyodide.ffi import create_proxy
+
+# Mantener referencias a los proxies para evitar recolección de basura
+_PROXIES = []
+
+def add_listener(element_id, event_name, callback):
+    el = document.getElementById(element_id)
+    if el is None:
+        return
+    proxy = create_proxy(callback)
+    _PROXIES.append(proxy)
+    el.addEventListener(event_name, proxy)
+
+def set_text(element_id, text):
+    el = document.getElementById(element_id)
+    if el is not None:
+        el.textContent = str(text)
+
+def set_html(element_id, html_str):
+    el = document.getElementById(element_id)
+    if el is not None:
+        el.innerHTML = html_str
+
+def show_error(msg):
+    banner = document.getElementById("error-banner")
+    if banner is not None:
+        banner.textContent = msg
+        banner.classList.add("visible")
+    console.error(msg)
+
+def clear_error():
+    banner = document.getElementById("error-banner")
+    if banner is not None:
+        banner.textContent = ""
+        banner.classList.remove("visible")
+
+def fig_to_img_html(fig, alt_text="Gráfico"):
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=135, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+    return f'<img src="data:image/png;base64,{b64}" alt="{alt_text}" />'
+
+# Estilo global de Matplotlib
+plt.rcParams.update({
+    "font.family": "DejaVu Sans",
+    "font.size": 9.5,
+    "axes.titlesize": 10.5,
+    "axes.titleweight": "bold",
+    "axes.labelsize": 9.5,
+    "axes.edgecolor": "#cbd5e1",
+    "axes.linewidth": 0.9,
+    "grid.color": "#e2e8f0",
+    "grid.linestyle": "--",
+    "grid.alpha": 0.75,
+})
+
+COLOR_MAL = "#e11d48"
+COLOR_BEN = "#059669"
+COLOR_PRI = "#2563eb"
+COLOR_DARK = "#0f172a"
+
+# =============================================================================
+# 1. Carga y preparación del dataset Breast Cancer Wisconsin
+# =============================================================================
+set_text("loading-status", "Cargando dataset Breast Cancer Wisconsin (569 x 30)...")
+
+raw_data = load_breast_cancer(as_frame=True)
+X_full = raw_data.data.copy()
+# Convención clínica: 1 = Maligno (en sklearn original es 0), 0 = Benigno (en sklearn original es 1)
+y_full = (raw_data.target == 0).astype(int)
+FEATURE_NAMES = list(X_full.columns)
+
+# Correlación con malignidad para ordenar variables de EDA y simulador
+corr_with_target = X_full.corrwith(y_full).abs().sort_values(ascending=False)
+TOP10_FEATURES = list(corr_with_target.head(10).index)
+
+# Estadísticas precalculadas por clase para el simulador
+MEDIAN_ROW = X_full.median()
+MEAN_MAL = X_full[y_full == 1].mean()
+MEAN_BEN = X_full[y_full == 0].mean()
+STD_ALL = X_full.std().replace(0, 1.0)
+MIN_ALL = X_full.min()
+MAX_ALL = X_full.max()
+
+# Estado global de la sesión
+STATE = {
+    "pipeline": None,
+    "model_key": "logreg",
+    "model_label": "Regresión Logística",
+    "X_train": None,
+    "X_test": None,
+    "y_train": None,
+    "y_test": None,
+    "y_proba": None,
+    "cv_mean": 0.0,
+    "cv_std": 0.0,
+    "train_ms": 0.0,
+    "threshold": 0.50,
+    "sim_base_row": MEDIAN_ROW.copy(),
+    "sim_base_desc": "Mediana del conjunto de datos completo (569 muestras).",
+    "sim_mal_idx": 0,
+    "sim_ben_idx": 0,
+}
+
+# =============================================================================
+# 2. Construcción de pipelines y modelos
+# =============================================================================
+def get_scaler_step(scaler_key):
+    if scaler_key == "standard":
+        return ("scaler", StandardScaler())
+    if scaler_key == "minmax":
+        return ("scaler", MinMaxScaler())
+    return None
+
+def build_model_from_ui(model_key=None, seed=42):
+    if model_key is None:
+        model_key = document.getElementById("model-select").value
+
+    if model_key == "logreg":
+        c_val = float(10 ** float(document.getElementById("lr-c").value))
+        solver = document.getElementById("lr-solver").value
+        clf = LogisticRegression(C=c_val, solver=solver, max_iter=1500, random_state=seed)
+        label = f"Regresión Logística (C={c_val:.2f}, {solver})"
+    elif model_key == "rf":
+        n_est = int(document.getElementById("rf-trees").value)
+        depth_raw = int(document.getElementById("rf-depth").value)
+        max_depth = None if depth_raw == 0 else depth_raw
+        clf = RandomForestClassifier(n_estimators=n_est, max_depth=max_depth, random_state=seed)
+        d_txt = "None" if max_depth is None else str(max_depth)
+        label = f"Random Forest (n={n_est}, depth={d_txt})"
+    elif model_key == "svm":
+        kernel = document.getElementById("svm-kernel").value
+        c_val = float(10 ** float(document.getElementById("svm-c").value))
+        clf = SVC(C=c_val, kernel=kernel, probability=True, random_state=seed)
+        label = f"SVM ({kernel}, C={c_val:.2f})"
+    elif model_key == "knn":
+        k = int(document.getElementById("knn-k").value)
+        weights = document.getElementById("knn-weights").value
+        clf = KNeighborsClassifier(n_neighbors=k, weights=weights)
+        label = f"KNN (k={k}, {weights})"
+    elif model_key == "gb":
+        n_est = int(document.getElementById("gb-trees").value)
+        lr = float(document.getElementById("gb-lr").value)
+        max_depth = int(document.getElementById("gb-depth").value)
+        clf = GradientBoostingClassifier(
+            n_estimators=n_est, learning_rate=lr, max_depth=max_depth, random_state=seed
+        )
+        label = f"Gradient Boosting (n={n_est}, lr={lr:.2f}, d={max_depth})"
+    elif model_key == "dt":
+        max_depth = int(document.getElementById("dt-depth").value)
+        criterion = document.getElementById("dt-criterion").value
+        clf = DecisionTreeClassifier(max_depth=max_depth, criterion=criterion, random_state=seed)
+        label = f"Árbol de Decisión (d={max_depth}, {criterion})"
+    else:
+        clf = LogisticRegression(max_iter=1500, random_state=seed)
+        label = "Regresión Logística"
+
+    return clf, label
+
+def make_pipeline(clf, scaler_key):
+    steps = []
+    sc = get_scaler_step(scaler_key)
+    if sc is not None:
+        steps.append(sc)
+    steps.append(("model", clf))
+    return Pipeline(steps)
+
+# =============================================================================
+# 3. Entrenamiento y evaluación
+# =============================================================================
+def train_and_evaluate(event=None):
+    try:
+        clear_error()
+        btn = document.getElementById("train-btn")
+        btn.disabled = True
+        set_text("sidebar-status", "Entrenando modelo y ejecutando validación cruzada (5-fold)...")
+
+        model_key = document.getElementById("model-select").value
+        scaler_key = document.getElementById("scaler-select").value
+        test_size = int(document.getElementById("test-size").value) / 100.0
+        seed_str = document.getElementById("random-seed").value
+        seed = int(seed_str) if seed_str.strip() != "" else 42
+
+        X_train, X_test, y_train, y_test = train_test_split(
+            X_full, y_full, test_size=test_size, stratify=y_full, random_state=seed
+        )
+
+        clf, label = build_model_from_ui(model_key, seed)
+        pipe = make_pipeline(clf, scaler_key)
+
+        t0 = time.perf_counter()
+        pipe.fit(X_train, y_train)
+        train_ms = (time.perf_counter() - t0) * 1000.0
+
+        y_proba = pipe.predict_proba(X_test)[:, 1]
+
+        cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=seed)
+        cv_scores = cross_val_score(pipe, X_train, y_train, cv=cv, scoring="accuracy")
+
+        STATE.update({
+            "pipeline": pipe,
+            "model_key": model_key,
+            "model_label": label,
+            "X_train": X_train,
+            "X_test": X_test,
+            "y_train": y_train,
+            "y_test": y_test,
+            "y_proba": y_proba,
+            "cv_mean": float(cv_scores.mean()),
+            "cv_std": float(cv_scores.std()),
+            "train_ms": float(train_ms),
+            "threshold": float(document.getElementById("threshold-slider").value),
+        })
+
+        scaler_names = {"standard": "StandardScaler", "minmax": "MinMaxScaler", "none": "Sin escalado"}
+        set_text(
+            "model-runtime-badge",
+            f"{label} · {scaler_names.get(scaler_key, scaler_key)} · {train_ms:.0f} ms"
+        )
+        set_text(
+            "sidebar-status",
+            f"Modelo entrenado con {len(X_train)} muestras y evaluado en {len(X_test)} muestras de prueba."
+        )
+
+        update_threshold_views()
+        render_feature_importance(seed)
+        update_simulator_prediction()
+
+    except Exception:
+        show_error("Error durante el entrenamiento:\n" + traceback.format_exc())
+    finally:
+        btn = document.getElementById("train-btn")
+        if btn is not None:
+            btn.disabled = False
+
+# =============================================================================
+# 4. Vistas dependientes del umbral (actualización instantánea sin reentrenar)
+# =============================================================================
+def on_threshold_change(event=None):
+    try:
+        STATE["threshold"] = float(document.getElementById("threshold-slider").value)
+        if STATE["pipeline"] is not None:
+            update_threshold_views()
+            update_simulator_prediction()
+    except Exception:
+        show_error("Error al actualizar el umbral:\n" + traceback.format_exc())
+
+def update_threshold_views():
+    y_test = STATE["y_test"].values
+    y_proba = STATE["y_proba"]
+    thr = STATE["threshold"]
+    y_pred = (y_proba >= thr).astype(int)
+
+    acc = accuracy_score(y_test, y_pred)
+    prec = precision_score(y_test, y_pred, zero_division=0)
+    rec = recall_score(y_test, y_pred, zero_division=0)
+    f1 = f1_score(y_test, y_pred, zero_division=0)
+    auc = roc_auc_score(y_test, y_proba)
+    ap = average_precision_score(y_test, y_proba)
+
+    cm = confusion_matrix(y_test, y_pred, labels=[0, 1])
+    tn, fp, fn, tp = cm.ravel()
+    spec = tn / (tn + fp) if (tn + fp) > 0 else 0.0
+
+    # Actualizar KPIs
+    set_text("kpi-acc", f"{acc * 100:.1f}%")
+    set_text("kpi-cv", f"CV 5-fold: {STATE['cv_mean'] * 100:.1f}% ± {STATE['cv_std'] * 100:.1f}%")
+    set_text("kpi-auc", f"{auc:.4f}")
+    set_text("kpi-ap", f"PR-AUC (AP): {ap:.4f}")
+    set_text("kpi-recall", f"{rec * 100:.1f}%")
+    set_text("kpi-fn", f"Falsos negativos: {fn}")
+    set_text("kpi-prec", f"{prec * 100:.1f}%")
+    set_text("kpi-fp", f"Falsos positivos: {fp}")
+    set_text("kpi-f1", f"{f1 * 100:.1f}%")
+    set_text("kpi-thr-note", f"Umbral activo: {thr:.2f}")
+    set_text("kpi-spec", f"{spec * 100:.1f}%")
+    set_text("kpi-split-note", f"Test: {len(y_test)} muestras ({int(y_test.sum())} Mal)")
+
+    render_confusion_matrix(cm)
+    render_proba_distribution(y_test, y_proba, thr)
+    render_roc_curve(y_test, y_proba, auc, fp, tn, tp, fn, thr)
+    render_pr_curve(y_test, y_proba, ap, prec, rec, thr)
+    render_classification_report_table(y_test, y_pred)
+    render_pca_errors(y_test, y_pred)
+
+def render_confusion_matrix(cm):
+    tn, fp, fn, tp = cm.ravel()
+    total = cm.sum()
+    # Mostrar Maligno (1) primero o Benigno (0) primero: orden estándar [Benigno (0), Maligno (1)]
+    fig, ax = plt.subplots(figsize=(5.4, 4.1))
+    im = ax.imshow(cm, cmap="Blues", aspect="auto")
+
+    labels = ["Benigno (0)", "Maligno (1)"]
+    ax.set_xticks([0, 1])
+    ax.set_yticks([0, 1])
+    ax.set_xticklabels(labels, fontweight="bold")
+    ax.set_yticklabels(labels, fontweight="bold")
+    ax.set_xlabel("Predicción del modelo")
+    ax.set_ylabel("Diagnóstico real")
+    ax.set_title("Matriz de Confusión (Clase positiva: Maligno)")
+
+    cell_tags = [["VN (Benigno correcto)", "FP (Falsa alarma)"],
+                 ["FN (Maligno omitido)", "VP (Maligno detectado)"]]
+    max_val = cm.max() if cm.max() > 0 else 1
+
+    for i in range(2):
+        for j in range(2):
+            val = cm[i, j]
+            pct = (val / total) * 100.0
+            txt_color = "white" if val > max_val * 0.55 else "#0f172a"
+            if i == 1 and j == 0 and val > 0:
+                # Resaltar falsos negativos si existen
+                ax.add_patch(plt.Rectangle((j - 0.48, i - 0.48), 0.96, 0.96, fill=False, edgecolor=COLOR_MAL, linewidth=2.5))
+            ax.text(
+                j, i,
+                f"{val}\n({pct:.1f}%)\n{cell_tags[i][j]}",
+                ha="center", va="center", color=txt_color, fontsize=9.2, fontweight="bold"
+            )
+
+    fig.tight_layout()
+    set_html("plot-cm", fig_to_img_html(fig, "Matriz de confusión"))
+
+def render_proba_distribution(y_test, y_proba, thr):
+    fig, ax = plt.subplots(figsize=(5.8, 4.1))
+    bins = np.linspace(0, 1, 21)
+    ax.hist(y_proba[y_test == 0], bins=bins, alpha=0.65, color=COLOR_BEN, edgecolor="white", label="Real: Benigno (0)")
+    ax.hist(y_proba[y_test == 1], bins=bins, alpha=0.68, color=COLOR_MAL, edgecolor="white", label="Real: Maligno (1)")
+    ax.axvline(thr, color=COLOR_DARK, linestyle="--", linewidth=2, label=f"Umbral = {thr:.2f}")
+    ax.set_xlabel("Probabilidad predicha P(Maligno)")
+    ax.set_ylabel("Número de muestras")
+    ax.set_title("Separación de probabilidades en Test")
+    ax.grid(True, axis="y")
+    ax.legend(frameon=True, facecolor="white", edgecolor="#e2e8f0", fontsize=8.5)
+    fig.tight_layout()
+    set_html("plot-proba", fig_to_img_html(fig, "Distribución de probabilidades"))
+
+def render_roc_curve(y_test, y_proba, auc, fp, tn, tp, fn, thr):
+    fpr, tpr, _ = roc_curve(y_test, y_proba)
+    cur_fpr = fp / (fp + tn) if (fp + tn) > 0 else 0.0
+    cur_tpr = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+
+    fig, ax = plt.subplots(figsize=(5.5, 4.1))
+    ax.plot(fpr, tpr, color=COLOR_PRI, linewidth=2.3, label=f"ROC (AUC = {auc:.4f})")
+    ax.fill_between(fpr, tpr, alpha=0.10, color=COLOR_PRI)
+    ax.plot([0, 1], [0, 1], color="#94a3b8", linestyle="--", linewidth=1.2, label="Azar (AUC = 0.50)")
+    ax.scatter([cur_fpr], [cur_tpr], color=COLOR_MAL, s=75, zorder=5, edgecolor="white", linewidth=1.5,
+               label=f"Umbral {thr:.2f} (TPR={cur_tpr:.2f}, FPR={cur_fpr:.2f})")
+    ax.set_xlim(-0.02, 1.02)
+    ax.set_ylim(-0.02, 1.04)
+    ax.set_xlabel("Tasa de Falsos Positivos (1 - Especificidad)")
+    ax.set_ylabel("Tasa de Verdaderos Positivos (Sensibilidad)")
+    ax.set_title("Curva ROC (Clase positiva: Maligno)")
+    ax.grid(True)
+    ax.legend(loc="lower right", frameon=True, facecolor="white", edgecolor="#e2e8f0", fontsize=8.2)
+    fig.tight_layout()
+    set_html("plot-roc", fig_to_img_html(fig, "Curva ROC"))
+
+def render_pr_curve(y_test, y_proba, ap, cur_prec, cur_rec, thr):
+    precision, recall, _ = precision_recall_curve(y_test, y_proba)
+    baseline = y_test.mean()
+
+    fig, ax = plt.subplots(figsize=(5.5, 4.1))
+    ax.plot(recall, precision, color=COLOR_MAL, linewidth=2.3, label=f"PR (AP = {ap:.4f})")
+    ax.fill_between(recall, precision, alpha=0.10, color=COLOR_MAL)
+    ax.axhline(baseline, color="#94a3b8", linestyle="--", linewidth=1.2, label=f"Prevalencia ({baseline:.2f})")
+    ax.scatter([cur_rec], [cur_prec], color=COLOR_DARK, s=75, zorder=5, edgecolor="white", linewidth=1.5,
+               label=f"Umbral {thr:.2f} (Prec={cur_prec:.2f}, Rec={cur_rec:.2f})")
+    ax.set_xlim(-0.02, 1.02)
+    ax.set_ylim(-0.02, 1.05)
+    ax.set_xlabel("Sensibilidad / Recall (Maligno)")
+    ax.set_ylabel("Precisión (Maligno)")
+    ax.set_title("Curva Precision-Recall")
+    ax.grid(True)
+    ax.legend(loc="lower left", frameon=True, facecolor="white", edgecolor="#e2e8f0", fontsize=8.2)
+    fig.tight_layout()
+    set_html("plot-pr", fig_to_img_html(fig, "Curva Precision-Recall"))
+
+def render_classification_report_table(y_test, y_pred):
+    rep = classification_report(
+        y_test, y_pred, target_names=["Benigno (0)", "Maligno (1)"], output_dict=True, zero_division=0
+    )
+    rows_order = [
+        ("Benigno (0)", '<span class="tag-ben">Benigno (0)</span>'),
+        ("Maligno (1)", '<span class="tag-mal">Maligno (1)</span>'),
+        ("macro avg", "<strong>Promedio macro</strong>"),
+        ("weighted avg", "<strong>Promedio ponderado</strong>"),
+    ]
+    rows_html = []
+    for key, display_name in rows_order:
+        d = rep[key]
+        rows_html.append(f"""
+          <tr>
+            <td>{display_name}</td>
+            <td>{d['precision']:.4f}</td>
+            <td>{d['recall']:.4f}</td>
+            <td>{d['f1-score']:.4f}</td>
+            <td>{int(d['support'])}</td>
+          </tr>
+        """)
+    table_html = f"""
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Clase / Resumen</th>
+            <th>Precisión</th>
+            <th>Recall / Sensibilidad</th>
+            <th>F1-Score</th>
+            <th>Soporte (muestras)</th>
+          </tr>
+        </thead>
+        <tbody>{''.join(rows_html)}</tbody>
+      </table>
+    """
+    set_html("classification-report-wrap", table_html)
+
+# =============================================================================
+# 5. Importancia de variables y Proyección PCA
+# =============================================================================
+def render_feature_importance(seed=42):
+    pipe = STATE["pipeline"]
+    model = pipe.named_steps["model"]
+    X_test = STATE["X_test"]
+    y_test = STATE["y_test"]
+
+    if hasattr(model, "feature_importances_"):
+        importances = np.asarray(model.feature_importances_, dtype=float)
+        method_desc = "Importancia intrínseca basada en reducción de impureza (feature_importances_)"
+        xlabel = "Importancia relativa"
+    elif hasattr(model, "coef_"):
+        importances = np.abs(np.asarray(model.coef_).ravel())
+        method_desc = "Magnitud absoluta de los coeficientes del modelo lineal (|coef_|)"
+        xlabel = "|Coeficiente|"
+    else:
+        perm = permutation_importance(
+            pipe, X_test, y_test, n_repeats=5, random_state=seed, scoring="roc_auc"
+        )
+        importances = np.maximum(perm.importances_mean, 0.0)
+        method_desc = "Importancia por permutación sobre ROC-AUC en el conjunto de prueba (5 repeticiones)"
+        xlabel = "Caída media de ROC-AUC al permutar"
+
+    set_text("feat-imp-subtitle", method_desc)
+
+    idx = np.argsort(importances)[-15:]
+    top_names = [FEATURE_NAMES[i] for i in idx]
+    top_vals = importances[idx]
+
+    fig, ax = plt.subplots(figsize=(6.2, 5.2))
+    colors = [COLOR_PRI if i < len(top_vals) - 3 else COLOR_MAL for i in range(len(top_vals))]
+    bars = ax.barh(top_names, top_vals, color=colors, alpha=0.88, edgecolor="none")
+    ax.set_xlabel(xlabel)
+    ax.set_title("Top 15 características más relevantes")
+    ax.grid(True, axis="x")
+    max_v = top_vals.max() if len(top_vals) and top_vals.max() > 0 else 1.0
+    ax.set_xlim(0, max_v * 1.18)
+    for bar, val in zip(bars, top_vals):
+        ax.text(val + max_v * 0.015, bar.get_y() + bar.get_height() / 2, f"{val:.3f}",
+                va="center", fontsize=8.2, color="#334155")
+    fig.tight_layout()
+    set_html("plot-importance", fig_to_img_html(fig, "Importancia de características"))
+
+def render_pca_errors(y_test, y_pred):
+    scaler = StandardScaler()
+    X_train_sc = scaler.fit_transform(STATE["X_train"])
+    X_test_sc = scaler.transform(STATE["X_test"])
+
+    pca = PCA(n_components=2, random_state=42)
+    pca.fit(X_train_sc)
+    Z_test = pca.transform(X_test_sc)
+    var = pca.explained_variance_ratio_ * 100.0
+
+    correct_ben = (y_test == 0) & (y_pred == 0)
+    correct_mal = (y_test == 1) & (y_pred == 1)
+    fp_mask = (y_test == 0) & (y_pred == 1)
+    fn_mask = (y_test == 1) & (y_pred == 0)
+
+    fig, ax = plt.subplots(figsize=(6.0, 5.2))
+    ax.scatter(Z_test[correct_ben, 0], Z_test[correct_ben, 1], c=COLOR_BEN, alpha=0.72, s=46,
+               edgecolor="white", linewidth=0.6, label=f"VN: Benigno ({correct_ben.sum()})")
+    ax.scatter(Z_test[correct_mal, 0], Z_test[correct_mal, 1], c=COLOR_MAL, alpha=0.75, s=46,
+               edgecolor="white", linewidth=0.6, label=f"VP: Maligno ({correct_mal.sum()})")
+    if fp_mask.any():
+        ax.scatter(Z_test[fp_mask, 0], Z_test[fp_mask, 1], facecolors="none", edgecolors="#d97706",
+                   s=130, linewidths=2.2, marker="o", label=f"FP: Falsa alarma ({fp_mask.sum()})")
+    if fn_mask.any():
+        ax.scatter(Z_test[fn_mask, 0], Z_test[fn_mask, 1], c="#0f172a", s=110, linewidths=2.2,
+                   marker="X", label=f"FN: Maligno omitido ({fn_mask.sum()})")
+
+    ax.set_xlabel(f"PC1 ({var[0]:.1f}% varianza explicada)")
+    ax.set_ylabel(f"PC2 ({var[1]:.1f}% varianza explicada)")
+    ax.set_title(f"PCA 2D del conjunto de prueba ({var.sum():.1f}% var. acumulada)")
+    ax.grid(True)
+    ax.legend(frameon=True, facecolor="white", edgecolor="#e2e8f0", fontsize=8.3, loc="best")
+    fig.tight_layout()
+    set_html("plot-pca", fig_to_img_html(fig, "Proyección PCA 2D"))
+
+# =============================================================================
+# 6. Exploración de datos (EDA)
+# =============================================================================
+def init_eda_selectors():
+    sel_x = document.getElementById("eda-x")
+    sel_y = document.getElementById("eda-y")
+    options_html = "".join(f'<option value="{f}">{f}</option>' for f in FEATURE_NAMES)
+    sel_x.innerHTML = options_html
+    sel_y.innerHTML = options_html
+    sel_x.value = TOP10_FEATURES[0]  # worst concave points
+    sel_y.value = TOP10_FEATURES[1]  # worst perimeter
+
+def render_eda_dynamic(event=None):
+    try:
+        fx = document.getElementById("eda-x").value
+        fy = document.getElementById("eda-y").value
+
+        ben_df = X_full[y_full == 0]
+        mal_df = X_full[y_full == 1]
+
+        # Scatter X vs Y
+        fig1, ax1 = plt.subplots(figsize=(5.7, 4.1))
+        ax1.scatter(ben_df[fx], ben_df[fy], c=COLOR_BEN, alpha=0.62, s=34, edgecolor="white", linewidth=0.4, label="Benigno (0)")
+        ax1.scatter(mal_df[fx], mal_df[fy], c=COLOR_MAL, alpha=0.68, s=34, edgecolor="white", linewidth=0.4, label="Maligno (1)")
+        ax1.set_xlabel(fx)
+        ax1.set_ylabel(fy)
+        ax1.set_title(f"{fx} vs. {fy}")
+        ax1.grid(True)
+        ax1.legend(frameon=True, facecolor="white", edgecolor="#e2e8f0", fontsize=8.5)
+        fig1.tight_layout()
+        set_html("plot-eda-scatter", fig_to_img_html(fig1, "Gráfico de dispersión EDA"))
+
+        # Distribución X
+        fig2, ax2 = plt.subplots(figsize=(5.7, 4.1))
+        vals_all = X_full[fx]
+        bins = np.linspace(vals_all.min(), vals_all.max(), 25)
+        ax2.hist(ben_df[fx], bins=bins, alpha=0.62, color=COLOR_BEN, edgecolor="white", label=f"Benigno (μ={ben_df[fx].mean():.2f})")
+        ax2.hist(mal_df[fx], bins=bins, alpha=0.66, color=COLOR_MAL, edgecolor="white", label=f"Maligno (μ={mal_df[fx].mean():.2f})")
+        ax2.axvline(ben_df[fx].mean(), color=COLOR_BEN, linestyle="--", linewidth=1.6)
+        ax2.axvline(mal_df[fx].mean(), color=COLOR_MAL, linestyle="--", linewidth=1.6)
+        ax2.set_xlabel(fx)
+        ax2.set_ylabel("Frecuencia")
+        ax2.set_title(f"Distribución de {fx} por diagnóstico")
+        ax2.grid(True, axis="y")
+        ax2.legend(frameon=True, facecolor="white", edgecolor="#e2e8f0", fontsize=8.5)
+        fig2.tight_layout()
+        set_html("plot-eda-dist", fig_to_img_html(fig2, "Distribución EDA"))
+
+        # Tabla de estadísticas descriptivas
+        feats_to_show = [fx] if fx == fy else [fx, fy]
+        rows = []
+        for f in feats_to_show:
+            for cls_label, df_sub, badge in [
+                ("Benigno", ben_df, '<span class="tag-ben">Benigno</span>'),
+                ("Maligno", mal_df, '<span class="tag-mal">Maligno</span>'),
+            ]:
+                s = df_sub[f]
+                rows.append(f"""
+                  <tr>
+                    <td><strong>{f}</strong></td>
+                    <td>{badge}</td>
+                    <td>{s.mean():.3f}</td>
+                    <td>{s.median():.3f}</td>
+                    <td>{s.std():.3f}</td>
+                    <td>{s.min():.3f} – {s.max():.3f}</td>
+                  </tr>
+                """)
+        set_html("eda-stats-wrap", f"""
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Variable</th>
+                <th>Clase</th>
+                <th>Media</th>
+                <th>Mediana</th>
+                <th>Desv. Est.</th>
+                <th>Rango (Min – Max)</th>
+              </tr>
+            </thead>
+            <tbody>{''.join(rows)}</tbody>
+          </table>
+        """)
+    except Exception:
+        show_error("Error en gráficos de EDA:\n" + traceback.format_exc())
+
+def render_eda_correlation_heatmap():
+    sub_df = X_full[TOP10_FEATURES].copy()
+    sub_df["Maligno (target)"] = y_full
+    corr = sub_df.corr()
+
+    fig, ax = plt.subplots(figsize=(6.4, 5.4))
+    im = ax.imshow(corr.values, cmap="RdBu_r", vmin=-1, vmax=1)
+    labels = list(corr.columns)
+    short_labels = [lbl.replace("worst ", "w. ").replace("mean ", "m. ") for lbl in labels]
+
+    ax.set_xticks(range(len(labels)))
+    ax.set_yticks(range(len(labels)))
+    ax.set_xticklabels(short_labels, rotation=42, ha="right", fontsize=8)
+    ax.set_yticklabels(short_labels, fontsize=8)
+    ax.set_title("Correlación de Pearson (Top 10 + Malignidad)")
+
+    for i in range(len(labels)):
+        for j in range(len(labels)):
+            val = corr.values[i, j]
+            c = "white" if abs(val) > 0.62 else "#0f172a"
+            ax.text(j, i, f"{val:.2f}", ha="center", va="center", color=c, fontsize=7.2)
+
+    fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
+    fig.tight_layout()
+    set_html("plot-eda-corr", fig_to_img_html(fig, "Mapa de calor de correlaciones"))
+
+# =============================================================================
+# 7. Comparativa de todos los modelos (Benchmark)
+# =============================================================================
+def run_benchmark(event=None):
+    try:
+        clear_error()
+        btn = document.getElementById("benchmark-btn")
+        btn.disabled = True
+        btn.textContent = "Evaluando 6 modelos..."
+
+        scaler_key = document.getElementById("scaler-select").value
+        test_size = int(document.getElementById("test-size").value) / 100.0
+        seed_str = document.getElementById("random-seed").value
+        seed = int(seed_str) if seed_str.strip() != "" else 42
+        thr = float(document.getElementById("threshold-slider").value)
+
+        X_train, X_test, y_train, y_test = train_test_split(
+            X_full, y_full, test_size=test_size, stratify=y_full, random_state=seed
+        )
+        cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=seed)
+
+        models_spec = [
+            ("Regresión Logística", LogisticRegression(C=1.0, max_iter=1500, random_state=seed), "#2563eb"),
+            ("Random Forest", RandomForestClassifier(n_estimators=150, random_state=seed), "#059669"),
+            ("SVM (RBF)", SVC(C=1.0, kernel="rbf", probability=True, random_state=seed), "#7c3aed"),
+            ("KNN (k=7)", KNeighborsClassifier(n_neighbors=7), "#0891b2"),
+            ("Gradient Boosting", GradientBoostingClassifier(n_estimators=100, random_state=seed), "#d97706"),
+            ("Árbol de Decisión", DecisionTreeClassifier(max_depth=5, random_state=seed), "#e11d48"),
+        ]
+
+        results = []
+        roc_data = []
+        for name, clf, color in models_spec:
+            pipe = make_pipeline(clf, scaler_key)
+            t0 = time.perf_counter()
+            pipe.fit(X_train, y_train)
+            elapsed_ms = (time.perf_counter() - t0) * 1000.0
+
+            proba = pipe.predict_proba(X_test)[:, 1]
+            pred = (proba >= thr).astype(int)
+
+            cv_acc = cross_val_score(pipe, X_train, y_train, cv=cv, scoring="accuracy").mean()
+            acc = accuracy_score(y_test, pred)
+            rec = recall_score(y_test, pred, zero_division=0)
+            prec = precision_score(y_test, pred, zero_division=0)
+            f1 = f1_score(y_test, pred, zero_division=0)
+            auc = roc_auc_score(y_test, proba)
+            fn = int(((y_test == 1) & (pred == 0)).sum())
+
+            fpr, tpr, _ = roc_curve(y_test, proba)
+            roc_data.append((name, fpr, tpr, auc, color))
+            results.append({
+                "name": name,
+                "acc": acc,
+                "cv_acc": cv_acc,
+                "rec": rec,
+                "prec": prec,
+                "f1": f1,
+                "auc": auc,
+                "fn": fn,
+                "ms": elapsed_ms,
+            })
+
+        results.sort(key=lambda r: (r["auc"], r["f1"]), reverse=True)
+
+        # Tabla HTML
+        rows_html = []
+        for idx, r in enumerate(results):
+            cls_row = ' class="row-highlight"' if idx == 0 else ""
+            crown = " ★" if idx == 0 else ""
+            rows_html.append(f"""
+              <tr{cls_row}>
+                <td>{r['name']}{crown}</td>
+                <td>{r['auc']:.4f}</td>
+                <td>{r['acc']*100:.1f}%</td>
+                <td>{r['cv_acc']*100:.1f}%</td>
+                <td>{r['rec']*100:.1f}%</td>
+                <td>{r['prec']*100:.1f}%</td>
+                <td>{r['f1']*100:.1f}%</td>
+                <td>{r['fn']}</td>
+                <td>{r['ms']:.0f} ms</td>
+              </tr>
+            """)
+        set_html("benchmark-table-wrap", f"""
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Modelo</th>
+                <th>ROC-AUC</th>
+                <th>Exactitud</th>
+                <th>CV 5-fold</th>
+                <th>Sensibilidad (Mal)</th>
+                <th>Precisión (Mal)</th>
+                <th>F1 (Mal)</th>
+                <th>Falsos Neg.</th>
+                <th>Tiempo</th>
+              </tr>
+            </thead>
+            <tbody>{''.join(rows_html)}</tbody>
+          </table>
+        """)
+
+        # Gráfico ROC comparado
+        fig_roc, ax_roc = plt.subplots(figsize=(5.8, 4.3))
+        for name, fpr, tpr, auc, color in sorted(roc_data, key=lambda x: x[3], reverse=True):
+            ax_roc.plot(fpr, tpr, linewidth=2.0, color=color, label=f"{name} ({auc:.3f})")
+        ax_roc.plot([0, 1], [0, 1], color="#94a3b8", linestyle="--", linewidth=1.1)
+        ax_roc.set_xlabel("Tasa de Falsos Positivos")
+        ax_roc.set_ylabel("Tasa de Verdaderos Positivos")
+        ax_roc.set_title("Curvas ROC comparadas (Test)")
+        ax_roc.grid(True)
+        ax_roc.legend(loc="lower right", frameon=True, facecolor="white", edgecolor="#e2e8f0", fontsize=8.0)
+        fig_roc.tight_layout()
+        set_html("plot-bench-roc", fig_to_img_html(fig_roc, "Curvas ROC comparadas"))
+
+        # Gráfico de barras comparativo
+        fig_bar, ax_bar = plt.subplots(figsize=(6.0, 4.3))
+        names_short = [r["name"].replace("Regresión Logística", "Reg. Log.").replace("Gradient Boosting", "Grad. Boost").replace("Árbol de Decisión", "Árbol Dec.") for r in results]
+        x = np.arange(len(results))
+        w = 0.25
+        ax_bar.bar(x - w, [r["acc"] * 100 for r in results], width=w, color=COLOR_PRI, label="Exactitud")
+        ax_bar.bar(x,     [r["rec"] * 100 for r in results], width=w, color=COLOR_MAL, label="Sensibilidad (Mal)")
+        ax_bar.bar(x + w, [r["auc"] * 100 for r in results], width=w, color=COLOR_BEN, label="ROC-AUC (%)")
+        ax_bar.set_xticks(x)
+        ax_bar.set_xticklabels(names_short, rotation=22, ha="right", fontsize=8.2)
+        ax_bar.set_ylim(75, 102)
+        ax_bar.set_ylabel("Porcentaje (%)")
+        ax_bar.set_title(f"Comparativa de métricas (umbral={thr:.2f})")
+        ax_bar.grid(True, axis="y")
+        ax_bar.legend(frameon=True, facecolor="white", edgecolor="#e2e8f0", fontsize=8.2, loc="lower right")
+        fig_bar.tight_layout()
+        set_html("plot-bench-bars", fig_to_img_html(fig_bar, "Barras comparativas"))
+
+    except Exception:
+        show_error("Error durante el benchmark:\n" + traceback.format_exc())
+    finally:
+        btn = document.getElementById("benchmark-btn")
+        if btn is not None:
+            btn.disabled = False
+            btn.textContent = "Ejecutar comparativa (6 modelos)"
+
+# =============================================================================
+# 8. Simulador Clínico (What-If)
+# =============================================================================
+def build_simulator_sliders():
+    container = document.getElementById("sim-sliders")
+    html_parts = []
+    for i, feat in enumerate(TOP10_FEATURES):
+        f_min = float(MIN_ALL[feat])
+        f_max = float(MAX_ALL[feat])
+        f_val = float(MEDIAN_ROW[feat])
+        step = (f_max - f_min) / 200.0
+        html_parts.append(f"""
+          <div class="sim-slider-card">
+            <label for="sim-f-{i}">
+              <span>{feat}</span>
+              <span id="sim-val-{i}" class="val-badge">{f_val:.3f}</span>
+            </label>
+            <input id="sim-f-{i}" type="range" min="{f_min:.5f}" max="{f_max:.5f}" step="{step:.5f}" value="{f_val:.5f}" />
+            <div class="sim-range-meta">
+              <span>Ben μ: {MEAN_BEN[feat]:.2f}</span>
+              <span>Mal μ: {MEAN_MAL[feat]:.2f}</span>
+            </div>
+          </div>
+        """)
+    container.innerHTML = "".join(html_parts)
+
+    for i in range(len(TOP10_FEATURES)):
+        def _make_cb(idx):
+            def _cb(ev):
+                v = float(document.getElementById(f"sim-f-{idx}").value)
+                set_text(f"sim-val-{idx}", f"{v:.3f}")
+                update_simulator_prediction()
+            return _cb
+        add_listener(f"sim-f-{i}", "input", _make_cb(i))
+
+def sync_sliders_from_row(row_series):
+    for i, feat in enumerate(TOP10_FEATURES):
+        v = float(row_series[feat])
+        el = document.getElementById(f"sim-f-{i}")
+        if el is not None:
+            el.value = f"{v:.5f}"
+            set_text(f"sim-val-{i}", f"{v:.3f}")
+
+def load_sim_sample(target_class):
+    if STATE["X_test"] is None:
+        return
+    X_test = STATE["X_test"]
+    y_test = STATE["y_test"]
+    sub_idx = X_test.index[y_test == target_class].tolist()
+    if not sub_idx:
+        return
+    key = "sim_mal_idx" if target_class == 1 else "sim_ben_idx"
+    pos = STATE[key] % len(sub_idx)
+    STATE[key] = pos + 1
+    chosen_id = sub_idx[pos]
+
+    row = X_test.loc[chosen_id].copy()
+    STATE["sim_base_row"] = row
+    cls_str = "Maligno (1)" if target_class == 1 else "Benigno (0)"
+    STATE["sim_base_desc"] = f"Caso real de prueba #{chosen_id} — Diagnóstico verdadero: {cls_str}."
+    sync_sliders_from_row(row)
+    update_simulator_prediction()
+
+def reset_sim_medians(event=None):
+    STATE["sim_base_row"] = MEDIAN_ROW.copy()
+    STATE["sim_base_desc"] = "Caso base: Mediana del conjunto de datos completo (569 muestras)."
+    sync_sliders_from_row(MEDIAN_ROW)
+    update_simulator_prediction()
+
+def update_simulator_prediction():
+    if STATE["pipeline"] is None:
+        return
+    row = STATE["sim_base_row"].copy()
+    for i, feat in enumerate(TOP10_FEATURES):
+        el = document.getElementById(f"sim-f-{i}")
+        if el is not None:
+            row[feat] = float(el.value)
+
+    X_one = pd.DataFrame([row.values], columns=FEATURE_NAMES)
+    p_mal = float(STATE["pipeline"].predict_proba(X_one)[0, 1])
+    p_ben = 1.0 - p_mal
+    thr = STATE["threshold"]
+    is_mal = p_mal >= thr
+
+    verdict_box = document.getElementById("sim-verdict")
+    verdict_box.classList.toggle("is-mal", is_mal)
+    verdict_box.classList.toggle("is-ben", not is_mal)
+    set_text("sim-verdict-text", "MALIGNO (Alto riesgo)" if is_mal else "BENIGNO (Bajo riesgo)")
+
+    set_text("sim-prob-mal", f"{p_mal * 100:.1f}%")
+    set_text("sim-prob-ben", f"{p_ben * 100:.1f}%")
+    document.getElementById("sim-bar-mal").style.width = f"{p_mal * 100:.1f}%"
+    document.getElementById("sim-bar-ben").style.width = f"{p_ben * 100:.1f}%"
+    document.getElementById("sim-thr-marker").style.left = f"{thr * 100:.1f}%"
+    set_text("sim-context-info", f"{STATE['sim_base_desc']} (Umbral de decisión: {thr:.2f})")
+
+    # Gráfico z-score de las 6 variables principales del caso vs medias Benigno / Maligno
+    top6 = TOP10_FEATURES[:6]
+    z_case = [(row[f] - X_full[f].mean()) / STD_ALL[f] for f in top6]
+    z_ben  = [(MEAN_BEN[f] - X_full[f].mean()) / STD_ALL[f] for f in top6]
+    z_mal  = [(MEAN_MAL[f] - X_full[f].mean()) / STD_ALL[f] for f in top6]
+
+    fig, ax = plt.subplots(figsize=(4.8, 3.2))
+    y_pos = np.arange(len(top6))
+    short_top6 = [f.replace("worst ", "w. ").replace("mean ", "m. ") for f in top6]
+
+    ax.hlines(y_pos, z_ben, z_mal, color="#cbd5e1", linewidth=3.5, zorder=1)
+    ax.scatter(z_ben, y_pos, color=COLOR_BEN, s=48, zorder=2, label="Media Benigno")
+    ax.scatter(z_mal, y_pos, color=COLOR_MAL, s=48, zorder=2, label="Media Maligno")
+    ax.scatter(z_case, y_pos, color=COLOR_DARK, s=70, marker="D", zorder=3, label="Caso actual")
+
+    ax.axvline(0, color="#94a3b8", linestyle=":", linewidth=1)
+    ax.set_yticks(y_pos)
+    ax.set_yticklabels(short_top6, fontsize=8)
+    ax.invert_yaxis()
+    ax.set_xlabel("Desviación estandarizada (z-score)")
+    ax.set_title("Perfil del caso frente a promedios", pad=24)
+    ax.grid(True, axis="x")
+    ax.legend(
+        loc="lower center",
+        bbox_to_anchor=(0.5, 1.01),
+        ncol=3,
+        frameon=False,
+        fontsize=7.3,
+        handletextpad=0.3,
+        columnspacing=0.8,
+    )
+    fig.tight_layout()
+    set_html("plot-sim-radar", fig_to_img_html(fig, "Perfil estandarizado del caso"))
+
+# =============================================================================
+# 9. Inicialización de eventos y arranque
+# =============================================================================
+try:
+    set_text("loading-status", "Preparando controles interactivos y gráficos iniciales...")
+
+    init_eda_selectors()
+    build_simulator_sliders()
+
+    add_listener("train-btn", "click", train_and_evaluate)
+    add_listener("threshold-slider", "input", on_threshold_change)
+    add_listener("eda-x", "change", render_eda_dynamic)
+    add_listener("eda-y", "change", render_eda_dynamic)
+    add_listener("benchmark-btn", "click", run_benchmark)
+    add_listener("sim-load-mal", "click", lambda ev: load_sim_sample(1))
+    add_listener("sim-load-ben", "click", lambda ev: load_sim_sample(0))
+    add_listener("sim-reset-med", "click", reset_sim_medians)
+
+    # Render inicial completo
+    render_eda_dynamic()
+    render_eda_correlation_heatmap()
+    train_and_evaluate()
+
+    # Ocultar pantalla de carga
+    overlay = document.getElementById("loading-overlay")
+    if overlay is not None:
+        overlay.classList.add("hidden")
+
+except Exception:
+    overlay = document.getElementById("loading-overlay")
+    if overlay is not None:
+        overlay.classList.add("hidden")
+    show_error("Error fatal durante la inicialización:\n" + traceback.format_exc())
+  </script>
+</body>
+</html>

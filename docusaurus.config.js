@@ -36,16 +36,18 @@ const config = {
   },
 
   // Set the production url of your site here
-  url: 'https://patricioaraneda.cl',
+  
   // Set the /<baseUrl>/ pathname under which your site is served
   // For GitHub pages deployment, it is often '/<projectName>/'
-  baseUrl: '/ciencia-de-datos/',
 
   // GitHub pages deployment config.
   // If you aren't using GitHub pages, you don't need these.
-  organizationName: 'patricioaraneda', // Usually your GitHub org/user name.
+  url: 'https://paranedagarcia.github.io',
+  organizationName: 'paranedagarcia', // Usually your GitHub org/user name.
   projectName: 'ciencia-de-datos', // Usually your repo name.
-
+  deploymentBranch: 'gh-pages',
+  baseUrl: '/ciencia-de-datos/',
+  trailingSlash: false,
   onBrokenLinks: 'throw',
   /*
   stylesheets: [
