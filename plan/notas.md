@@ -1,3 +1,4 @@
+cmd /C 'set "DOCUSAURUS_IGNORE_SSG_WARNINGS=true" && set "GIT_USER=paranedagarcia" && npm run deploy'
 
 import YouTubeVideo from '@site/src/components/YouTubeVideo';
 
