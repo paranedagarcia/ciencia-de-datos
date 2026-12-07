@@ -12,7 +12,7 @@ slug: /docker
 </figure>
 </center>
 
-## Docker
+## **Docker**
 
 **Docker** es una plataforma de código abierto diseñada para facilitar la creación, el despliegue y la ejecución de aplicaciones mediante el uso de **contenedores**. Se refiere tanto al conjunto de herramientas tecnológicas como a la empresa, **Docker, Inc.**, que inició su desarrollo en 2013.
 
@@ -24,25 +24,25 @@ https://www.docker.com/products/docker-desktop/
 
 A continuación, se detallan sus características fundamentales:
 
-### 1. ¿Qué hace Docker?
+### ¿Qué hace Docker?
 Docker permite **empaquetar una aplicación con todos los elementos necesarios** para su funcionamiento (código fuente, bibliotecas, archivos de configuración y dependencias de software) en una unidad estándar llamada contenedor. Al incluir todo el entorno de ejecución, se garantiza que la aplicación funcione de la misma manera en cualquier infraestructura, ya sea en una computadora local, un servidor físico o en la nube.
 
 Esto resuelve el famoso problema de **«en mi máquina funciona»**, eliminando las inconsistencias entre los entornos de desarrollo, prueba y producción.
 
-### 2. Diferencia con las Máquinas Virtuales (VM)
+### Diferencia con las Máquinas Virtuales (VM)
 A diferencia de las máquinas virtuales tradicionales, que emulan un hardware completo y requieren un sistema operativo invitado (Guest OS) por cada instancia, los contenedores Docker:
 *   **Comparten el kernel** del sistema operativo del anfitrión.
 *   Son mucho más **ligeros y rápidos**: se inician en milisegundos y consumen menos memoria y CPU que las VM.
 *   Permiten una mayor **densidad**, es decir, se pueden ejecutar muchos más contenedores que máquinas virtuales en el mismo hardware.
 
-### 3. ¿Cómo funciona técnicamente?
+### ¿Cómo funciona?
 Docker utiliza una arquitectura **cliente-servidor**. El cliente de Docker (la línea de comandos o CLI) se comunica con el **Docker daemon** (un proceso en segundo plano), que es el encargado de construir, ejecutar y distribuir los contenedores.
 
 Para lograr el aislamiento, Docker se basa en características específicas del kernel de Linux:
 *   **Namespaces (Espacios de nombres):** Proporcionan aislamiento a nivel de red, procesos y sistemas de archivos, haciendo que cada contenedor vea su propio entorno separado.
 *   **Control Groups (cgroups):** Permiten limitar y monitorear el uso de recursos físicos como la CPU y la memoria.
 
-### 4. Componentes Clave
+### Componentes Clave
 *   **Imágenes:** Son plantillas de solo lectura que contienen las instrucciones para crear un contenedor.
 *   **Contenedores:** Son las instancias ejecutables y aisladas de una imagen.
 *   **Docker Hub:** Un registro público donde se pueden almacenar, compartir y descargar imágenes listas para usar (como las de bases de datos o servidores web).
@@ -51,7 +51,7 @@ Para lograr el aislamiento, Docker se basa en características específicas del 
 En resumen, Docker se ha convertido en el estándar de la industria para la entrega de software moderno, permitiendo a los equipos de desarrollo y operaciones trabajar de forma más ágil y eficiente.
 
 
-## Docker vs Maquina virtual
+## **Docker vs Maquina virtual**
 
 Las máquinas virtuales (VM) y los contenedores son tecnologías de aislamiento que, aunque comparten objetivos similares, presentan diferencias fundamentales en su arquitectura, gestión de recursos y velocidad.
 
@@ -84,13 +84,13 @@ Mientras que las máquinas virtuales están orientadas a gestionar sistemas oper
 
 En la práctica moderna, ambas tecnologías suelen **complementarse**: es común desplegar contenedores dentro de máquinas virtuales en la nube para combinar la portabilidad de Docker con la seguridad y facilidad de gestión de las VMs.
 
-## Dockerfile
+## **Dockerfile**
 
 Crear una imagen de Docker mediante un **Dockerfile** es un proceso automatizado que utiliza un archivo de texto con instrucciones secuenciales para configurar el entorno de una aplicación.
 
 A continuación se detallan los pasos y componentes principales para este proceso:
 
-#### 1. Preparación del Dockerfile
+#### Preparación del Dockerfile
 El **Dockerfile** es el "recetario" donde se definen los pasos para generar la imagen. Por convención, el archivo se denomina simplemente `Dockerfile` sin extensión.
 
 #### Instrucciones fundamentales:
@@ -102,17 +102,17 @@ El **Dockerfile** es el "recetario" donde se definen los pasos para generar la i
 *   **`EXPOSE`**: Informa a Docker sobre los puertos en los que la aplicación escuchará conexiones.
 *   **`CMD` o `ENTRYPOINT`**: Definen el comando por defecto que se ejecutará automáticamente cuando se inicie un contenedor a partir de la imagen creada.
 
-#### 2. Uso del archivo .dockerignore
+#### Uso del archivo .dockerignore
 Antes de construir la imagen, es recomendable crear un archivo **`.dockerignore`**. Similar al `.gitignore`, este archivo permite listar qué archivos o carpetas (como archivos temporales o carpetas de control de versiones) no deben enviarse al demonio de Docker durante la construcción, lo que optimiza el tamaño de la imagen y la velocidad del proceso.
 
-#### 3. Construcción de la imagen (docker build)
+#### Construcción de la imagen (docker build)
 Una vez redactado el Dockerfile, se utiliza el comando **`docker build`** para procesarlo y generar la imagen.
 
 *   **Comando típico**: `docker build -t nombre_imagen:etiqueta .`.
 *   **El flag `-t`**: Permite asignar un nombre (repositorio) y una etiqueta (tag) a la imagen para identificarla fácilmente (por ejemplo, `mi-app:v1.0`).
 *   **El punto `.`**: Al final del comando, representa el **contexto de construcción**, indicando que Docker debe buscar el Dockerfile y los archivos necesarios en el directorio actual.
 
-#### 4. El sistema de capas y caché
+#### El sistema de capas y caché
 Docker construye las imágenes en **capas de solo lectura**. Cada instrucción del Dockerfile genera una nueva capa.
 *   **Caché**: Si se vuelve a ejecutar el comando `build` sin haber modificado ciertas líneas del Dockerfile, Docker reutilizará las capas ya creadas anteriormente (caché), acelerando significativamente el proceso.
 *   **Inmutabilidad**: Una vez finalizada la construcción, la imagen es inmutable; cualquier cambio posterior en el contenedor se guardará en una capa superior de lectura/escritura que desaparece si el contenedor se elimina, a menos que se use persistencia de datos.
@@ -156,7 +156,7 @@ CMD ["streamlit", "run", "app.py", "--server.port=8501", "--server.address=0.0.0
 ```
 
 
-#### Explicación de los componentes clave:
+#### Componentes clave:
 
 *   **Imagen Base (`FROM`)**: Se utiliza `python:3.13-slim` para garantizar un entorno con las bibliotecas necesarias minimizando el tamaño final de la imagen.
 *   **Directorio de Trabajo (`WORKDIR`)**: Define `/app` como la base para todas las operaciones de copia y ejecución, manteniendo el contenedor organizado.
@@ -173,7 +173,7 @@ Para guardar archivos CSV (o cualquier otro dato) de forma persistente en Docker
 
 Se detallan las dos formas principales de implementarlo:
 
-#### 1. Volúmenes con nombre (Recomendado)
+#### Volúmenes con nombre (Recomendado)
 Los volúmenes son gestionados por Docker y se almacenan en una parte del sistema de archivos del host que Docker controla. Son ideales para bases de datos o almacenamiento de archivos internos como tus CSV.
 
 *   **Paso 1: Crear el volumen** (opcional, Docker lo crea solo si no existe al arrancar):
@@ -186,7 +186,7 @@ Los volúmenes son gestionados por Docker y se almacenan en una parte del sistem
     ```
     Aquí, cualquier archivo CSV que tu aplicación guarde en `/app/data` dentro del contenedor se almacenará realmente en el volumen `csv_data` en el host.
 
-#### 2. Bind Mounts (Mapeo de carpetas locales)
+#### Bind Mounts (Mapeo de carpetas locales)
 Un *bind mount* vincula una carpeta específica de tu computadora (host) con una carpeta dentro del contenedor. Es muy útil si ya tienes los archivos CSV en una carpeta local y quieres que el contenedor los lea o escriba directamente allí.
 
 *   **Comando para ejecutarlo**:
@@ -210,7 +210,7 @@ VOLUME /app/data
 *   **Seguridad:** Si no quieres que el contenedor modifique los CSV del host, puedes montarlo como "solo lectura" añadiendo `:ro` al final del comando:
     `docker run -v /ruta/local:/app/data:ro mi_imagen`.
 
-## dockerignore
+## **dockerignore**
 
 El archivo **.dockerignore** es un archivo de texto, similar al `.gitignore` de Git, que se utiliza para **excluir archivos y directorios del contexto de construcción** (build context) que se envía al demonio de Docker cuando se crea una imagen.
 
@@ -225,7 +225,7 @@ Su función principal es optimizar el proceso de creación de imágenes de las s
 
 *   **Optimiza la caché:** Al excluir archivos que cambian frecuentemente pero que no son necesarios para la aplicación (como registros de logs o carpetas `.git`), se evita que Docker invalide la caché de las capas innecesariamente.
 
-#### Ejemplos comunes de archivos a excluir
+#### Ejemplos comunes
 
 Para utilizarlo, simplemente se debe crear un archivo llamado `.dockerignore` en la raíz del directorio donde se encuentra el **Dockerfile** y listar en él, línea por línea, los patrones de los archivos que se desean ignorar.
 
@@ -254,7 +254,7 @@ Puedes usar patrones para definir qué ignorar:
 
 Implementar correctamente este archivo garantiza que la imagen final sea "minimalista", conteniendo únicamente lo estrictamente necesario para su ejecución.
 
-## Docker Hub
+## **Docker Hub**
 
 https://hub.docker.com/
 
@@ -352,18 +352,23 @@ Este flujo de trabajo asegura que tus imágenes estén siempre actualizadas con 
 
 ---
 
-## AZURE
+## **AZURE**
 
 <center>
 <figure>
-```![](img/docker-azure.webp)```
-<figcaption>Despliegue de una aplicación Python en Web app service.</figcaption>
+![](https://learn.microsoft.com/en-us/azure/developer/python/media/tutorial-container-web-app/containerization-of-python-apps-run-local.png)
+<figcaption>[Build and run a containerized Python web app locally](https://learn.microsoft.com/en-us/azure/developer/python/tutorial-containerize-deploy-python-web-app-azure-02?tabs=sample-app-git-clone%2CDjango%2Cazure-cli%2Cbash).</figcaption>
 </figure>
 </center>
 
-[Build and run a containerized Python web app locally](https://learn.microsoft.com/en-us/azure/developer/python/tutorial-containerize-deploy-python-web-app-azure-02?tabs=sample-app-git-clone%2CDjango%2Cazure-cli%2Cbash)
 
 
-## AWS
 
-[Deploy a Docker application on AWS Elastic Beanstalk with GitLab](https://aws.amazon.com/es/blogs/devops/deploy-a-docker-application-on-aws-elastic-beanstalk-with-gitlab/)
+## **AWS**
+<center>
+<figure>
+![](https://d2908q01vomqb2.cloudfront.net/7719a1c782a1ba91c031a682a0a2f8658209adbf/2021/08/09/Picture1-3.png)
+<figcaption>[Deploy a Docker application on AWS Elastic Beanstalk with GitLab](https://aws.amazon.com/es/blogs/devops/deploy-a-docker-application-on-aws-elastic-beanstalk-with-gitlab/).</figcaption>
+</figure>
+</center>
+
