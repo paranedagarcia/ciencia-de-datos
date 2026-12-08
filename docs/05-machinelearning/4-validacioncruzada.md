@@ -59,6 +59,12 @@ Dependiendo de la naturaleza de los datos y del problema predictivo, se emplean 
 <br/>
 
 ```mermaid
+---
+config:
+  theme: 'redux-color'
+  themeVariables:
+     fontSize: 18px
+---
 flowchart TD
     A["Taxonomía de la Validación Cruzada"] 
     B["1. K-Fold Estándar<br/>Divide en K bloques.<br/>Para datos tabulares continuos o regresión (K = 5 o K = 10)."]
@@ -92,24 +98,28 @@ La validación cruzada no es un modelo en sí misma ni genera una fórmula predi
 #### A. Casos de Uso Principales
 * **Ajuste y Optimización de Hiperparámetros:**  
   En algoritmos que requieren calibrar parámetros externos —como la profundidad en árboles (`max_depth`), el número de estimadores en Random Forest o la fuerza de penalización en Ridge/Lasso ($\lambda$)—, la búsqueda en rejilla (**`GridSearchCV`**) o aleatoria (**`RandomizedSearchCV`**) ejecuta internamente un bucle de validación cruzada para elegir la configuración que maximice el rendimiento promedio fuera de muestra.
+
 * **Selección y Comparación de Algoritmos:**  
   Permite comparar objetivamente si un modelo lineal, un SVM o un ensamble de *Gradient Boosting* generalizan mejor sobre una misma cohorte sin depender del sesgo de una sola partición.
+
 * **Diagnóstico de Sesgo y Varianza (*Learning Curves*):**  
   Permite diagnosticar si un modelo sufre de sobreajuste (brecha amplia entre entrenamiento y validación) o subajuste (ambas puntuaciones bajas y estancadas).
+
 * **Conjuntos de Datos Pequeños o Medianos:**  
   Cuando no se dispone de millones de filas, apartar un 30% fijo para prueba reduce drásticamente la cantidad de datos disponibles para aprender. La validación cruzada permite que **el 100% de los datos participe tanto en el entrenamiento como en la validación**.
 
 #### B. ¿Cuándo NO es Recomendable o Debe Adaptarse?
 * **Big Data Masivo (Cómputo en Clústeres):** Si entrenar un modelo toma 8 horas sobre 50 millones de registros en Apache Spark, ejecutar 10 pliegues multiplicaría el tiempo a casi 80 horas de cómputo. En tales casos se utiliza una partición fija única de validación (*Train-Validation-Test Split*) con un ratio como 80/10/10.
+
 * **Modelos Finales para Despliegue:** La validación cruzada devuelve una estimación de rendimiento, no un artefacto de producción. Una vez seleccionados los mejores hiperparámetros mediante CV, la buena práctica en ingeniería de datos dicta **reentrenar un único modelo final utilizando el 100% del conjunto de entrenamiento consolidado** antes de guardarlo con `joblib` o desplegarlo en producción.
 
 
-### 🖥️ Implementación con Scikit-Learn
+### 🖥️ Implementación
 
-El siguiente código ejecuta una validación cruzada de 5 pliegues (`cross_val_score` y `KFold`) sobre un problema supervisado, calcula las métricas de desempeño y genera una figura de dos paneles que ha sido publicada en tu panel de **Studio** como **`mecanica_validacion_cruzada.png`**:
+El siguiente código ejecuta una validación cruzada de 5 pliegues (`cross_val_score` y `KFold`) sobre un problema supervisado, calcula las métricas de desempeño:
 
 <details>
-<summary>🖥️ Código</summary>
+<summary>🖥️ Validación cruzada con Scikit-Learn</summary>
 
 ```python showLineNumbers
 """
@@ -232,7 +242,7 @@ Exactitud Media Global (CV):          95.33% (±4.52%)
 
 ![](img/validacion_cruzada.png)
 
-### Análisis del gráfico
+#### Análisis del gráfico
 
 
 1. **Panel 1 (Mecánica de Rotación de Pliegues):**  
@@ -240,11 +250,4 @@ Exactitud Media Global (CV):          95.33% (±4.52%)
 2. **Panel 2 (Rendimiento y Varianza entre Pliegues):**  
    Grafica la exactitud individual obtenida en cada pliegue (oscilando entre 90,0% y 100,0%), junto con la media global (línea roja discontinua en **96,00%**) y el rango de dispersión $\pm 1\sigma$ (**$\pm 3,27\%$**). Esta banda sombreada permite al científico de datos no solo conocer la expectativa media del modelo, sino también comprobar que su varianza es baja y que el algoritmo no exhibe inestabilidad patológica ante variaciones muestrales.
 
-
-### Prevención de fuga de datos 
-**(*Data Leakage*) con Pipelines**
-
-Uno de los errores más graves en proyectos de ciencia de datos es **aplicar preprocesamiento (como `StandardScaler` o imputación de nulos) sobre todo el dataset antes de llamar a la validación cruzada**.  
-* Si estandarizas toda la matriz con anterioridad, la media y desviación del pliegue de prueba se filtran dentro del entrenamiento, produciendo puntuaciones optimistas falsas.
-* **La solución en ingeniería de datos:** Integrar el preprocesamiento dentro de un `Pipeline` de Scikit-Learn. De este modo, en cada una de las $K$ iteraciones, el transformador se ajusta (`fit`) **estrictamente sobre los $K-1$ pliegues de entrenamiento** y solo aplica `transform()` sobre el pliegue de validación.
 

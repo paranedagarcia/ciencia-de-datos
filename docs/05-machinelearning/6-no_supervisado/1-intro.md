@@ -3,7 +3,7 @@ id: mlns
 title: "Introducción"
 sidebar_label: "📄 Introducción"
 
-description: "Introducción al aprendizaje supervisado"
+description: "Introducción al aprendizaje no supervisado"
 ---
 
 # Aprendizaje No Supervisado

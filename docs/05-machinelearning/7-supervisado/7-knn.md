@@ -159,7 +159,7 @@ $$
 * **$\frac{1}{k}$:** Promedio de votos. Si $k=5$ y 4 vecinos son de la clase 1, la probabilidad estimada es $\frac{4}{5} = 0,80$ (80%).
 
 
-### 🖥️ Implementación en Python
+### 🖥️ Implementación
 
 <Tabs>
 <TabItem value="mnp" label="Antecedentes" default>
@@ -417,9 +417,9 @@ Al evaluar los tres escenarios en el conjunto de datos de prueba independiente (
 | **Sensibilidad a Outliers** | **Extrema:** Un solo dato ruidoso altera la frontera. | **Baja:** El ruido es neutralizado por los votos vecinos. | **Nula:** Ignora completamente la estructura local. |
 | **Riesgo en Producción** | Memorización de ruido (*Overfitting*). | Óptima capacidad de generalización. | Clasificación sesgada hacia la clase mayoritaria (*Underfitting*). |
 
-<br/>
 
-## **Selección K óptimo**
+
+## **Selección del *k* óptimo**
 
 
 En **k-NN**, el valor de $k$ no es un parámetro que el algoritmo aprenda por sí solo a partir de los datos, sino un **hiperparámetro** que el científico o ingeniero de datos debe calibrar. Determina cuántos vecinos cercanos emitirán su voto para clasificar una nueva muestra.
@@ -499,11 +499,14 @@ $$
 
 
 
-### Implementación con `scikit-learn`
+### 🖥️ Implementación
 
 El siguiente script aplica una canalización (*Pipeline*) con estandarización obligatoria de variables (`StandardScaler`), realiza un barrido de hiperparámetros para $k \in$ usando `GridSearchCV` sobre el dataset real **Wine**, y genera la gráfica para ubicar visualmente el $k$ óptimo:
 
-```python
+<details>
+<summary>🖥️ Selección del *k* óptimo</summary>
+
+```python showLineNumbers
 """
 Calibración y Selección del k Óptimo en k-NN.
 Dataset Real: Wine Recognition (Scikit-Learn).
@@ -614,6 +617,29 @@ ax.spines['right'].set_visible(False)
 plt.tight_layout()
 plt.show()
 ```
+</details>
+
+```
+=================================================================
+RESULTADOS DE LA OPTIMIZACIÓN DE HIPERPARÁMETROS
+=================================================================
+Valor Óptimo de k Seleccionado : k = 27
+Exactitud Promedio en 5-Fold CV: 97.60%
+=================================================================
+
+Exactitud Final en Test Set (N = 54): 98.15%
+
+              precision    recall  f1-score   support
+
+     class_0       1.00      1.00      1.00        18
+     class_1       1.00      0.95      0.98        21
+     class_2       0.94      1.00      0.97        15
+
+    accuracy                           0.98        54
+   macro avg       0.98      0.98      0.98        54
+weighted avg       0.98      0.98      0.98        54
+```
+![](img/knn_curva_validacion.png)
 
 
 ### Buenas prácticas

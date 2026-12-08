@@ -442,7 +442,7 @@ En rigor metodológico, para implementar *Early Stopping* **los datos deben divi
 
 
 <details>
-<summary>🖥️ Código</summary>
+<summary>🖥️ Early Stopping en XGBoost Regressor</summary>
 
 ```python showLineNumbers
 """
