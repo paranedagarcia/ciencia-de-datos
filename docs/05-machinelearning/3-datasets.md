@@ -61,11 +61,14 @@ Además de los conjuntos integrados en `scikit-learn`, también se incorpora rep
 
 * **<a href="/ciencia-de-datos/files/salarios.html" target="_blank">Salarios San Francisco</a>:** Registro de salarios de funcionarios del condado de San Francisco (USA), período de 2011 a 2014.
 
+    **Descarga**: [Salaries.csv (15Mb)](https://patricioaraneda.cl/public/Salaries.csv); [Salarios.parquet (7.6Mb)](https://patricioaraneda.cl/public/salarios.parquet)
+
 * **IMDb Movie Reviews / Rotten Tomatoes (Análisis de Sentimientos):** Colecciones de reseñas cinematográficas en texto libre. La variable de interés es la polaridad del sentimiento (clasificación binaria *positivo/negativo* en IMDb o multiclase de 5 niveles en Rotten Tomatoes). Se emplean en flujos de vectorización `TfidfVectorizer` combinados con **Regresión Logística** y **Latent Dirichlet Allocation (LDA)** para descubrimiento de tópicos.
 
 
-* **Titanic (Supervivencia de Pasajeros):** Registro tabular de pasajeros con variables demográficas y socioeconómicas mixtas (clase de boleto, sexo, edad, tarifa pagada, puerto de embarque) para predecir la variable binaria `Survived`. Es el caso de referencia para imputación de valores faltantes (`SimpleImputer`), codificación de variables categóricas (`OneHotEncoder`) y modelos de **Regresión Logística** o **Árboles de Decisión**.
+* **Titanic (Supervivencia de Pasajeros):** Registro tabular de pasajeros con variables demográficas y socioeconómicas mixtas (clase de boleto, sexo, edad, tarifa pagada, puerto de embarque) para predecir la variable binaria `Survived`. Es el caso de referencia para imputación de valores faltantes (`SimpleImputer`), codificación de variables categóricas (`OneHotEncoder`) y modelos de **Regresión Logística** o **Árboles de Decisión**. Incluye la totalidad de pasajeros y tripulantes registrados
 
+    **Descarga**: [Titanic archivo completo .csv (225kb)](https://patricioaraneda.cl/public/titanic5_price_clean.csv)
 
 * **Forest Cover Type (`Covtype`):** Conjunto de gran escala ($581,012$ registros y $54$ variables) que describe parcelas forestales en Colorado mediante atributos cartográficos y ambientales (elevación, pendiente, distancia a fuentes de agua, sombra y tipo de suelo) para predecir el tipo de cubierta forestal. Se utiliza para demostrar entrenamiento distribuido con **Árboles de Decisión** y **Random Forest** en ecosistemas como PySpark MLlib.
 

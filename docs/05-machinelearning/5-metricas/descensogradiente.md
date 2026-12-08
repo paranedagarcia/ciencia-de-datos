@@ -2,11 +2,12 @@
 id: descenso-gradiente
 title: "Descenso de Gradiente"
 sidebar_label: "📄 Descenso de Gradiente"
-hide_title: false
-hide_table_of_contents: true
+hide_title: true
+hide_table_of_contents: false
 slug: /metricas/descenso_gradiente
 ---
 
+## **Descenso de Gradiente**
 :::info[🖥️ Código]
 [![](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1p12gyy4DM_s1UYftHwh6AWf8iHVjuPu7)
 :::
@@ -14,7 +15,7 @@ slug: /metricas/descenso_gradiente
 Imagina que te encuentras en la ladera de una montaña cubierta por una densa niebla, con los ojos vendados, y tu objetivo es llegar al punto más bajo del valle. Como no puedes ver el paisaje completo, utilizas tus pies para sentir la inclinación del terreno justo donde estás parado y das un paso en la dirección en la que el suelo desciende con mayor pendiente. Si la pendiente es muy pronunciada, das pasos largos porque sabes que aún estás lejos del fondo; a medida que el terreno se vuelve más plano, das pasos más cortos para no pasarte de largo hacia la ladera opuesta. Repites este proceso hasta que el suelo bajo tus pies es completamente plano y ya no puedes seguir bajando: has llegado al fondo del valle.
 
 
-En Ciencia de Datos y Aprendizaje Automático (*Machine Learning*), el **Descenso de Gradiente** (*Gradient Descent*) es un algoritmo de optimización iterativo de primer orden utilizado para encontrar los valores de los parámetros (pesos o coeficientes) de un modelo que minimizan una **función de coste** (*cost* o *loss function*) diferenciable.
+En Aprendizaje Automático, el **Descenso de Gradiente** (*Gradient Descent*) es un algoritmo de optimización iterativo de primer orden utilizado para encontrar los valores de los parámetros (pesos o coeficientes) de un modelo que minimizan una **función de coste** (*cost* o *loss function*) diferenciable.
 
 Cuando entrenamos modelos con decenas de miles de variables predictoras o arquitecturas no lineales complejas (como las redes neuronales), calcular los parámetros óptimos de forma analítica —por ejemplo, invirtiendo matrices mediante la Ecuación Normal, cuya complejidad computacional es casi cúbica, $\mathcal{O}(n^3)$— resulta computacionalmente prohibitivo o matemáticamente imposible. El descenso de gradiente resuelve este problema partiendo de parámetros inicializados aleatoriamente (o en cero) y refinándolos paso a paso en dirección opuesta al gradiente de la función de error.
 
@@ -24,6 +25,78 @@ Para que el algoritmo opere con eficiencia, es fundamental considerar tres propi
 
 
 * **Escalamiento de características (*Feature Scaling*):** Si las variables de entrada tienen escalas numéricas muy dispares, la superficie de coste adopta la forma de un cuenco sumamente alargado, provocando que el algoritmo oscile en zigzag y tarde mucho en converger. Estandarizar los datos ($\mu = 0, \sigma = 1$) redondea los contornos de la función y acelera drásticamente el descenso.
+
+
+### Funcionamiento
+1.  **Inicialización:** El proceso comienza con valores iniciales para los coeficientes, que pueden ser cero o valores aleatorios pequeños.
+
+2.  **Evaluación del costo:** Se calcula el error o "coste" de los valores actuales mediante una función de pérdida, que mide qué tan alejadas están las predicciones del modelo respecto a los valores reales.
+
+3.  **Cálculo del gradiente:** Se calcula la **derivada** de la función de costo, la cual representa la pendiente de la función en ese punto específico. El gradiente indica la dirección del ascenso más pronunciado; por lo tanto, el algoritmo se mueve en la **dirección opuesta (negativa)** para descender hacia el mínimo.
+
+4.  **Actualización de parámetros:** Los coeficientes se actualizan restando una fracción del gradiente. Esta fracción está determinada por un hiperparámetro crucial llamado **tasa de aprendizaje** (*learning rate*), que controla el tamaño del paso en cada iteración.
+
+5.  **Repetición:** El proceso se repite hasta que el costo llega a cero o ya no se pueden lograr mejoras significativas.
+
+### Tipos de Descenso de Gradiente
+*   **Batch Gradient Descent (Por lotes):** Utiliza **todo el conjunto de datos** de entrenamiento para calcular el gradiente antes de realizar una sola actualización de los parámetros. Es preciso pero puede ser muy lento en conjuntos de datos masivos.
+
+*   **Stochastic Gradient Descent (Estocástico - SGD):** Actualiza los parámetros inmediatamente después de procesar **cada instancia** de entrenamiento individual. Es mucho más rápido y puede ayudar a evitar mínimos locales mediocres gracias al "ruido" en sus actualizaciones, aunque su convergencia es más oscilatoria.
+
+*   **Mini-batch Gradient Descent:** Un punto intermedio que actualiza los parámetros basándose en **pequeños subgrupos** de datos, combinando la eficiencia del SGD con la estabilidad del método por lotes.
+
+### Consideraciones Clave
+*   **Tasa de aprendizaje:** Si es demasiado pequeña, el algoritmo será extremadamente lento; si es demasiado grande, puede oscilar o incluso divergir, saltándose el mínimo.
+
+*   **Mínimos locales y puntos de silla:** En funciones no convexas (comunes en redes neuronales profundas), el algoritmo puede quedar atrapado en un **mínimo local** (un valle que no es el más profundo) o ralentizarse en **puntos de silla**.
+
+*   **Escalado de características:** El algoritmo converge más rápido si todas las variables de entrada están en una escala similar (por ejemplo, entre 0 y 1), evitando que la función de costo se deforme o alargue.
+
+
+
+
+
+En la **práctica real**, el **descenso de gradiente** se utiliza como **mecanismo general de optimización** para **ajustar modelos paramétricos** cuando **no existe solución analítica cerrada** o cuando dicha solución es **computacionalmente inviable**. Su rol es transversal en *Machine Learning*, *Deep Learning* y *optimización aplicada*.
+
+En términos prácticos, casi todo problema de modelamiento se reduce a:
+
+> **Encontrar los parámetros que minimizan una función de error o pérdida.**
+
+Formalmente:
+
+$$
+\min_{\boldsymbol{\theta}} J(\boldsymbol{\theta})
+$$
+
+Cuando:
+
+* $J(\boldsymbol{\theta})$ es compleja
+* el número de parámetros es grande
+* los datos son masivos
+
+
+#### Usos
+
+Se usa para entrenar:
+
+* Regresión lineal (datasets grandes)
+* Regresión logística
+* SVM (versión primal)
+* Elastic Net / Ridge / Lasso
+* PCA optimizado
+
+#### Variantes usadas en producción
+
+En la práctica **no se usa el descenso de gradiente “puro”**, sino versiones optimizadas:
+
+| Método        | Cuándo se usa         |
+| ------------- | --------------------- |
+| SGD           | Datos masivos         |
+| Mini-batch GD | Deep learning         |
+| Momentum      | Convergencia lenta    |
+| RMSProp       | Gradientes inestables |
+| Adam          | Estándar industrial   |
+
 
 ### Simulación
 
@@ -42,7 +115,9 @@ Para que el algoritmo opere con eficiencia, es fundamental considerar tres propi
 
 En cada iteración $t$, el algoritmo actualiza simultáneamente el vector de parámetros $\boldsymbol{\theta}$ desplazándose en sentido contrario al vector gradiente de la función de coste $J(\boldsymbol{\theta})$:
 
-$$\boldsymbol{\theta}^{(t+1)} = \boldsymbol{\theta}^{(t)} - \eta \, \nabla_{\boldsymbol{\theta}} J\left(\boldsymbol{\theta}^{(t)}\right)$$
+$$
+\boldsymbol{\theta}^{(t+1)} = \boldsymbol{\theta}^{(t)} - \eta \, \nabla_{\boldsymbol{\theta}} J\left(\boldsymbol{\theta}^{(t)}\right)
+$$
 
 Donde cada componente cumple una función específica en el proceso de optimización:
 
@@ -68,6 +143,21 @@ Dependiendo de la cantidad de muestras del conjunto de datos utilizadas para cal
 | **Batch Gradient Descent** (Por lotes completos) | Todo el conjunto de entrenamiento (\$N\$ muestras). | Trayectoria suave, estable y determinista hacia el mínimo. | Muy lento y costoso en memoria cuando \$N\$ es masivo. |
 | **Stochastic Gradient Descent (SGD)** (Estocástico) | Una sola muestra seleccionada al azar (\$1\$ muestra). | Iteraciones extremadamente rápidas; las fluctuaciones ayudan a escapar de mínimos locales. | Trayectoria ruidosa; oscila alrededor del mínimo sin estabilizarse por completo. |
 | **Mini-Batch Gradient Descent** (Por mini-lotes) | Un subconjunto pequeño de datos (ej. \$32, 64, 128\$ muestras). | Equilibra estabilidad y velocidad; aprovecha la vectorización en GPU. | Introduce un hiperparámetro adicional (*batch size*) por calibrar. |
+
+## **Tasa de aprendizaje**
+
+La tasa de aprendizaje (learning rate, $α$) en descenso de gradiente es el parámetro que controla el tamaño del paso que da el algoritmo al actualizar los parámetros del modelo en la dirección del gradiente negativo.
+
+La tasa de aprendizaje controla la velocidad y estabilidad del entrenamiento.
+
+- Demasiado alta → inestabilidad
+- Demasiado baja → ineficiencia
+- Bien elegida → aprendizaje eficiente
+
+En términos prácticos:
+
+Define qué tan rápido (y qué tan estable) aprende el modelo.
+
 
 
 ### Ejemplo en Python
@@ -143,4 +233,382 @@ plt.show()
 
 En los tres paneles generados se observa el impacto crítico de $\eta$: en el panel izquierdo ($\eta = 0.08$) los pasos son demasiado cautelosos y tras $12$ iteraciones aún no alcanza el fondo; en el panel central ($\eta = 0.25$) el algoritmo desciende de manera fluida y converge con precisión al mínimo global $\theta^* = 3$; mientras que en el panel derecho ($\eta = 0.92$) cada paso salta de un extremo al otro de la parábola, desperdiciando iteraciones en oscilaciones.
 
-¿Te gustaría que revisemos cómo se aplica este algoritmo paso a paso para ajustar una **Regresión Lineal** desde cero o cómo los optimizadores modernos como **Momentum** y **Adam** aceleran el descenso en redes neuronales?
+
+
+## **Regresión lineal**
+
+Imagina que tienes una nube de puntos dibujada en un gráfico —por ejemplo, la superficie en metros cuadrados de distintas viviendas frente a su precio de venta— y deseas trazar una **línea recta** que pase lo más cerca posible de todos ellos. 
+
+Como al principio no sabes cuál es la recta ideal, aplicas una estrategia de prueba y error guiada:
+1. **Punto de partida:** Colocas la recta totalmente horizontal en el suelo (con altura e inclinación iniciales en cero) o en una posición aleatoria.
+2. **Medición del fallo:** Mides la distancia vertical (el error) entre cada punto real y tu recta actual.
+3. **Pequeño ajuste:** Cambias ligeramente la altura (intercepto) y la inclinación (pendiente) de la recta en la dirección que reduce esa distancia promedio.
+4. **Repetición:** Repites este ajuste cientos de veces hasta que la recta encaja justo en el centro de la tendencia de los datos y el error deja de bajar.
+
+
+
+En la **Regresión Lineal Simple**, se modela la relación continua entre una variable predictora $x$ y una variable objetivo $y$ mediante la ecuación $\hat{y} = \theta_0 + \theta_1 x$ (generalizable a múltiples variables como $y = w_0 + w_1 x_1 + \dots + w_n x_n$).
+
+Aunque es posible hallar los parámetros óptimos de forma analítica mediante la **Ecuación Normal**, ese enfoque requiere invertir matrices con una complejidad computacional casi cúbica, $\mathcal{O}(n^3)$. Cuando el conjunto de datos posee cientos de miles de características o demasiados registros para caber en memoria, invertir matrices resulta prohibitivo. 
+
+El **Descenso de Gradiente por lotes (*Batch Gradient Descent*)** resuelve esto de forma iterativa minimizando la función de coste del **Error Cuadrático Medio (MSE)**. Una propiedad matemática fundamental de este problema es que el MSE en regresión lineal define una función **estrictamente convexa** (con forma de "cuenco" continuo, sin cambios abruptos de pendiente). Esto garantiza que **no existen mínimos locales**, sino un **único mínimo global** al que el algoritmo convergerá siempre que la tasa de aprendizaje no sea excesiva.
+
+
+
+### El Algoritmo Paso a Paso
+
+Para un conjunto de $N$ observaciones de entrenamiento $(x^{(i)}, y^{(i)})$, el algoritmo ejecuta cinco pasos secuenciales:
+
+#### Paso 1: Inicialización de Parámetros
+Se asignan valores iniciales a los parámetros $\theta_0$ (intercepto) y $\theta_1$ (pendiente), habitualmente en `0.0` o mediante valores aleatorios pequeños.
+
+#### Paso 2: Predicción y Evaluación de la Función de Coste (MSE)
+Con los parámetros actuales de la iteración $t$, se calculan las predicciones y se mide el error cuadrático promedio:
+
+$$
+J(\theta_0, \theta_1) = \frac{1}{2N} \sum_{i=1}^{N} \left( \hat{y}^{(i)} - y^{(i)} \right)^2, \qquad \text{donde} \quad \hat{y}^{(i)} = \theta_0 + \theta_1 x^{(i)}
+$$
+
+* **$\theta_0$ y $\theta_1$:** Intercepto (sesgo o corte con el eje vertical) y pendiente (peso de la variable $x$), respectivamente.
+* **$\hat{y}^{(i)} - y^{(i)}$:** Error residual individual entre la predicción del modelo y el valor real de la muestra $i$.
+* **Factor $\frac{1}{2N}$:** Promedia el error sobre las $N$ muestras; el $\frac{1}{2}$ se incluye por conveniencia algebraica para cancelar el exponente $2$ al derivar.
+
+#### Paso 3: Cálculo del Vector Gradiente (Derivadas Parciales)
+Para saber en qué dirección y proporción debemos modificar cada parámetro para reducir el error, se calculan las derivadas parciales de $J$ respecto a $\theta_0$ y $\theta_1$:
+
+$$
+\frac{\partial J}{\partial \theta_0} = \frac{1}{N} \sum_{i=1}^{N} \left( \hat{y}^{(i)} - y^{(i)} \right), \qquad \qquad \frac{\partial J}{\partial \theta_1} = \frac{1}{N} \sum_{i=1}^{N} \left( \hat{y}^{(i)} - y^{(i)} \right) x^{(i)}
+$$
+
+* **$\frac{\partial J}{\partial \theta_0}$ y $\frac{\partial J}{\partial \theta_1}$:** Indican cuánto cambia el error global ante variaciones infinitesimales del intercepto y de la pendiente. Geométricamente, el vector gradiente apunta en la dirección de **máximo ascenso** del error. *(Nota: en su forma matricial general para $n$ variables, $\nabla_\theta J(\theta) = \frac{1}{N} X^T (X\theta - y)$, o $\frac{2}{m} X^T(X\theta - y)$ si no se incluye el $\frac{1}{2}$).*
+
+#### Paso 4: Actualización Simultánea de Parámetros
+Para descender por la superficie de coste, nos movemos en **sentido contrario al gradiente** multiplicado por la tasa de aprendizaje $\eta$:
+
+$$
+\theta_0^{(t+1)} = \theta_0^{(t)} - \eta \, \frac{\partial J}{\partial \theta_0}, \qquad \qquad \theta_1^{(t+1)} = \theta_1^{(t)} - \eta \, \frac{\partial J}{\partial \theta_1}
+$$
+
+* **$\eta$ (*eta*):** **Tasa de aprendizaje (*learning rate*)**, escalar positivo que determina el tamaño del paso en cada iteración. Si $\eta$ es muy pequeño, el algoritmo tardará demasiadas iteraciones en converger; si es demasiado grande, saltará de un lado al otro del valle provocando oscilaciones o divergencia.
+* **Actualización simultánea:** Ambos parámetros deben actualizarse a la vez utilizando los gradientes calculados antes de pasar a la siguiente evaluación.
+
+#### Paso 5: Iteración por Épocas y Escalamiento
+Cada pasada completa sobre las $N$ muestras de entrenamiento constituye una **época** (*epoch*). Se repiten los pasos 2 a 4 hasta que el coste alcance el mínimo global o la mejora entre épocas sea despreciable. 
+
+:::info
+**Regla práctica de ingeniería:** Si trabajas con múltiples variables predictoras que tienen escalas numéricas dispares, es fundamental **estandarizar las características** ($\mu = 0, \sigma = 1$) antes de ejecutar el descenso. De lo contrario, la superficie de coste se alarga como un cuenco estrecho y el algoritmo oscila en zigzag, ralentizando la convergencia.
+:::
+
+### 🖥️ Ejemplo
+
+El siguiente código implementa una **Regresión Lineal entrenada mediante Descenso de Gradiente por lotes** utilizando únicamente `numpy` (sin librerías de Machine Learning), y grafica tanto la evolución progresiva de la recta como la curva de descenso del coste MSE:
+
+<details>
+<summary>🖥️ Regresión lineal con Descenso de Gradiente</summary>
+
+```python showLineNumbers
+import numpy as np
+import matplotlib.pyplot as plt
+
+# ==============================================================================
+# 1. GENERACIÓN DE DATOS SINTÉTICOS
+# ==============================================================================
+np.random.seed(42)
+N = 80
+X = np.linspace(0, 10, N)
+# Relación subyacente real: y = 4.0 + 2.5 * x + ruido gaussiano
+y = 4.0 + 2.5 * X + np.random.normal(0, 2.2, N)
+
+# ==============================================================================
+# 2. DESCENSO DE GRADIENTE PARA REGRESIÓN LINEAL DESDE CERO
+# ==============================================================================
+theta_0, theta_1 = 0.0, 0.0   # Paso 1: Inicialización en cero
+eta = 0.025                   # Tasa de aprendizaje (learning rate)
+epocas = 120                  # Número de pasadas completas (epochs)
+
+historial_coste = []
+historial_rectas = []
+epocas_a_graficar = [0, 20, 40, 60, 80, 100, 120]
+
+for epoca in range(epocas + 1):
+    # Paso 2: Predicción y cálculo del coste MSE
+    y_pred = theta_0 + theta_1 * X
+    coste = (1.0 / (2.0 * N)) * np.sum((y_pred - y) ** 2)
+    historial_coste.append(coste)
+    
+    if epoca in epocas_a_graficar:
+        historial_rectas.append((epoca, theta_0, theta_1))
+    
+    # Paso 3: Cálculo de las derivadas parciales (gradientes)
+    grad_0 = (1.0 / N) * np.sum(y_pred - y)
+    grad_1 = (1.0 / N) * np.sum((y_pred - y) * X)
+    
+    # Paso 4: Actualización simultánea de parámetros
+    theta_0 = theta_0 - eta * grad_0
+    theta_1 = theta_1 - eta * grad_1
+
+print(f"Parámetros finales tras {epocas} épocas -> theta_0: {theta_0:.4f}, theta_1: {theta_1:.4f}")
+print(f"Coste MSE final: {historial_coste[-1]:.4f}")
+
+# ==============================================================================
+# 3. VISUALIZACIÓN GRÁFICA (FONDO BLANCO Y PLANO)
+# ==============================================================================
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5.2), facecolor="white")
+
+# --- Panel 1: Evolución progresiva de la recta ---
+ax1.set_facecolor("white")
+ax1.scatter(X, y, color="#7f8c8d", alpha=0.65, s=36, label="Datos observados ($y$)")
+
+colores = ["#d9534f", "#f0ad4e", "#5bc0de", "#337ab7", "#2ca02c"]
+estilos = [":", "--", "-.", "--", "-"]
+
+for (ep, b, m), col, est in zip(historial_rectas, colores, estilos):
+    grosor = 2.6 if ep == 120 else 1.6
+    ax1.plot(X, b + m * X, color=col, linestyle=est, linewidth=grosor,
+             label=f"Época {ep}: $\\hat{{y}} = {b:.2f} + {m:.2f}x$")
+
+ax1.set_title("1. Ajuste Progresivo de la Recta mediante Descenso de Gradiente",
+              fontsize=11.5, fontweight="bold", pad=10)
+ax1.set_xlabel("Variable Predictora ($x$)", fontsize=10.5)
+ax1.set_ylabel("Variable Objetivo ($y$)", fontsize=10.5)
+ax1.grid(True, linestyle=":", alpha=0.5, color="#cccccc")
+ax1.spines["top"].set_visible(False)
+ax1.spines["right"].set_visible(False)
+ax1.legend(loc="upper left", fontsize=8.8, frameon=True, facecolor="white")
+
+# --- Panel 2: Curva de convergencia del coste MSE ---
+ax2.set_facecolor("white")
+ax2.plot(range(epocas + 1), historial_coste, color="#0072b2", linewidth=2.4)
+ax2.set_title("2. Convergencia de la Función de Coste $J(\\theta_0, \\theta_1)$",
+              fontsize=11.5, fontweight="bold", pad=10)
+ax2.set_xlabel("Épocas de Entrenamiento", fontsize=10.5)
+ax2.set_ylabel("Error Cuadrático Medio (MSE)", fontsize=10.5)
+ax2.grid(True, linestyle=":", alpha=0.5, color="#cccccc")
+ax2.spines["top"].set_visible(False)
+ax2.spines["right"].set_visible(False)
+
+plt.tight_layout()
+plt.show()
+```
+</details>
+
+#### Interpretación de los Resultados Esperados
+* **Ajuste de la recta (Panel 1):** Partiendo desde $\hat{y} = 0$ en la época `0`, las primeras iteraciones realizan rotaciones y elevaciones pronunciadas debido a que el error inicial es grande. Conforme la recta se acerca a la tendencia central hacia la época `120`, los pasos se vuelven más finos y los parámetros convergen hacia los valores reales subyacentes ($\theta_0 \approx 4.0$ y $\theta_1 \approx 2.5$).
+* **Descenso del coste (Panel 2):** En una ejecución bien calibrada, la curva de coste decrece de forma monótona hasta estabilizarse en una meseta horizontal cerca del mínimo global. Si la curva creciera o oscilara bruscamente, sería señal directa de que la tasa de aprendizaje $\eta$ es demasiado alta y debe reducirse.
+
+
+## **Descenso estocástico**
+
+En el modelo anterior (Descenso de Gradiente por lotes o *Batch GD*), antes de dar un solo paso cuesta abajo, el excursionista tenía que consultar un mapa gigante con la pendiente de **todas** las posiciones de la montaña al mismo tiempo. Si el conjunto de datos tiene millones de registros, calcular ese promedio completo para dar un único paso vuelve el proceso sumamente lento.
+
+El **Descenso de Gradiente Estocástico (SGD, *Stochastic Gradient Descent*)** adopta la estrategia opuesta:
+1. **Elige una sola observación al azar** del conjunto de entrenamiento (un único dato) y calcula hacia dónde apunta la pendiente usando exclusivamente ese ejemplo.
+2. **Da un paso de inmediato** actualizando los pesos del modelo sin esperar a revisar el resto de los datos.
+3. **Repite el proceso** tomando otra muestra aleatoria en el siguiente instante.
+
+Como cada paso se decide con un solo dato, la trayectoria deja de ser una línea recta suave y se vuelve un **camino errático y zigzagueante**. Sin embargo, cada actualización es tan rápida que avanza hacia la zona del valle mucho antes de que el método tradicional haya terminado de dar su primer paso. Además, ese "traqueteo" aleatorio le da una ventaja inesperada: si cae en un pequeño hoyo del terreno (**mínimo local**), los saltos bruscos le ayudan a brincar fuera de él y seguir buscando el fondo real (**mínimo global**).
+
+
+### Definición
+
+Propuesto conceptualmente en el marco de la aproximación estocástica de **Robbins y Monro (1951)**, el **Descenso de Gradiente Estocástico (SGD)** es una variante iterativa u *online* de optimización de primer orden. En lugar de evaluar el gradiente exacto de la función de coste empírica sobre las $N$ muestras totales, SGD aproxima dicho gradiente utilizando una **única observación** $(x^{(i)}, y^{(i)})$ seleccionada aleatoriamente en cada iteración.
+
+#### Regla de Actualización General
+En la iteración $t$, dada una observación aleatoria $i$, el vector de parámetros $\boldsymbol{\theta}$ se actualiza mediante:
+
+$$\boldsymbol{\theta}^{(t+1)} = \boldsymbol{\theta}^{(t)} - \eta_t \, \nabla_{\boldsymbol{\theta}} \mathcal{L}\!\left(\boldsymbol{\theta}^{(t)}; \, x^{(i)}, y^{(i)}\right)$$
+
+#### Caso Particular: Regresión Lineal con Error Cuadrático
+Cuando aplicamos SGD para minimizar el error cuadrático sobre una única instancia $(x^{(i)}, y^{(i)})$ con predicción $\hat{y}^{(i)} = \boldsymbol{\theta}^T \mathbf{x}^{(i)}$, el gradiente instantáneo omite la sumatoria sobre todo el dataset:
+
+$$\theta_j^{(t+1)} = \theta_j^{(t)} - \eta_t \left(\hat{y}^{(i)} - y^{(i)}\right) x_j^{(i)}$$
+
+#### Explicación de los Componentes:
+* **$\boldsymbol{\theta}^{(t)}$:** Vector de parámetros (pesos sinápticos y sesgo) del modelo en el paso $t$.
+* **$\mathcal{L}(\boldsymbol{\theta}^{(t)}; x^{(i)}, y^{(i)})$:** Función de pérdida evaluada **únicamente** sobre la $i$-ésima muestra de entrenamiento (en contraste con el promedio global $J(\boldsymbol{\theta})$ del método por lotes).
+* **$\nabla_{\boldsymbol{\theta}} \mathcal{L}$:** Estimación ruidosa pero insesgada del gradiente real; apunta en promedio en dirección opuesta al mínimo, aunque individualmente presente alta varianza.
+* **$\eta_t$ (*eta*):** **Tasa de aprendizaje (*learning rate*)** en el paso $t$. A diferencia de Batch GD, en SGD suele decrecer con el tiempo para estabilizar la convergencia.
+* **$\left(\hat{y}^{(i)} - y^{(i)}\right) x_j^{(i)}$:** Contribución instantánea del error de predicción ponderada por el valor de la $j$-ésima característica $x_j^{(i)}$.
+
+
+
+### Propiedades Críticas 
+**Requisitos Operativos del SGD**
+
+Para que SGD converja de manera confiable y no oscile indefinidamente, la ingeniería de datos impone cuatro prácticas obligatorias:
+
+#### A. Aleatorización y Barajado (*Shuffling* / Supuesto IID)
+Las instancias de entrenamiento deben ser **independientes e idénticamente distribuidas (IID)** para garantizar que, en promedio, los pasos empujen hacia el óptimo global. Si los datos están ordenados (por ejemplo, todos los registros de una clase seguidos de los de otra) y no se mezclan, SGD optimizará primero para un grupo y luego para el siguiente sin lograr estabilizarse. Por ello, se debe **barajar el conjunto de entrenamiento al inicio de cada época** para evitar ciclos repetitivos.
+
+#### B. Programación de la Tasa de Aprendizaje (*Learning Schedule*)
+Debido a la naturaleza aleatoria del algoritmo, una vez que SGD se acerca al mínimo global con una tasa fija, **seguirá rebotando a su alrededor y nunca se detendrá exactamente en el óptimo**. La solución consiste en reducir gradualmente $\eta$ conforme avanzan las iteraciones (enfriamiento o *annealing*):
+
+$$
+\eta(t) = \frac{t_0}{t + t_1}
+$$
+
+* Si $\eta$ se reduce **demasiado rápido**, el algoritmo puede congelarse a mitad de camino o quedar atrapado en un mínimo local.
+* Si $\eta$ se reduce **demasiado lento**, saltará alrededor del mínimo durante mucho tiempo y terminará en una solución subóptima si se detiene el entrenamiento antes de tiempo.
+* Cuando $\eta_t$ sigue una secuencia decreciente adecuada, la tasa de convergencia promedio hacia el óptimo es de orden $\mathcal{O}(1/n)$.
+
+#### C. Estandarización Obligatoria (*Feature Scaling*)
+Al igual que Batch GD, SGD es **altamente sensible a la escala de las variables predictoras**. Si las características tienen rangos muy dispares, la superficie de coste se deforma en un valle alargado que amplifica las oscilaciones estocásticas. Es indispensable escalar los datos (por ejemplo, con `StandardScaler`, $\mu=0, \sigma=1$) antes de entrenar.
+
+#### D. Capacidad *Out-of-Core* y Aprendizaje en Línea (*Online Learning*)
+Dado que SGD solo necesita **una instancia en memoria RAM a la vez**, es el algoritmo ideal cuando el conjunto de datos es demasiado masivo para caber en la memoria del computador (*out-of-core*) o cuando los datos llegan en flujo continuo (*streaming*) y el modelo debe actualizarse sobre la marcha. En datasets muy grandes, suele alcanzar coeficientes muy competitivos con tan solo **1 a 10 pasadas (épocas)** completas sobre los datos.
+
+
+
+### Batch GD vs. SGD vs. Mini-Batch GD
+
+```
+    Batch GD (N muestras)          SGD (1 muestra)           Mini-Batch GD (K muestras)
+   ┌──────────────────────┐     ┌──────────────────────┐     ┌──────────────────────┐
+   │ Trayectoria suave y  │     │ Trayectoria ruidosa  │     │ Equilibrio óptimo:   │
+   │ determinista.        │     │ en zigzag.           │     │ aprovecha GPU/SIMD.  │
+   │ Lento si N es grande.│     │ Muy rápido; escapa   │     │ Estándar en Deep     │
+   │ Se detiene en mínimo.│     │ de mínimos locales.  │     │ Learning moderno.    │
+   └──────────────────────┘     └──────────────────────┘     └──────────────────────┘
+```
+
+| Criterio Técnico | Batch Gradient Descent | Stochastic Gradient Descent (SGD) | Mini-Batch Gradient Descent |
+| :--- | :---: | :---: | :---: |
+| **Muestras por actualización** | Todo el dataset ($N$) | **1 sola muestra aleatoria** | Subconjunto pequeño ($K$, ej. 32, 64) |
+| **Velocidad con $N$ masivo** | Lento | **Muy rápido** | **Muy rápido (vectorizado/GPU)** |
+| **Trayectoria de convergencia** | Suave, estable y determinista | Ruidosa y oscilante | Moderadamente ruidosa |
+| **Estabilización en el mínimo** | Se detiene exactamente en el mínimo | Rebota alrededor del mínimo (requiere *learning schedule*) | Rebota cerca del mínimo (menor radio que SGD) |
+| **Escape de mínimos locales** | Bajo (puede quedar atrapado) | **Alto** (el ruido ayuda a saltar) | Intermedio |
+| **Soporte *Out-of-Core* / *Online*** | No | **Sí** | **Sí** |
+| **Requiere escalado de variables** | Sí | **Sí** | **Sí** |
+
+---
+
+### Implementación
+
+El siguiente código implementa **SGD desde cero** con un *learning schedule* decreciente para ajustar una Regresión Lineal, lo contrasta con la clase `SGDRegressor` de `scikit-learn` y genera una visualización gráfica comparando la trayectoria de los parámetros y las primeras actualizaciones sobre la nube de datos:
+
+<details>
+<summary>🖥️ Código</summary>
+
+```python showLineNumbers
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.linear_model import SGDRegressor
+
+# ==============================================================================
+# 1. GENERACIÓN DE DATOS SINTÉTICOS (REGRESIÓN LINEAL)
+# ==============================================================================
+rng = np.random.default_rng(seed=42)
+m = 100
+X = 2 * rng.random((m, 1))
+y = 4 + 3 * X + rng.standard_normal((m, 1))  # Relación real: y = 4 + 3x + ruido
+
+# Añadir término de sesgo x0 = 1 a cada instancia
+X_b = np.c_[np.ones((m, 1)), X]
+
+# ==============================================================================
+# 2. IMPLEMENTACIÓN DE SGD DESDE CERO CON LEARNING SCHEDULE
+# ==============================================================================
+n_epochs = 50
+t0, t1 = 5, 50  # Hiperparámetros del learning schedule
+
+def learning_schedule(t):
+    return t0 / (t + t1)
+
+theta_sgd = rng.standard_normal((2, 1))  # Inicialización aleatoria
+historial_theta_sgd = [theta_sgd.ravel().copy()]
+primeras_rectas = []
+
+for epoch in range(n_epochs):
+    for i in range(m):
+        # Seleccionar una instancia aleatoria (enfoque estocástico)
+        random_index = rng.integers(m)
+        xi = X_b[random_index:random_index + 1]
+        yi = y[random_index:random_index + 1]
+        
+        # Calcular gradiente con una sola instancia (factor 2 por derivada de MSE)
+        gradients = 2 * xi.T @ (xi @ theta_sgd - yi)
+        eta = learning_schedule(epoch * m + i)
+        theta_sgd = theta_sgd - eta * gradients
+        
+        historial_theta_sgd.append(theta_sgd.ravel().copy())
+        if epoch == 0 and i < 15:
+            primeras_rectas.append(theta_sgd.ravel().copy())
+
+historial_theta_sgd = np.array(historial_theta_sgd)
+
+# ==============================================================================
+# 3. REFERENCIA: BATCH GRADIENT DESCENT Y SCIKIT-LEARN SGDRegressor
+# ==============================================================================
+# A) Batch GD para comparar trayectoria
+theta_bgd = np.array([[-1.0], [0.5]])
+historial_theta_bgd = [theta_bgd.ravel().copy()]
+for _ in range(150):
+    gradients_bgd = (2 / m) * X_b.T @ (X_b @ theta_bgd - y)
+    theta_bgd = theta_bgd - 0.1 * gradients_bgd
+    historial_theta_bgd.append(theta_bgd.ravel().copy())
+historial_theta_bgd = np.array(historial_theta_bgd)
+
+# B) SGDRegressor nativo de Scikit-Learn
+sgd_reg = SGDRegressor(
+    max_iter=1000, tol=1e-5, penalty=None,
+    eta0=0.01, n_iter_no_change=100, random_state=42
+)
+sgd_reg.fit(X, y.ravel())
+
+print(f"SGD desde cero (50 épocas) -> Intercepto: {theta_sgd:.4f}, Pendiente: {theta_sgd:.4f}")
+print(f"Scikit-Learn SGDRegressor  -> Intercepto: {sgd_reg.intercept_:.4f}, Pendiente: {sgd_reg.coef_:.4f}")
+
+# ==============================================================================
+# 4. VISUALIZACIÓN GRÁFICA (FONDO BLANCO Y PLANO)
+# ==============================================================================
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5.2), facecolor="white")
+
+# --- Panel 1: Primeros 15 pasos estocásticos en la primera época ---
+ax1.set_facecolor("white")
+ax1.scatter(X, y, color="#7f8c8d", alpha=0.65, s=35, label="Datos observados ($y$)")
+X_linea = np.array([,])
+for idx, th in enumerate(primeras_rectas):
+    alpha_val = 0.25 + 0.05 * idx
+    color_l = "#0072b2" if idx < len(primeras_rectas) - 1 else "#d55e00"
+    estilo = "--" if idx == 0 else "-"
+    etiqueta = "Paso 1 (Inicial)" if idx == 0 else ("Paso 15 (Época 1)" if idx == 14 else None)
+    ax1.plot(X_linea, th + th * X_linea, color=color_l, alpha=alpha_val,
+             linestyle=estilo, linewidth=1.8, label=etiqueta)
+
+ax1.set_title("1. Primeros 15 Pasos de SGD (Irregularidad Inicial)", fontsize=11.5, fontweight="bold")
+ax1.set_xlabel("Variable Predictora ($x_1$)", fontsize=10.5)
+ax1.set_ylabel("Variable Objetivo ($y$)", fontsize=10.5)
+ax1.set_ylim(0, 14)
+ax1.grid(True, linestyle=":", alpha=0.5, color="#cccccc")
+ax1.spines["top"].set_visible(False)
+ax1.spines["right"].set_visible(False)
+ax1.legend(loc="upper left", frameon=True, facecolor="white", fontsize=9)
+
+# --- Panel 2: Trayectoria en el espacio de parámetros (Batch GD vs SGD) ---
+ax2.set_facecolor("white")
+ax2.plot(historial_theta_sgd[:400, 0], historial_theta_sgd[:400, 1],
+         color="#d55e00", alpha=0.75, linewidth=1.1, marker=".", markersize=3,
+         label="SGD (Trayectoria estocástica ruidosa)")
+ax2.plot(historial_theta_bgd[:, 0], historial_theta_bgd[:, 1],
+         color="#0072b2", linewidth=2.4, marker="o", markersize=3.5,
+         label="Batch GD (Trayectoria suave hacia el mínimo)")
+ax2.scatter([theta_bgd], [theta_bgd], color="#009e73", s=120,
+            marker="*", zorder=6, label="Óptimo Convergente")
+
+ax2.set_title("2. Trayectoria en el Espacio de Parámetros ($\\theta_0$ vs $\\theta_1$)", fontsize=11.5, fontweight="bold")
+ax2.set_xlabel("Intercepto ($\\theta_0$)", fontsize=10.5)
+ax2.set_ylabel("Pendiente ($\\theta_1$)", fontsize=10.5)
+ax2.grid(True, linestyle=":", alpha=0.5, color="#cccccc")
+ax2.spines["top"].set_visible(False)
+ax2.spines["right"].set_visible(False)
+ax2.legend(loc="lower right", frameon=True, facecolor="white", fontsize=9)
+
+plt.tight_layout()
+plt.show()
+```
+</details>
+
+
+
+## **Redes neuronales**
