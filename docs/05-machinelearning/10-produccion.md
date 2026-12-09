@@ -751,3 +751,198 @@ En tu panel de **Studio** se encuentra publicado el artefacto visual **`pipeline
 | **Error de Dimensionalidad 3D** | Pasar arrays anidados tipo `[X_test[0:1], ...]` generando forma `(N, 1, P)`. | Usar rebanados continuos `X_test[0:N]` o arreglos 2D planos con forma `(N, P)`. |
 | **Inferencia Unitaria (1 solo caso)** | Enviar un vector 1D de forma `(P,)` a la API. | Forzar la segunda dimensión mediante `x.reshape(1, -1)`. |
 | **Degradación Silenciosa** | Desplegar el binario `.joblib` sin registrar las métricas base. | Almacenar siempre un archivo complementario `metricas.json` con el desempeño en test y los nombres de las columnas. |
+
+<br/>
+
+### Pipeline de clasificación
+
+
+Cuando construyes un modelo de clasificación médica, nunca envías los datos crudos directamente al algoritmo: primero debes rellenar posibles valores faltantes y poner todas las mediciones (edad, índice de masa corporal, presión arterial, colesterol) en una escala comparable. 
+
+Si haces esos pasos por separado, corres el riesgo de cometer un error clásico en producción: **olvidar aplicar la misma escala** a los pacientes nuevos o contaminar el entrenamiento con información del conjunto de prueba. Un **`Pipeline` de `scikit-learn`** resuelve esto empaquetando la limpieza, el escalado y el clasificador dentro de una **única tubería sellada**. Al guardar esa tubería completa con **`joblib`**, congelas en un solo archivo tanto las reglas de transformación como el modelo entrenado, de modo que cuando llegue un paciente nuevo solo tengas que cargar el archivo y pedirle su diagnóstico directamente.
+
+---
+
+#### Arquitectura del Flujo
+
+En `scikit-learn`, un **`Pipeline`** encadena una secuencia de **transformadores** (todos los pasos intermedios deben implementar `fit_transform()`) que culminan en un **estimador** final (como un clasificador). Al invocar `pipe.fit(X_train, y_train)`, el flujo ejecuta secuencialmente `fit_transform()` sobre cada transformador y `fit()` en el clasificador; posteriormente, al llamar a `pipe.predict(X_test)` o `pipe.predict_proba(X_test)`, ejecuta únicamente `transform()` usando los parámetros aprendidos en entrenamiento, evitando fugas de datos (*data leakage*).
+
+Para la **persistencia del modelo**, se utiliza **`joblib`** (`joblib.dump` y `joblib.load`) en lugar del módulo estándar `pickle`, ya que `joblib` resulta más eficiente al serializar objetos de `scikit-learn` que contienen múltiples arreglos de NumPy.
+
+#### Métricas de Evaluación
+A partir de la **Matriz de Confusión** (Verdaderos Positivos $TP$, Verdaderos Negativos $TN$, Falsos Positivos $FP$ y Falsos Negativos $FN$):
+
+* **Accuracy:** Proporción global de diagnósticos correctos entre el total de muestras.
+* **Precision:** Confiabilidad del modelo cuando predice la clase positiva (en nuestro caso, *Riesgo Alto*).
+* **Recall (Sensibilidad / TPR):** Capacidad para detectar los casos positivos reales; en salud es crítica porque un **Falso Negativo ($FN$)** implica pasar por alto a un paciente de riesgo.
+* **F1-Score:** Media armónica que equilibra *Precision* y *Recall* en una sola cifra.
+* **Curva ROC y AUC:** Grafica la Tasa de Verdaderos Positivos ($\text{TPR} = \text{Recall}$) frente a la Tasa de Falsos Positivos ($\text{FPR}$) a través de todos los umbrales posibles de probabilidad; un **AUC** cercano a `1.0` indica alta capacidad discriminativa independiente del umbral.
+ 
+
+*(Nota sobre el dataset: `load_diabetes(scaled=False)` de `scikit-learn` proporciona la cohorte clínica real de 442 pacientes con 10 variables fisiológicas en unidades originales y un índice continuo de progresión a 1 año. Para ilustrar la clasificación binaria de forma 100 % reproducible, binarizamos dicho índice en `1` = Riesgo Alto si `target >= 140` y `0` = Riesgo Moderado/Bajo. Si trabajas con un archivo CSV nativo de clasificación como Pima Indians Diabetes, basta reemplazar el paso 1 por `pd.read_csv("diabetes.csv")`).*
+
+<details>
+<summary>🖥️ Pipeline End-to-End (Diabetes)</summary>
+
+```python showLineNumbers
+import os
+import joblib
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split, StratifiedKFold, cross_val_score
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import Pipeline
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    roc_auc_score,
+    roc_curve,
+    confusion_matrix,
+    classification_report,
+)
+
+# ==============================================================================
+# 1. INGRESO DE DATOS Y DEFINICIÓN DEL OBJETIVO BINARIO
+# ==============================================================================
+diabetes = load_diabetes(scaled=False, as_frame=True)
+X = diabetes.data.copy()
+# Binarización clínica ilustrativa: progresión >= 140 uds -> Riesgo Alto (1)
+y = (diabetes.target >= 140).astype(int)
+
+print(f"Dataset: {X.shape} pacientes x {X.shape} variables clínicas")
+print(f"Clases -> 0 (Mod/Bajo): {(y == 0).sum()} | 1 (Alto Riesgo): {(y == 1).sum()}")
+
+# Partición estratificada 80% entrenamiento / 20% prueba
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.20, random_state=42, stratify=y
+)
+
+# ==============================================================================
+# 2. CONSTRUCCIÓN Y ENTRENAMIENTO DEL PIPELINE COMPLETO
+# ==============================================================================
+pipeline_diabetes = Pipeline([
+    ("imputer", SimpleImputer(strategy="median")),         # Imputación robusta ante NaN
+    ("scaler", StandardScaler()),                          # Estandarización (media=0, std=1)
+    ("clf", LogisticRegression(max_iter=1000, random_state=42)),  # Clasificador lineal probabilístico
+])
+
+# Validación cruzada estratificada (5-fold) exclusivamente sobre entrenamiento
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+cv_auc = cross_val_score(pipeline_diabetes, X_train, y_train, cv=cv, scoring="roc_auc")
+print(f"ROC-AUC Validación Cruzada (5-fold): {cv_auc.mean():.4f} (+/- {cv_auc.std():.4f})")
+
+# Ajuste final del Pipeline sobre todo X_train
+pipeline_diabetes.fit(X_train, y_train)
+
+# ==============================================================================
+# 3. EVALUACIÓN Y MÉTRICAS SOBRE EL CONJUNTO DE PRUEBA (TEST)
+# ==============================================================================
+y_pred = pipeline_diabetes.predict(X_test)
+y_proba = pipeline_diabetes.predict_proba(X_test)[:, 1]
+
+acc = accuracy_score(y_test, y_pred)
+prec = precision_score(y_test, y_pred)
+rec = recall_score(y_test, y_pred)
+f1 = f1_score(y_test, y_pred)
+auc_test = roc_auc_score(y_test, y_proba)
+
+print("\n=== MÉTRICAS EN CONJUNTO DE PRUEBA (TEST) ===")
+print(f"Accuracy : {acc:.4f} | Precision: {prec:.4f} | Recall: {rec:.4f} | F1: {f1:.4f} | ROC-AUC: {auc_test:.4f}")
+print("\n" + classification_report(y_test, y_pred, target_names=["Bajo/Mod (0)", "Alto Riesgo (1)"]))
+
+# ==============================================================================
+# 4. GUARDAR EL PIPELINE COMPLETO CON JOBLIB
+# ==============================================================================
+ruta_modelo = "pipeline_diabetes_clf.joblib"
+joblib.dump(pipeline_diabetes, ruta_modelo)
+print(f"Pipeline serializado en '{ruta_modelo}' ({os.path.getsize(ruta_modelo) / 1024:.1f} KB)")
+
+# ==============================================================================
+# 5. CARGAR MODELO DESDE DISCO E INFERENCIA SOBRE NUEVOS CASOS
+# ==============================================================================
+modelo_cargado = joblib.load(ruta_modelo)
+
+nuevos_pacientes = pd.DataFrame([
+    {"age": 35.0, "sex": 1.0, "bmi": 21.8, "bp": 78.0, "s1": 162.0, "s2": 94.0,  "s3": 60.0, "s4": 2.7, "s5": 4.15, "s6": 82.0},
+    {"age": 52.0, "sex": 2.0, "bmi": 26.5, "bp": 94.0, "s1": 195.0, "s2": 118.0, "s3": 47.0, "s4": 4.1, "s5": 4.65, "s6": 91.0},
+    {"age": 64.0, "sex": 2.0, "bmi": 33.8, "bp": 115.0,"s1": 232.0, "s2": 146.0, "s3": 35.0, "s4": 6.6, "s5": 5.55, "s6": 112.0},
+], index=["Paciente A (Bajo)", "Paciente B (Límite)", "Paciente C (Alto)"])
+
+pred_nuevos = modelo_cargado.predict(nuevos_pacientes)
+prob_nuevos = modelo_cargado.predict_proba(nuevos_pacientes)[:, 1]
+
+print("=== INFERENCIA SOBRE NUEVOS PACIENTES (DESDE JOBLIB) ===")
+for nombre, pred, prob in zip(nuevos_pacientes.index, pred_nuevos, prob_nuevos):
+    etiqueta = "Riesgo Alto (1)" if pred == 1 else "Riesgo Moderado/Bajo (0)"
+    print(f"  {nombre}: {etiqueta} | P(Alto Riesgo) = {prob * 100:.2f}%")
+
+# ==============================================================================
+# 6. VISUALIZACIÓN GRÁFICA (MATRIZ DE CONFUSIÓN, CURVA ROC Y COEFICIENTES)
+# ==============================================================================
+fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.8), facecolor="white")
+
+# Panel 1: Matriz de Confusión
+cm = confusion_matrix(y_test, y_pred)
+axes.imshow(cm, cmap="Blues", vmin=0, vmax=cm.max())
+axes.set_xticks(); axes.set_yticks()
+axes.set_xticklabels(["Mod/Bajo (0)", "Alto (1)"])
+axes.set_yticklabels(["Mod/Bajo (0)", "Alto (1)"])
+axes.set_xlabel("Predicción del Pipeline"); axes.set_ylabel("Valor Real")
+axes.set_title("1. Matriz de Confusión (Test)", fontweight="bold")
+tags = [["TN", "FP"], ["FN", "TP"]]
+for i in range(2):
+    for j in range(2):
+        col_txt = "white" if cm[i, j] > cm.max() * 0.5 else "black"
+        axes.text(j, i, f"{cm[i, j]}\n({tags[i][j]})", ha="center", va="center", color=col_txt, fontweight="bold")
+
+# Panel 2: Curva ROC
+fpr, tpr, _ = roc_curve(y_test, y_proba)
+axes.plot(fpr, tpr, color="#0072b2", linewidth=2.4, label=f"Pipeline LogReg (AUC = {auc_test:.3f})")
+axes.plot(, color="#888888", linestyle="--", label="Azar (AUC = 0.50)")
+axes.set_title("2. Curva ROC en Prueba", fontweight="bold")
+axes.set_xlabel("Tasa de Falsos Positivos (FPR)"); axes.set_ylabel("Tasa de Verdaderos Positivos (Recall)")
+axes.grid(True, linestyle=":", alpha=0.5); axes.spines[["top", "right"]].set_visible(False)
+axes.legend(loc="lower right", frameon=True, facecolor="white")
+
+# Panel 3: Coeficientes Estandarizados
+coefs = pd.Series(modelo_cargado.named_steps["clf"].coef_, index=X.columns).sort_values()
+colores_c = ["#d55e00" if v > 0 else "#0072b2" for v in coefs.values]
+axes.barh(coefs.index, coefs.values, color=colores_c, height=0.65)
+axes.axvline(0, color="#222222", linewidth=1.0)
+axes.set_title("3. Peso de Variables (Coef. Estandarizados)", fontweight="bold")
+axes.set_xlabel("Efecto en Log-Odds (Riesgo Alto)")
+axes.grid(axis="x", linestyle=":", alpha=0.5); axes.spines[["top", "right"]].set_visible(False)
+
+plt.tight_layout()
+plt.show()
+
+```
+</details>
+
+![](img/prod_resultados.png)
+
+#### Resultados 
+
+
+| Etapa / Métrica | Valor Obtenido | Interpretación Técnica |
+| :--- | :---: | :--- |
+| **ROC-AUC (Validación Cruzada 5-Fold)** | `0,8353 ± 0,0350` | Estabilidad sólida a través de las 5 particiones de entrenamiento. |
+| **Accuracy (Test)** | **`76,40 %`** | `68` aciertos totales sobre `89` biopsias/registros en prueba (`32 TN + 36 TP`). |
+| **Precision / Recall (Riesgo Alto = 1)** | `0,7500` / **`0,8000`** | Detecta el **80 %** de los pacientes con riesgo alto (`36` de `45`), con `9` falsos negativos (`FN`). |
+| **F1-Score / ROC-AUC (Test)** | `0,7742` / **`0,8475`** | Capacidad discriminativa consistente respecto a la validación cruzada (sin sobreajuste). |
+| **Tamaño del archivo `.joblib`** | **`2,3 KB`** | Contiene el `SimpleImputer`, el `StandardScaler` y el `LogisticRegression` listos para producción. |
+
+#### Inferencia sobre Nuevos Casos desde `joblib`
+Al recargar `pipeline_diabetes_clf.joblib` en memoria e ingresar los tres perfiles clínicos crudos (sin escalarlos manualmente), el `Pipeline` aplica automáticamente la imputación y la estandarización aprendidas:
+* **Paciente A (Bajo):** Clasificado como `0` (*Riesgo Moderado/Bajo*) con `P(Alto Riesgo) = 13,73 %`.
+* **Paciente B (Límite):** Clasificado como `0` con `P(Alto Riesgo) = 41,68 %`.
+* **Paciente C (Alto):** Clasificado como `1` (*Riesgo Alto*) con `P(Alto Riesgo) = 96,71 %`.
+
+🖥️ ¿Te gustaría que integremos este archivo `.joblib` dentro de una aplicación web interactiva en **Streamlit** o que añadamos una búsqueda de hiperparámetros con **`GridSearchCV`** sobre el `Pipeline`?
