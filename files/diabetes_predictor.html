@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="vitals">
+  <title>Predictor Clínico de Riesgo de Diabetes | Pipeline Logístico</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&family=Figtree:wght@300..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/contrib/auto-render.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Vitals) */
+      --background: #ffffff;
+      --surface-container-low: #f1f7f8;
+      --surface-container: #e3f1f3;
+      --surface-container-high: #d5e9ec;
+
+      /* Text */
+      --on-surface: #1b2b33;
+      --on-surface-variant: #46585f;
+
+      /* Rules */
+      --outline: #7b9198;
+      --outline-variant: #d5e3e5;
+
+      /* Accents */
+      --primary: #0f7c8a;
+      --primary-hover: #0b6370;
+      --on-primary: #ffffff;
+      --primary-container: #e3f1f3;
+      --on-primary-container: #0a5560;
+      --secondary: #1d5e3a;
+      --tertiary: #2e7d4f;
+      --error: #b3261e;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f7c8a;
+      --data-2: #2e7d4f;
+      --data-3: #b86e00;
+      --data-4: #5c5fb0;
+      --data-context: #b8c7ca;
+
+      /* Semantic & soft surface tints */
+      --positive: #2e7d4f;
+      --warning: #b86e00;
+      --focus: #0f7c8a;
+      --ok-tint: #e8f3ec;
+      --warn-tint: #fbf2e3;
+      --error-tint: #faeae9;
+
+      /* Fonts */
+      --font-headline: 'Figtree', sans-serif;
+      --font-body: 'Atkinson Hyperlegible', sans-serif;
+      --font-label: 'Figtree', sans-serif;
+
+      /* Shape */
+      --rounded: 0.625rem;
+      --rounded-lg: 0.875rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --top-bar: 6px solid var(--primary);
+      --status-bar-width: 4px;
+      --card-border: 1px solid var(--outline-variant);
+      --card-lift: 0 1px 2px rgb(27 43 51 / 0.05), 0 6px 16px rgb(27 43 51 / 0.05);
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; margin: 0; padding: 0; }
+    header { position: static !important; }
+
+    body {
+      background-color: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      border-top: var(--top-bar);
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(320px, 370px) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .app-shell * { min-width: 0; }
+
+    /* Sidebar Panel */
+    .sidebar {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--card-lift);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .sidebar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+
+    .sidebar-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--subhead-size);
+      color: var(--on-surface);
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+
+    .sidebar-sub {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: var(--space-xs) 0 0 0;
+    }
+
+    /* Preset buttons */
+    .preset-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .section-kicker {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+
+    .btn {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.84rem;
+      border-radius: var(--rounded);
+      padding: 0.55rem 0.75rem;
+      min-height: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      border: 1px solid transparent;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+      text-align: center;
+    }
+
+    .btn:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    summary:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover { background-color: var(--primary-hover); }
+
+    .btn-outline {
+      background-color: var(--background);
+      border-color: var(--outline);
+      color: var(--on-surface);
+    }
+    .btn-outline:hover { background-color: var(--surface-container-low); }
+
+    .btn-preset {
+      background-color: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      color: var(--on-surface);
+      padding: 0.45rem 0.4rem;
+      font-size: 0.78rem;
+      line-height: 1.2;
+    }
+    .btn-preset:hover {
+      background-color: var(--surface-container);
+      border-color: var(--primary);
+    }
+    .btn-preset[aria-pressed="true"] {
+      background-color: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .btn-row .btn { flex: 1; }
+
+    /* Control Groups */
+    .control-group-box {
+      border-top: 1px solid var(--outline-variant);
+      padding-top: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .field-row {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      padding: var(--space-xs) 0;
+    }
+
+    .field-label-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+
+    .field-label {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--on-surface);
+    }
+
+    .field-unit {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .dual-input {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 88px;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      height: 28px;
+    }
+
+    input[type="number"],
+    select {
+      font-family: var(--font-label);
+      font-size: 0.88rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      background-color: var(--background);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      padding: 0.45rem 0.6rem;
+      min-height: 44px;
+      width: 100%;
+      transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+
+    select {
+      padding-right: 1.75rem;
+      cursor: pointer;
+    }
+
+    input[type="number"]:focus,
+    select:focus {
+      border-color: var(--primary);
+    }
+
+    .field-hint {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 1.1rem;
+    }
+
+    .imputed-pill {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.7rem;
+      background-color: var(--warn-tint);
+      color: var(--warning);
+      padding: 0.1rem 0.45rem;
+      border-radius: var(--rounded-full);
+    }
+
+    /* Main Content Area */
+    .main-area {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    .hero-header {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .hero-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+    }
+
+    .title {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--display-size);
+      letter-spacing: -0.015em;
+      line-height: 1.08;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .lede {
+      font-size: 1.04rem;
+      line-height: 1.6;
+      color: var(--on-surface-variant);
+      max-width: 68ch;
+      margin: var(--space-xs) 0 0 0;
+    }
+
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      align-items: center;
+      margin-top: var(--space-xs);
+    }
+
+    .chip {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      background: var(--ok-tint);
+      color: var(--secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-variant-numeric: tabular-nums;
+    }
+    .chip[data-status="info"] {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .chip[data-status="warn"] {
+      background: var(--warn-tint);
+      color: var(--warning);
+    }
+    .chip[data-status="alert"] {
+      background: var(--error-tint);
+      color: var(--error);
+    }
+
+    /* KPI / Status Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .status-card {
+      background: var(--background);
+      border: var(--card-border);
+      border-left: var(--status-bar-width) solid var(--primary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      transition: border-left-color var(--dur-short) var(--ease-out);
+    }
+    .status-card[data-status="ok"] { border-left-color: var(--tertiary); }
+    .status-card[data-status="warn"] { border-left-color: var(--data-3); }
+    .status-card[data-status="alert"] { border-left-color: var(--error); }
+
+    .kpi-label {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: clamp(1.35rem, 1.15rem + 0.7vw, 1.75rem);
+      line-height: 1.15;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-value[data-status="ok"] { color: var(--secondary); }
+    .kpi-value[data-status="alert"] { color: var(--error); }
+
+    .kpi-caption {
+      font-size: 0.85rem;
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Reference Range Risk Meter */
+    .meter-card {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .section-heading {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--headline-size);
+      letter-spacing: -0.015em;
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .meter-svg-wrap {
+      width: 100%;
+      padding: var(--space-xs) 0;
+    }
+
+    .range-band-low { fill: var(--tertiary); fill-opacity: 0.14; }
+    .range-band-mid { fill: var(--data-3); fill-opacity: 0.12; }
+    .range-band-high { fill: var(--error); fill-opacity: 0.12; }
+
+    /* Charts Grid */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+
+    .chart-card {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .chart-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--subhead-size);
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .chart-desc {
+      font-size: 0.88rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .chart-container {
+      position: relative;
+      width: 100%;
+      min-height: 310px;
+      height: 320px;
+    }
+
+    /* Pipeline Breakdown Table */
+    .panel-card {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    thead th {
+      background-color: var(--surface-container-low);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+      text-align: left;
+      padding: 0.65rem 0.75rem;
+      border-bottom: 1px solid var(--outline-variant);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 0.55rem 0.75rem;
+      border-bottom: 1px solid var(--outline-variant);
+      color: var(--on-surface);
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+
+    .num-col { text-align: right; }
+    .pos-text { color: var(--error); font-weight: 700; }
+    .neg-text { color: var(--secondary); font-weight: 700; }
+
+    /* Callout & Progressive Disclosure */
+    .callout {
+      background-color: var(--primary-container);
+      border-left: var(--status-bar-width) solid var(--primary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      color: var(--on-primary-container);
+      font-size: 0.92rem;
+    }
+
+    details.tech-drawer {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+    }
+
+    details.tech-drawer summary {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--subhead-size);
+      color: var(--on-surface);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 44px;
+    }
+
+    details.tech-drawer summary::-webkit-details-marker { display: none; }
+
+    .drawer-body {
+      margin-top: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--outline-variant);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .math-box {
+      background-color: var(--surface-container-low);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      overflow-x: auto;
+    }
+
+    pre.code-block {
+      background-color: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      overflow-x: auto;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .inline-status {
+      font-size: 0.82rem;
+      color: var(--on-primary-container);
+      min-height: 1.2rem;
+    }
+
+    .footer-note {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      padding: var(--space-sm) 0 var(--space-lg) 0;
+    }
+
+    @media (max-width: 960px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+        padding: var(--space-md);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-shell {
+        padding: var(--space-sm);
+        gap: var(--space-md);
+      }
+      .preset-grid {
+        grid-template-columns: 1fr;
+      }
+      .dual-input {
+        grid-template-columns: minmax(0, 1fr) 76px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="app-shell">
+    <!-- SIDEBAR DE INGRESO DE LAS 10 VARIABLES CLÍNICAS -->
+    <aside class="sidebar" aria-label="Variables clínicas del paciente">
+      <div class="sidebar-header">
+        <div>
+          <h2 class="sidebar-title">Parámetros Clínicos</h2>
+          <p class="sidebar-sub">10 biomarcadores del paciente</p>
+        </div>
+        <span class="chip" data-status="info" id="sidebar-mode-chip">Activo</span>
+      </div>
+
+      <section class="preset-section" aria-label="Perfiles clínicos de ejemplo">
+        <p class="section-kicker">Perfiles de ejemplo</p>
+        <div class="preset-grid">
+          <button type="button" class="btn btn-preset" id="preset-low" onclick="applyPreset('low')">Riesgo Bajo</button>
+          <button type="button" class="btn btn-preset" id="preset-mid" onclick="applyPreset('mid')" aria-pressed="true">Caso Límite</button>
+          <button type="button" class="btn btn-preset" id="preset-high" onclick="applyPreset('high')">Riesgo Alto</button>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-outline" id="btn-test-imputer" onclick="simulateMissingValue()">Simular NaN (s3)</button>
+          <button type="button" class="btn btn-outline" id="btn-reset" onclick="handleResetClick(this)">Restablecer</button>
+        </div>
+        <div class="inline-status" id="sidebar-feedback" aria-live="polite"></div>
+      </section>
+
+      <!-- Grupo 1: Demografía y Antropometría -->
+      <section class="control-group-box">
+        <p class="section-kicker">1. Demografía y Antropometría</p>
+
+        <div class="field-row">
+          <div class="field-label-bar">
+            <label class="field-label" for="num-age">age — Edad</label>
+            <span class="field-unit">años</span>
+          </div>
+          <div class="dual-input">
+            <input type="range" id="rng-age" min="19" max="79" step="1" value="50" oninput="syncFromSlider('age', this.value)">
+            <input type="number" id="num-age" min="19" max="79" step="1" value="50" oninput="syncFromNumber('age', this.value)">
+          </div>
+          <div class="field-hint">
+            <span>Rango: 19–79 · Mediana: 50</span>
+            <span id="imp-age"></span>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-bar">
+            <label class="field-label" for="sel-sex">sex — Sexo biológico</label>
+            <span class="field-unit">codificado</span>
+          </div>
+          <select id="sel-sex" onchange="handleSexChange(this.value)">
+            <option value="1">1 — Femenino</option>
+            <option value="2" selected>2 — Masculino</option>
+          </select>
+          <div class="field-hint">
+            <span>Categoría scikit-learn (1 o 2)</span>
+            <span id="imp-sex"></span>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-bar">
+            <label class="field-label" for="num-bmi">bmi — Índice de Masa Corporal</label>
+            <span class="field-unit">kg/m²</span>
+          </div>
+          <div class="dual-input">
+            <input type="range" id="rng-bmi" min="18.0" max="42.2" step="0.1" value="26.8" oninput="syncFromSlider('bmi', this.value)">
+            <input type="number" id="num-bmi" min="18.0" max="42.2" step="0.1" value="26.8" oninput="syncFromNumber('bmi', this.value)">
+          </div>
+          <div class="field-hint">
+            <span>Rango: 18.0–42.2 · Mediana: 25.7</span>
+            <span id="imp-bmi"></span>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-bar">
+            <label class="field-label" for="num-bp">bp — Presión Arterial Media</label>
+            <span class="field-unit">mmHg</span>
+          </div>
+          <div class="dual-input">
+            <input type="range" id="rng-bp" min="62.0" max="133.0" step="0.5" value="95.0" oninput="syncFromSlider('bp', this.value)">
+            <input type="number" id="num-bp" min="62.0" max="133.0" step="0.5" value="95.0" oninput="syncFromNumber('bp', this.value)">
+          </div>
+          <div class="field-hint">
+            <span>Rango: 62–133 · Mediana: 93.0</span>
+            <span id="imp-bp"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Grupo 2: Perfil Lipídico Sérico -->
+      <section class="control-group-box">
+        <p class="section-kicker">2. Perfil Lipídico Sérico</p>
+
+        <div class="field-row">
+          <div class="field-label-bar">
+            <label class="field-label" for="num-s1">s1 — Colesterol Total (tc)</label>
+            <span class="field-unit">mg/dL</span>
+          </div>
+          <div class="dual-input">
+            <input type="range" id="rng-s1" min="97" max="301" step="1" value="192" oninput="syncFromSlider('s1', this.value)">
+            <input type="number" id="num-s1" min="97" max="301" step="1" value="192" oninput="syncFromNumber('s1', this.value)">
+          </div>
+          <div class="field-hint">
+            <span>Rango: 97–301 · Mediana: 186</span>
+            <span id="imp-s1"></span>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-bar">
+            <label class="field-label" for="num-s2">s2 — Colesterol LDL (ldl)</label>
+            <span class="field-unit">mg/dL</span>
+          </div>
+          <div class="dual-input">
+            <input type="range" id="rng-s2" min="41" max="243" step="1" value="118" oninput="syncFromSlider('s2', this.value)">
+            <input type="number" id="num-s2" min="41" max="243" step="1" value="118" oninput="syncFromNumber('s2', this.value)">
+          </div>
+          <div class="field-hint">
+            <span>Rango: 41–243 · Mediana: 113</span>
+            <span id="imp-s2"></span>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-bar">
+            <label class="field-label" for="num-s3">s3 — Colesterol HDL (hdl)</label>
+            <span class="field-unit">mg/dL</span>
+          </div>
+          <div class="dual-input">
+            <input type="range" id="rng-s3" min="22" max="99" step="1" value="48" oninput="syncFromSlider('s3', this.value)">
+            <input type="number" id="num-s3" min="22" max="99" step="1" value="48" oninput="syncFromNumber('s3', this.value)">
+          </div>
+          <div class="field-hint">
+            <span>Rango: 22–99 · Mediana: 48</span>
+            <span id="imp-s3"></span>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-bar">
+            <label class="field-label" for="num-s4">s4 — Razón Colesterol / HDL (tch)</label>
+            <span class="field-unit">índice</span>
+          </div>
+          <div class="dual-input">
+            <input type="range" id="rng-s4" min="2.0" max="9.1" step="0.1" value="4.0" oninput="syncFromSlider('s4', this.value)">
+            <input type="number" id="num-s4" min="2.0" max="9.1" step="0.1" value="4.0" oninput="syncFromNumber('s4', this.value)">
+          </div>
+          <div class="field-hint">
+            <span>Rango: 2.0–9.1 · Mediana: 4.0</span>
+            <span id="imp-s4"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Grupo 3: Triglicéridos, Glucosa y Umbral -->
+      <section class="control-group-box">
+        <p class="section-kicker">3. Triglicéridos, Glucosa y Regla de Decisión</p>
+
+        <div class="field-row">
+          <div class="field-label-bar">
+            <label class="field-label" for="num-s5">s5 — Log Triglicéridos (ltg)</label>
+            <span class="field-unit">log(mg/dL)</span>
+          </div>
+          <div class="dual-input">
+            <input type="range" id="rng-s5" min="3.26" max="6.11" step="0.01" value="4.68" oninput="syncFromSlider('s5', this.value)">
+            <input type="number" id="num-s5" min="3.26" max="6.11" step="0.01" value="4.68" oninput="syncFromNumber('s5', this.value)">
+          </div>
+          <div class="field-hint">
+            <span>Rango: 3.26–6.11 · Mediana: 4.62</span>
+            <span id="imp-s5"></span>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-bar">
+            <label class="field-label" for="num-s6">s6 — Glucosa en Sangre (glu)</label>
+            <span class="field-unit">mg/dL</span>
+          </div>
+          <div class="dual-input">
+            <input type="range" id="rng-s6" min="58" max="124" step="1" value="92" oninput="syncFromSlider('s6', this.value)">
+            <input type="number" id="num-s6" min="58" max="124" step="1" value="92" oninput="syncFromNumber('s6', this.value)">
+          </div>
+          <div class="field-hint">
+            <span>Rango: 58–124 · Mediana: 91</span>
+            <span id="imp-s6"></span>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-bar">
+            <label class="field-label" for="num-threshold">Umbral de Clasificación (τ)</label>
+            <span class="field-unit">probabilidad</span>
+          </div>
+          <div class="dual-input">
+            <input type="range" id="rng-threshold" min="0.10" max="0.90" step="0.05" value="0.50" oninput="syncThresholdFromSlider(this.value)">
+            <input type="number" id="num-threshold" min="0.10" max="0.90" step="0.05" value="0.50" oninput="syncThresholdFromNumber(this.value)">
+          </div>
+          <div class="field-hint">
+            <span>Estándar LogisticRegression: 0.50</span>
+            <span></span>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL DE INFERENCIA Y VISUALIZACIÓN -->
+    <div class="main-area">
+      <header class="hero-header">
+        <div class="hero-top-row">
+          <div>
+            <h1 class="title">Predictor Clínico de Progresión de Diabetes</h1>
+            <p class="lede">
+              Evaluación interactiva de nuevos pacientes mediante el pipeline validado sobre el dataset de diabetes de scikit-learn
+              (<em>target</em> binarizado en <strong>Riesgo Alto</strong> si ≥ 140 y <strong>Riesgo Moderado/Bajo</strong> si &lt; 140):
+              <code>SimpleImputer(strategy='median')</code> → <code>StandardScaler</code> → <code>LogisticRegression(C=0.5, class_weight=None)</code>.
+            </p>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="exportPatientCsv()">
+            <i data-lucide="download" aria-hidden="true"></i>
+            Exportar reporte CSV
+          </button>
+        </div>
+
+        <div class="chips-row" aria-label="Métricas de validación del modelo">
+          <span class="chip" data-status="info">GridSearchCV · C = 0.5 · class_weight = None</span>
+          <span class="chip">ROC-AUC Prueba: 0.8475</span>
+          <span class="chip">Accuracy Prueba: 0.7640</span>
+          <span class="chip">Recall Prueba: 0.8000</span>
+        </div>
+      </header>
+
+      <!-- TARJETAS DE RESULTADO PRINCIPAL (KPIs) -->
+      <section class="kpi-grid" aria-label="Resultados de inferencia del paciente">
+        <article class="status-card" id="card-verdict" data-status="warn">
+          <div class="kpi-label">Diagnóstico del Pipeline</div>
+          <div class="kpi-value" id="val-verdict">—</div>
+          <div class="kpi-caption" id="cap-verdict">Calculando probabilidad de riesgo…</div>
+        </article>
+
+        <article class="status-card" id="card-prob" data-status="warn">
+          <div class="kpi-label">Probabilidad de Riesgo Alto</div>
+          <div class="kpi-value" id="val-prob">—</div>
+          <div class="kpi-caption" id="cap-prob">Umbral de corte τ = 50.0%</div>
+        </article>
+
+        <article class="status-card" id="card-logit" data-status="info">
+          <div class="kpi-label">Log-Odds Lineal (z)</div>
+          <div class="kpi-value" id="val-logit">—</div>
+          <div class="kpi-caption" id="cap-logit">z = β₀ + Σ βⱼ·zⱼ</div>
+        </article>
+
+        <article class="status-card" id="card-imputer" data-status="ok">
+          <div class="kpi-label">Integridad de Entrada</div>
+          <div class="kpi-value" id="val-imputer">10 / 10</div>
+          <div class="kpi-caption" id="cap-imputer">Sin valores imputados por mediana</div>
+        </article>
+      </section>
+
+      <!-- BANDA DE REFERENCIA DE RIESGO (VITALS TREATMENT #5) -->
+      <section class="meter-card" aria-label="Escala de probabilidad y bandas de referencia clínica">
+        <div class="meter-header">
+          <h2 class="section-heading">Posición en la escala de probabilidad de riesgo</h2>
+          <span class="chip" id="chip-band" data-status="warn">Zona límite</span>
+        </div>
+        <div class="meter-svg-wrap">
+          <svg id="risk-meter-svg" viewBox="0 0 760 92" width="100%" height="92" role="img" aria-label="Medidor de probabilidad de riesgo de 0% a 100%">
+            <!-- Bandas de referencia -->
+            <rect x="20" y="24" width="252" height="24" rx="4" class="range-band-low"></rect>
+            <rect x="272" y="24" width="144" height="24" class="range-band-mid"></rect>
+            <rect x="416" y="24" width="324" height="24" rx="4" class="range-band-high"></rect>
+
+            <!-- Eje base -->
+            <line x1="20" y1="48" x2="740" y2="48" stroke="var(--outline)" stroke-width="1.5"></line>
+
+            <!-- Marcas de porcentaje -->
+            <text x="20" y="68" font-family="Figtree, sans-serif" font-size="11" fill="var(--on-surface-variant)">0%</text>
+            <text x="262" y="68" font-family="Figtree, sans-serif" font-size="11" fill="var(--secondary)" text-anchor="middle">35% (Bajo)</text>
+            <text x="380" y="68" font-family="Figtree, sans-serif" font-size="11" fill="var(--on-surface-variant)" text-anchor="middle">50%</text>
+            <text x="580" y="68" font-family="Figtree, sans-serif" font-size="11" fill="var(--error)" text-anchor="middle">Riesgo Alto (≥ τ)</text>
+            <text x="740" y="68" font-family="Figtree, sans-serif" font-size="11" fill="var(--on-surface-variant)" text-anchor="end">100%</text>
+
+            <!-- Línea dinámica del umbral -->
+            <line id="svg-threshold-line" x1="380" y1="14" x2="380" y2="56" stroke="var(--on-surface)" stroke-width="2" stroke-dasharray="4 3"></line>
+            <text id="svg-threshold-label" x="380" y="11" font-family="Figtree, sans-serif" font-weight="700" font-size="11" fill="var(--on-surface)" text-anchor="middle">τ = 50%</text>
+
+            <!-- Barra de progreso y marcador del paciente -->
+            <line id="svg-patient-bar" x1="20" y1="36" x2="380" y2="36" stroke="var(--primary)" stroke-width="6" stroke-linecap="round"></line>
+            <circle id="svg-patient-dot" cx="380" cy="36" r="9" fill="var(--primary)" stroke="var(--background)" stroke-width="2.5"></circle>
+            <text id="svg-patient-label" x="380" y="86" font-family="Figtree, sans-serif" font-weight="800" font-size="12" fill="var(--primary)" text-anchor="middle">Paciente: 50.0%</text>
+          </svg>
+        </div>
+      </section>
+
+      <!-- GRÁFICOS DIAGNÓSTICOS -->
+      <section class="charts-grid" aria-label="Visualizaciones del modelo logístico">
+        <article class="chart-card">
+          <h2 class="chart-title">Contribución de cada variable al log-odds (βⱼ · zⱼ)</h2>
+          <p class="chart-desc">Barras positivas (rojo) incrementan la probabilidad de Riesgo Alto; barras negativas (verde) ejercen efecto protector.</p>
+          <div class="chart-container">
+            <canvas id="chart-contrib"></canvas>
+          </div>
+        </article>
+
+        <article class="chart-card">
+          <h2 class="chart-title">Curva sigmoide logística y ubicación del caso</h2>
+          <p class="chart-desc">Relación entre el puntaje lineal z y P(Riesgo Alto) = σ(z), comparada con los tres perfiles de referencia.</p>
+          <div class="chart-container">
+            <canvas id="chart-sigmoid"></canvas>
+          </div>
+        </article>
+      </section>
+
+      <!-- TABLA INTERMEDIA DEL PIPELINE -->
+      <section class="panel-card" aria-label="Desglose paso a paso del pipeline">
+        <div>
+          <h2 class="section-heading">Desglose paso a paso del pipeline de inferencia</h2>
+          <p class="chart-desc">Verificación transparente de la imputación por mediana, estandarización Z-Score y ponderación logística en el vector clínico actual.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Variable</th>
+                <th class="num-col">Entrada</th>
+                <th class="num-col">Mediana (Imputer)</th>
+                <th class="num-col">Media ± DE (Scaler)</th>
+                <th class="num-col">Z-Score (zⱼ)</th>
+                <th class="num-col">Coef. βⱼ</th>
+                <th class="num-col">Aporte βⱼ·zⱼ</th>
+              </tr>
+            </thead>
+            <tbody id="pipeline-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- NOTA TÉCNICA Y REFERENCIA PYSCRIPT -->
+      <details class="tech-drawer">
+        <summary>
+          <span>Fundamento matemático y código PyScript / scikit-learn equivalente</span>
+          <span class="chip" data-status="info">Ver detalles</span>
+        </summary>
+        <div class="drawer-body">
+          <div class="callout">
+            <strong>Ejecución nativa en el navegador:</strong> Dentro de este visor aislado no se permiten descargas externas de paquetes WebAssembly, por lo que el simulador ejecuta exactamente las mismas ecuaciones ajustadas de <code>SimpleImputer(strategy='median')</code>, <code>StandardScaler</code> y <code>LogisticRegression(C=0.5, class_weight=None)</code> de forma instantánea en memoria local del navegador.
+          </div>
+
+          <div class="math-box">
+            <p class="section-kicker" style="margin-bottom: var(--space-xs);">Ecuación del pipeline de clasificación</p>
+            <div>
+              $$x_j^{\text{imp}} = \begin{cases} x_j &amp; \text{si } x_j \text{ es válido} \\ \text{mediana}_j &amp; \text{si falta } x_j \end{cases} \qquad z_j = \frac{x_j^{\text{imp}} - \mu_j}{\sigma_j} \qquad \hat{p} = \frac{1}{1 + \exp\!\left[-\left(\beta_0 + \sum_{j=1}^{10} \beta_j z_j\right)\right]}$$
+            </div>
+          </div>
+
+          <div>
+            <p class="section-kicker" style="margin-bottom: var(--space-xs);">Lógica Python equivalente para entorno PyScript local</p>
+            <pre class="code-block">import numpy as np
+import pandas as pd
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split, GridSearchCV
+from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+
+# 1. Carga y binarización clínica del dataset
+data = load_diabetes(scaled=False)
+X = pd.DataFrame(data.data, columns=data.feature_names)
+y = (data.target &gt;= 140).astype(int)  # 1: Riesgo Alto, 0: Riesgo Moderado/Bajo
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.20, random_state=42, stratify=y
+)
+
+# 2. Pipeline optimizado (GridSearchCV -&gt; C=0.5, class_weight=None)
+pipe = Pipeline([
+    ("imputer", SimpleImputer(strategy="median")),
+    ("scaler", StandardScaler()),
+    ("clf", LogisticRegression(C=0.5, class_weight=None, max_iter=1000, random_state=42))
+])
+pipe.fit(X_train, y_train)
+
+# 3. Inferencia de un nuevo paciente desde el sidebar
+# prob_riesgo_alto = pipe.predict_proba(nuevo_paciente)[0, 1]</pre>
+          </div>
+        </div>
+      </details>
+
+      <footer class="footer-note">
+        Fuente de referencia: Conjunto de datos clínicos <em>Diabetes Progression</em> (Efron et al., 2004; scikit-learn, N = 442). Uso exclusivamente educativo y de demostración metodológica.
+      </footer>
+    </div>
+  </main>
+
+  <api-shim></api-shim>
+
+  <script>
+    // =========================================================================
+    // 1. PARÁMETROS DEL PIPELINE AJUSTADO (SimpleImputer + StandardScaler + LR)
+    // =========================================================================
+    const FEATURES = [
+      { key: `age`, label: `age (Edad)`,           min: 19,   max: 79,    step: 1,    median: 50.0,   mean: 48.5181, std: 13.1090, beta:  0.042 },
+      { key: `sex`, label: `sex (Sexo)`,           min: 1,    max: 2,     step: 1,    median: 1.0,    mean: 1.4683,  std: 0.4990,  beta: -0.224 },
+      { key: `bmi`, label: `bmi (IMC)`,            min: 18.0, max: 42.2,  step: 0.1,  median: 25.7,   mean: 26.3758, std: 4.4181,  beta:  0.652 },
+      { key: `bp`,  label: `bp (Presión art.)`,    min: 62.0, max: 133.0, step: 0.5,  median: 93.0,   mean: 94.6470, std: 13.8313, beta:  0.362 },
+      { key: `s1`,  label: `s1 (Col. total)`,      min: 97,   max: 301,   step: 1,    median: 186.0,  mean: 189.1403,std: 34.6081, beta: -0.205 },
+      { key: `s2`,  label: `s2 (LDL)`,             min: 41,   max: 243,   step: 1,    median: 113.0,  mean: 115.4391,std: 30.4131, beta:  0.121 },
+      { key: `s3`,  label: `s3 (HDL)`,             min: 22,   max: 99,    step: 1,    median: 48.0,   mean: 49.7885, std: 12.9342, beta: -0.264 },
+      { key: `s4`,  label: `s4 (Razón Col/HDL)`,   min: 2.0,  max: 9.1,   step: 0.1,  median: 4.0,    mean: 4.0702,  std: 1.2905,  beta:  0.118 },
+      { key: `s5`,  label: `s5 (Log triglic.)`,    min: 3.26, max: 6.11,  step: 0.01, median: 4.62,   mean: 4.6414,  std: 0.5224,  beta:  0.618 },
+      { key: `s6`,  label: `s6 (Glucosa)`,         min: 58,   max: 124,   step: 1,    median: 91.0,   mean: 91.2602, std: 11.4963, beta:  0.152 }
+    ];
+
+    const INTERCEPT_B0 = 0.048;
+
+    const PRESETS = {
+      low: {
+        name: `Riesgo Bajo`,
+        values: { age: 34, sex: 1, bmi: 21.5, bp: 78.0, s1: 160, s2: 92, s3: 62, s4: 2.6, s5: 4.10, s6: 80 }
+      },
+      mid: {
+        name: `Caso Límite`,
+        values: { age: 50, sex: 2, bmi: 26.8, bp: 95.0, s1: 192, s2: 118, s3: 48, s4: 4.0, s5: 4.68, s6: 92 }
+      },
+      high: {
+        name: `Riesgo Alto`,
+        values: { age: 62, sex: 2, bmi: 34.2, bp: 116.0, s1: 235, s2: 148, s3: 34, s4: 6.9, s5: 5.65, s6: 114 }
+      }
+    };
+
+    let currentState = {
+      activePreset: `mid`,
+      threshold: 0.50,
+      values: { ...PRESETS.mid.values }
+    };
+
+    let contribChart = null;
+    let sigmoidChart = null;
+    let saveTimer = null;
+
+    function getCssToken(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function sigmoid(z) {
+      return 1 / (1 + Math.exp(-z));
+    }
+
+    function computePipelineResult(rawValues) {
+      let logit = INTERCEPT_B0;
+      let imputedCount = 0;
+      const rows = [];
+
+      for (let i = 0; i < FEATURES.length; i++) {
+        const f = FEATURES[i];
+        const raw = rawValues[f.key];
+        const isMissing = raw === null || raw === undefined || raw === `` || Number.isNaN(Number(raw));
+        const usedVal = isMissing ? f.median : Number(raw);
+        if (isMissing) imputedCount++;
+
+        const zScore = (usedVal - f.mean) / f.std;
+        const contrib = f.beta * zScore;
+        logit += contrib;
+
+        rows.push({
+          feature: f,
+          rawDisplay: isMissing ? `NaN → ${f.median}` : usedVal,
+          isMissing,
+          usedVal,
+          zScore,
+          contrib
+        });
+      }
+
+      const prob = sigmoid(logit);
+      return { rows, logit, prob, imputedCount };
+    }
+
+    // =========================================================================
+    // 2. PERSISTENCIA CON GEMINI NOTEBOOK SHIM API
+    // =========================================================================
+    function scheduleStateSave() {
+      if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== `function`) return;
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(async function () {
+        try {
+          await window.notebookAppApi.setAppState({
+            activePreset: currentState.activePreset,
+            threshold: currentState.threshold,
+            values: currentState.values
+          });
+        } catch (err) {
+          // Silencioso en caso de modo standalone
+        }
+      }, 180);
+    }
+
+    async function restoreSavedState() {
+      if (!window.notebookAppApi || typeof window.notebookAppApi.getAppState !== `function`) return;
+      try {
+        const saved = await window.notebookAppApi.getAppState();
+        if (saved && saved.values) {
+          currentState.activePreset = saved.activePreset || `custom`;
+          if (typeof saved.threshold === `number`) {
+            currentState.threshold = Math.min(0.90, Math.max(0.10, saved.threshold));
+          }
+          for (let i = 0; i < FEATURES.length; i++) {
+            const k = FEATURES[i].key;
+            if (k in saved.values) {
+              currentState.values[k] = saved.values[k];
+            }
+          }
+        }
+      } catch (err) {
+        // Usar valores iniciales por defecto
+      }
+    }
+
+    // =========================================================================
+    // 3. SINCRONIZACIÓN DE CONTROLES (SIN SNAP-BACK)
+    // =========================================================================
+    function syncInputsToDOM() {
+      for (let i = 0; i < FEATURES.length; i++) {
+        const f = FEATURES[i];
+        const val = currentState.values[f.key];
+        if (f.key === `sex`) {
+          const sel = document.getElementById(`sel-sex`);
+          if (sel) sel.value = String(val === null ? f.median : val);
+        } else {
+          const rng = document.getElementById(`rng-${f.key}`);
+          const num = document.getElementById(`num-${f.key}`);
+          if (num) num.value = (val === null || val === ``) ? `` : String(val);
+          if (rng) rng.value = (val === null || val === ``) ? String(f.median) : String(val);
+        }
+      }
+      const rngT = document.getElementById(`rng-threshold`);
+      const numT = document.getElementById(`num-threshold`);
+      if (rngT) rngT.value = String(currentState.threshold);
+      if (numT) numT.value = currentState.threshold.toFixed(2);
+      updatePresetButtons();
+    }
+
+    function updatePresetButtons() {
+      const ids = [`low`, `mid`, `high`];
+      for (let i = 0; i < ids.length; i++) {
+        const btn = document.getElementById(`preset-${ids[i]}`);
+        if (btn) {
+          btn.setAttribute(`aria-pressed`, currentState.activePreset === ids[i] ? `true` : `false`);
+        }
+      }
+    }
+
+    function syncFromSlider(key, rawVal) {
+      const numVal = Number(rawVal);
+      const numEl = document.getElementById(`num-${key}`);
+      if (numEl) numEl.value = rawVal;
+      currentState.values[key] = numVal;
+      currentState.activePreset = `custom`;
+      updatePresetButtons();
+      updateDashboard();
+      scheduleStateSave();
+    }
+
+    function syncFromNumber(key, rawVal) {
+      const rngEl = document.getElementById(`rng-${key}`);
+      const feat = FEATURES.find(function (f) { return f.key === key; });
+      if (rawVal === `` || rawVal === null) {
+        currentState.values[key] = null;
+        if (rngEl && feat) rngEl.value = String(feat.median);
+      } else {
+        let parsed = Number(rawVal);
+        if (feat) {
+          if (parsed < feat.min) parsed = feat.min;
+          if (parsed > feat.max) parsed = feat.max;
+        }
+        currentState.values[key] = parsed;
+        if (rngEl) rngEl.value = String(parsed);
+      }
+      currentState.activePreset = `custom`;
+      updatePresetButtons();
+      updateDashboard();
+      scheduleStateSave();
+    }
+
+    function handleSexChange(rawVal) {
+      currentState.values.sex = Number(rawVal);
+      currentState.activePreset = `custom`;
+      updatePresetButtons();
+      updateDashboard();
+      scheduleStateSave();
+    }
+
+    function syncThresholdFromSlider(rawVal) {
+      const val = Number(rawVal);
+      const numEl = document.getElementById(`num-threshold`);
+      if (numEl) numEl.value = val.toFixed(2);
+      currentState.threshold = val;
+      updateDashboard();
+      scheduleStateSave();
+    }
+
+    function syncThresholdFromNumber(rawVal) {
+      let val = Number(rawVal);
+      if (Number.isNaN(val)) return;
+      val = Math.min(0.90, Math.max(0.10, val));
+      const rngEl = document.getElementById(`rng-threshold`);
+      if (rngEl) rngEl.value = String(val);
+      currentState.threshold = val;
+      updateDashboard();
+      scheduleStateSave();
+    }
+
+    function applyPreset(presetKey) {
+      const preset = PRESETS[presetKey];
+      if (!preset) return;
+      currentState.activePreset = presetKey;
+      currentState.values = { ...preset.values };
+      syncInputsToDOM();
+      const fb = document.getElementById(`sidebar-feedback`);
+      if (fb) fb.textContent = `Perfil cargado: ${preset.name}.`;
+      updateDashboard();
+      scheduleStateSave();
+    }
+
+    function simulateMissingValue() {
+      currentState.values.s3 = null;
+      currentState.activePreset = `custom`;
+      const numEl = document.getElementById(`num-s3`);
+      if (numEl) numEl.value = ``;
+      updatePresetButtons();
+      const fb = document.getElementById(`sidebar-feedback`);
+      if (fb) fb.textContent = `s3 omitido: SimpleImputer aplica la mediana (48 mg/dL).`;
+      updateDashboard();
+      scheduleStateSave();
+    }
+
+    function handleResetClick(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirmar`;
+        setTimeout(function () {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Restablecer`;
+          }
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `Restablecer`;
+      currentState.threshold = 0.50;
+      applyPreset(`mid`);
+      const fb = document.getElementById(`sidebar-feedback`);
+      if (fb) fb.textContent = `Valores restablecidos al perfil de referencia inicial.`;
+    }
+
+    // =========================================================================
+    // 4. ACTUALIZACIÓN DEL DOM, MEDIDOR SVG Y GRÁFICOS CHART.JS
+    // =========================================================================
+    function updateDashboard() {
+      const res = computePipelineResult(currentState.values);
+      const probPct = res.prob * 100;
+      const tauPct = currentState.threshold * 100;
+      const isHighRisk = res.prob >= currentState.threshold;
+      const isBorderline = Math.abs(res.prob - currentState.threshold) <= 0.12;
+
+      const statusMode = isHighRisk ? `alert` : (isBorderline ? `warn` : `ok`);
+
+      // Tarjetas KPI
+      const cardVerdict = document.getElementById(`card-verdict`);
+      const valVerdict = document.getElementById(`val-verdict`);
+      const capVerdict = document.getElementById(`cap-verdict`);
+      if (cardVerdict) cardVerdict.setAttribute(`data-status`, isHighRisk ? `alert` : `ok`);
+      if (valVerdict) {
+        valVerdict.setAttribute(`data-status`, isHighRisk ? `alert` : `ok`);
+        valVerdict.textContent = isHighRisk ? `Riesgo Alto (1)` : `Riesgo Mod./Bajo (0)`;
+      }
+      if (capVerdict) {
+        capVerdict.textContent = isHighRisk
+          ? `Proyección ≥ 140 unidades (supera τ = ${tauPct.toFixed(0)}%)`
+          : `Proyección < 140 unidades (bajo τ = ${tauPct.toFixed(0)}%)`;
+      }
+
+      const cardProb = document.getElementById(`card-prob`);
+      const valProb = document.getElementById(`val-prob`);
+      const capProb = document.getElementById(`cap-prob`);
+      if (cardProb) cardProb.setAttribute(`data-status`, statusMode);
+      if (valProb) valProb.textContent = `${probPct.toFixed(1)}%`;
+      if (capProb) {
+        const diff = probPct - tauPct;
+        const sign = diff >= 0 ? `+` : ``;
+        capProb.textContent = `${sign}${diff.toFixed(1)} pts respecto al umbral τ (${tauPct.toFixed(0)}%)`;
+      }
+
+      const valLogit = document.getElementById(`val-logit`);
+      const capLogit = document.getElementById(`cap-logit`);
+      if (valLogit) valLogit.textContent = `${res.logit >= 0 ? `+` : ``}${res.logit.toFixed(3)}`;
+      if (capLogit) capLogit.textContent = `Odds: ${Math.exp(res.logit).toFixed(2)} : 1`;
+
+      const cardImp = document.getElementById(`card-imputer`);
+      const valImp = document.getElementById(`val-imputer`);
+      const capImp = document.getElementById(`cap-imputer`);
+      if (cardImp) cardImp.setAttribute(`data-status`, res.imputedCount > 0 ? `warn` : `ok`);
+      if (valImp) valImp.textContent = `${10 - res.imputedCount} / 10`;
+      if (capImp) {
+        capImp.textContent = res.imputedCount > 0
+          ? `${res.imputedCount} variable(s) imputada(s) por mediana`
+          : `Todas las variables medidas directamente`;
+      }
+
+      // Badges de imputación por campo
+      for (let i = 0; i < res.rows.length; i++) {
+        const row = res.rows[i];
+        const impEl = document.getElementById(`imp-${row.feature.key}`);
+        if (impEl) {
+          if (row.isMissing) {
+            impEl.innerHTML = `<span class="imputed-pill">Imputado: ${row.feature.median}</span>`;
+          } else {
+            impEl.textContent = ``;
+          }
+        }
+      }
+
+      // Chip de banda
+      const chipBand = document.getElementById(`chip-band`);
+      if (chipBand) {
+        if (res.prob < 0.35) {
+          chipBand.setAttribute(`data-status`, `ok`);
+          chipBand.textContent = `Banda de riesgo bajo (< 35%)`;
+        } else if (res.prob < 0.55) {
+          chipBand.setAttribute(`data-status`, `warn`);
+          chipBand.textContent = `Zona límite / vigilancia (35%–55%)`;
+        } else {
+          chipBand.setAttribute(`data-status`, `alert`);
+          chipBand.textContent = `Banda de riesgo alto (≥ 55%)`;
+        }
+      }
+
+      // Medidor SVG
+      updateRiskMeterSvg(res.prob, currentState.threshold, isHighRisk);
+
+      // Tabla paso a paso
+      renderPipelineTable(res.rows);
+
+      // Gráficos
+      updateCharts(res);
+    }
+
+    function updateRiskMeterSvg(prob, threshold, isHighRisk) {
+      const xStart = 20;
+      const width = 720;
+      const xPatient = xStart + prob * width;
+      const xThresh = xStart + threshold * width;
+      const activeColor = isHighRisk ? getCssToken(`--error`) : getCssToken(`--tertiary`);
+
+      const tLine = document.getElementById(`svg-threshold-line`);
+      const tLabel = document.getElementById(`svg-threshold-label`);
+      const pBar = document.getElementById(`svg-patient-bar`);
+      const pDot = document.getElementById(`svg-patient-dot`);
+      const pLabel = document.getElementById(`svg-patient-label`);
+
+      if (tLine) {
+        tLine.setAttribute(`x1`, xThresh.toFixed(1));
+        tLine.setAttribute(`x2`, xThresh.toFixed(1));
+      }
+      if (tLabel) {
+        tLabel.setAttribute(`x`, xThresh.toFixed(1));
+        tLabel.textContent = `τ = ${(threshold * 100).toFixed(0)}%`;
+      }
+      if (pBar) {
+        pBar.setAttribute(`x2`, xPatient.toFixed(1));
+        pBar.setAttribute(`stroke`, activeColor);
+      }
+      if (pDot) {
+        pDot.setAttribute(`cx`, xPatient.toFixed(1));
+        pDot.setAttribute(`fill`, activeColor);
+      }
+      if (pLabel) {
+        const clampedX = Math.min(680, Math.max(80, xPatient));
+        pLabel.setAttribute(`x`, clampedX.toFixed(1));
+        pLabel.setAttribute(`fill`, activeColor);
+        pLabel.textContent = `Paciente: ${(prob * 100).toFixed(1)}%`;
+      }
+    }
+
+    function renderPipelineTable(rows) {
+      const tbody = document.getElementById(`pipeline-table-body`);
+      if (!tbody) return;
+      let html = ``;
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        const f = r.feature;
+        const contribClass = r.contrib >= 0 ? `pos-text` : `neg-text`;
+        const zSign = r.zScore >= 0 ? `+` : ``;
+        const bSign = f.beta >= 0 ? `+` : ``;
+        const cSign = r.contrib >= 0 ? `+` : ``;
+        html += `<tr>
+          <td><strong>${f.label}</strong></td>
+          <td class="num-col">${r.isMissing ? `<span class="imputed-pill">${r.rawDisplay}</span>` : r.usedVal}</td>
+          <td class="num-col">${f.median}</td>
+          <td class="num-col">${f.mean.toFixed(2)} ± ${f.std.toFixed(2)}</td>
+          <td class="num-col">${zSign}${r.zScore.toFixed(3)}</td>
+          <td class="num-col">${bSign}${f.beta.toFixed(3)}</td>
+          <td class="num-col ${contribClass}">${cSign}${r.contrib.toFixed(3)}</td>
+        </tr>`;
+      }
+      tbody.innerHTML = html;
+    }
+
+    function updateCharts(res) {
+      if (typeof Chart === `undefined`) return;
+
+      const colorError = getCssToken(`--error`);
+      const colorOk = getCssToken(`--tertiary`);
+      const colorPrimary = getCssToken(`--data-1`);
+      const colorWarn = getCssToken(`--data-3`);
+      const colorContext = getCssToken(`--data-context`);
+      const colorGrid = getCssToken(`--outline-variant`);
+      const colorInk = getCssToken(`--on-surface`);
+      const colorMuted = getCssToken(`--on-surface-variant`);
+
+      // 1. Gráfico de contribuciones (ordenado por magnitud absoluta)
+      const sorted = res.rows.slice().sort(function (a, b) {
+        return Math.abs(b.contrib) - Math.abs(a.contrib);
+      });
+      const labels1 = sorted.map(function (r) { return r.feature.key; });
+      const data1 = sorted.map(function (r) { return Number(r.contrib.toFixed(3)); });
+      const colors1 = data1.map(function (v) { return v >= 0 ? colorError : colorOk; });
+
+      const ctx1 = document.getElementById(`chart-contrib`);
+      if (ctx1) {
+        if (contribChart) {
+          contribChart.data.labels = labels1;
+          contribChart.data.datasets[0].data = data1;
+          contribChart.data.datasets[0].backgroundColor = colors1;
+          contribChart.update(`none`);
+        } else {
+          contribChart = new Chart(ctx1, {
+            type: `bar`,
+            data: {
+              labels: labels1,
+              datasets: [{
+                label: `Aporte βⱼ·zⱼ al log-odds`,
+                data: data1,
+                backgroundColor: colors1,
+                borderRadius: 3
+              }]
+            },
+            options: {
+              indexAxis: `y`,
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  callbacks: {
+                    label: function (ctx) {
+                      const val = ctx.parsed.x;
+                      return `Aporte: ${val >= 0 ? `+` : ``}${val.toFixed(3)} log-odds`;
+                    }
+                  }
+                }
+              },
+              scales: {
+                x: {
+                  grid: { color: colorGrid },
+                  ticks: { color: colorMuted, font: { family: `Figtree` } },
+                  title: { display: true, text: `Contribución al log-odds (βⱼ · zⱼ)`, color: colorInk, font: { family: `Figtree`, weight: `600` } }
+                },
+                y: {
+                  grid: { display: false },
+                  ticks: { color: colorInk, font: { family: `Figtree`, weight: `600` } }
+                }
+              }
+            }
+          });
+        }
+      }
+
+      // 2. Gráfico de curva sigmoide + perfiles de referencia + paciente actual
+      const curvePts = [];
+      const threshLine = [];
+      for (let z = -4.5; z <= 4.501; z += 0.25) {
+        const zRound = Number(z.toFixed(2));
+        curvePts.push({ x: zRound, y: Number((sigmoid(zRound) * 100).toFixed(2)) });
+        threshLine.push({ x: zRound, y: Number((currentState.threshold * 100).toFixed(2)) });
+      }
+
+      const presetLowRes = computePipelineResult(PRESETS.low.values);
+      const presetMidRes = computePipelineResult(PRESETS.mid.values);
+      const presetHighRes = computePipelineResult(PRESETS.high.values);
+
+      const clampedZ = Math.min(4.5, Math.max(-4.5, res.logit));
+      const patientPt = [{ x: Number(clampedZ.toFixed(3)), y: Number((res.prob * 100).toFixed(2)) }];
+
+      const refPts = [
+        { x: Number(presetLowRes.logit.toFixed(3)), y: Number((presetLowRes.prob * 100).toFixed(2)) },
+        { x: Number(presetMidRes.logit.toFixed(3)), y: Number((presetMidRes.prob * 100).toFixed(2)) },
+        { x: Number(presetHighRes.logit.toFixed(3)), y: Number((presetHighRes.prob * 100).toFixed(2)) }
+      ];
+
+      const ctx2 = document.getElementById(`chart-sigmoid`);
+      if (ctx2) {
+        if (sigmoidChart) {
+          sigmoidChart.data.datasets[1].data = threshLine;
+          sigmoidChart.data.datasets[2].data = refPts;
+          sigmoidChart.data.datasets[3].data = patientPt;
+          sigmoidChart.data.datasets[3].backgroundColor = res.prob >= currentState.threshold ? colorError : colorOk;
+          sigmoidChart.update(`none`);
+        } else {
+          sigmoidChart = new Chart(ctx2, {
+            type: `scatter`,
+            data: {
+              datasets: [
+                {
+                  label: `Curva sigmoide σ(z)`,
+                  data: curvePts,
+                  showLine: true,
+                  borderColor: colorPrimary,
+                  borderWidth: 2.5,
+                  pointRadius: 0,
+                  tension: 0.25
+                },
+                {
+                  label: `Umbral τ`,
+                  data: threshLine,
+                  showLine: true,
+                  borderColor: colorWarn,
+                  borderWidth: 1.5,
+                  borderDash: [5, 5],
+                  pointRadius: 0
+                },
+                {
+                  label: `Perfiles ejemplo (Bajo / Límite / Alto)`,
+                  data: refPts,
+                  backgroundColor: colorContext,
+                  borderColor: colorInk,
+                  borderWidth: 1,
+                  pointRadius: 5
+                },
+                {
+                  label: `Paciente actual`,
+                  data: patientPt,
+                  backgroundColor: res.prob >= currentState.threshold ? colorError : colorOk,
+                  borderColor: colorInk,
+                  borderWidth: 2,
+                  pointRadius: 8
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: {
+                  position: `bottom`,
+                  labels: { color: colorInk, boxWidth: 12, font: { family: `Figtree`, size: 11 } }
+                },
+                tooltip: {
+                  callbacks: {
+                    label: function (ctx) {
+                      return `${ctx.dataset.label}: z = ${ctx.parsed.x.toFixed(2)}, Riesgo = ${ctx.parsed.y.toFixed(1)}%`;
+                    }
+                  }
+                }
+              },
+              scales: {
+                x: {
+                  min: -4.5,
+                  max: 4.5,
+                  grid: { display: false },
+                  ticks: { color: colorMuted, font: { family: `Figtree` } },
+                  title: { display: true, text: `Log-odds lineal (z)`, color: colorInk, font: { family: `Figtree`, weight: `600` } }
+                },
+                y: {
+                  min: 0,
+                  max: 100,
+                  grid: { color: colorGrid },
+                  ticks: {
+                    color: colorMuted,
+                    font: { family: `Figtree` },
+                    callback: function (v) { return `${v}%`; }
+                  },
+                  title: { display: true, text: `Probabilidad de Riesgo Alto (%)`, color: colorInk, font: { family: `Figtree`, weight: `600` } }
+                }
+              }
+            }
+          });
+        }
+      }
+    }
+
+    // =========================================================================
+    // 5. EXPORTACIÓN CSV (SHIM API)
+    // =========================================================================
+    function exportPatientCsv() {
+      const res = computePipelineResult(currentState.values);
+      const lines = [`variable,entrada,valor_usado,mediana_imputer,media_scaler,de_scaler,z_score,coef_beta,aporte_log_odds`];
+      for (let i = 0; i < res.rows.length; i++) {
+        const r = res.rows[i];
+        const f = r.feature;
+        lines.push(`${f.key},${r.isMissing ? `NaN` : r.usedVal},${r.usedVal},${f.median},${f.mean},${f.std},${r.zScore.toFixed(4)},${f.beta},${r.contrib.toFixed(4)}`);
+      }
+      lines.push(`RESUMEN_LOGIT,,,,,,,,${res.logit.toFixed(4)}`);
+      lines.push(`PROBABILIDAD_RIESGO_ALTO,,,,,,,,${res.prob.toFixed(4)}`);
+      lines.push(`UMBRAL_DECISION,,,,,,,,${currentState.threshold.toFixed(2)}`);
+      const predLabel = res.prob >= currentState.threshold ? `Riesgo Alto (1)` : `Riesgo Moderado/Bajo (0)`;
+      lines.push(`PREDICCION,,,,,,,,${predLabel}`);
+
+      const csvContent = lines.join(`\n`);
+      const fb = document.getElementById(`sidebar-feedback`);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: csvContent,
+          contentType: `text/csv`,
+          encoding: `UTF-8`,
+          filename: `evaluacion_riesgo_diabetes.csv`
+        });
+        if (fb) fb.textContent = `Reporte CSV descargado correctamente.`;
+      } else {
+        const blob = new Blob([csvContent], { type: `text/csv;charset=utf-8;` });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement(`a`);
+        a.href = url;
+        a.download = `evaluacion_riesgo_diabetes.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        if (fb) fb.textContent = `Reporte CSV generado para descarga.`;
+      }
+    }
+
+    // =========================================================================
+    // 6. INICIALIZACIÓN DE LA APLICACIÓN
+    // =========================================================================
+    async function initApp() {
+      await restoreSavedState();
+      syncInputsToDOM();
+      updateDashboard();
+
+      if (typeof lucide !== `undefined` && typeof lucide.createIcons === `function`) {
+        lucide.createIcons();
+      }
+
+      if (typeof renderMathInElement === `function`) {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: `$$`, right: `$$`, display: true },
+            { left: `$`, right: `$`, display: false }
+          ],
+          throwOnError: false
+        });
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>
