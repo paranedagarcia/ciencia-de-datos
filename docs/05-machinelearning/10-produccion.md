@@ -59,8 +59,19 @@ Nunca se debe guardar un estimador aislado si los datos requirieron imputación,
 
 #### Paso 2: Evaluación Formal y Cálculo del Vector de Métricas
 Antes de congelar el modelo, se evalúa sobre un **conjunto de prueba retenido (*hold-out test set*)** que nunca participó en el ajuste de los hiperparámetros ni en el escalado.  
-* **Clasificación:** Se calcula el vector de desempeño compuesto por **Exactitud (*Accuracy*)**, **Precisión (*Precision*)**, **Sensibilidad (*Recall*)**, **F1-Score**, **Área bajo la Curva ROC (AUC-ROC)** y la **Matriz de Confusión**.
-* **Regresión:** Se calculan el **Error Cuadrático Medio (MSE)**, la **Raíz del Error Cuadrático Medio (RMSE)**, el **Error Absoluto Medio (MAE)** y el coeficiente de determinación ($R^2$).
+* **Clasificación:** Se calcula el vector de desempeño compuesto por:
+    * Exactitud (*Accuracy*) 
+    * Precisión (*Precision*) 
+    * Sensibilidad (*Recall*) 
+    * F1-Score 
+    * Área bajo la Curva ROC (AUC-ROC)
+    * Matriz de Confusión
+
+* **Regresión:** Se calculan:
+    * Error Cuadrático Medio (MSE)
+    * Raíz del Error Cuadrático Medio (RMSE)
+    * Error Absoluto Medio (MAE)
+    * El coeficiente de determinación ($R^2$).
 
 
 
@@ -68,7 +79,9 @@ Antes de congelar el modelo, se evalúa sobre un **conjunto de prueba retenido (
 La **serialización** es el proceso computacional de transformar la estructura de objetos en memoria de Python (árboles, matrices de NumPy, parámetros aprendidos) en un flujo ordenado de bytes almacenable en disco o transferible por red.
 * **Bibliotecas principales:**  
   * **`joblib`:** Es la herramienta recomendada por Scikit-Learn; ofrece mayor eficiencia que `pickle` estándar al almacenar objetos que contienen grandes arreglos de NumPy.
+
   * **JSON / YAML:** Para almacenar el archivo de metadatos con las métricas obtenidas, la fecha de entrenamiento, la versión de Git y los nombres exactos de las columnas esperadas.
+
   * **MLflow:** Plataforma de nivel empresarial que registra en un solo repositorio (*Tracking* y *Model Registry*) el código, el entorno Conda/Pip, las métricas y el artefacto serializado.
 
 
@@ -77,10 +90,10 @@ La **serialización** es el proceso computacional de transformar la estructura d
 En el script, microservicio (API con FastAPI/Flask) o proceso en lote (*batch*), se carga el artefacto mediante `joblib.load()` sin necesidad de contar con los datos originales de entrenamiento.
 
 
-
 #### Paso 5: Inferencia Determinista sobre Nuevos Casos
 Cuando ingresan nuevos casos en formato crudo:
 1. Se valida que el DataFrame contenga las mismas columnas y tipos de datos que las utilizadas en entrenamiento.
+
 2. Se ejecuta directamente `pipeline.predict(X_nuevos)` o `pipeline.predict_proba(X_nuevos)`.  
    * Internamente, el Pipeline invoca **únicamente el método `transform()`** de los escaladores utilizando la media ($\mu_{\text{train}}$) y desviación ($\sigma_{\text{train}}$) aprendidas históricamente, sin recalcular estadísticas sobre la nueva muestra.
 
@@ -109,7 +122,7 @@ $$P(y = 1 \mid \mathbf{x}_{\text{nuevo}}) = \sigma\left(\sum_{j=1}^{p} w_j \cdot
 
 
 
-## **Implementación en Python**
+## 🖥️ **Implementación en Python**
 
 El siguiente script ilustra el flujo completo de producción:
 1. Particiona los datos y entrena un `Pipeline` con `StandardScaler` y `LogisticRegression`.
@@ -119,7 +132,7 @@ El siguiente script ilustra el flujo completo de producción:
 5. Emite probabilidades y diagnósticos sobre nuevos casos que ingresan en formato crudo.
 
 <details>
-<summary>🖥️ Código</summary>
+<summary>🖥️ Flujo de pipeline de producción</summary>
 
 ```python showLineNumbers
 """
@@ -730,7 +743,7 @@ En tu panel de **Studio** se encuentra publicado el artefacto visual **`pipeline
 
 
 
-#### Buenas prácticas
+#### Prácticas en producción
 
 | Desafío en Producción | Error Habitual | Solución Arquitectónica Recomendada |
 | :--- | :--- | :--- |

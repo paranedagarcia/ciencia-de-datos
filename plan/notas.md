@@ -351,3 +351,9 @@ Muéstrame un ejemplo de ElasticNet aplicado en una red neuronal con PyTorch
 ## produccion
 
 💡 ¿Te gustaría que construyamos un microservicio con **FastAPI** que cargue este archivo `.joblib` y exponga un endpoint REST `/predict` con validación estricta de datos de entrada mediante esquemas de **Pydantic**?
+
+
+## PCA
+
+Explícame Kernel PCA para relaciones no lineales
+Cómo interpretar los autovectores y autovalores

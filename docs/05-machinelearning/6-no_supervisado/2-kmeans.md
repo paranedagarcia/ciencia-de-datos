@@ -68,7 +68,7 @@ En la práctica, K-means utiliza un enfoque heurístico iterativo voraz (*greedy
     ```math 
     c^{(i)} = \arg\min_{j \in \{1, \dots, k\}} \big\| x^{(i)} - \mu^{(j)} \big\|_2^2
     ```
-    Esto divide el espacio en regiones poliédricas conocidas como **teselación o particiones de Voronoi**.
+    Esto divide el espacio en regiones poliédricas conocidas como **[teselación o particiones de Voronoi](https://en.wikipedia.org/wiki/Voronoi_diagram)**.
 
 3.  **Paso de Actualización (Paso M):** Una vez asignados los puntos, el algoritmo recalcula la posición física de cada centroide determinando la media aritmética de todas las observaciones que cayeron en ese clúster:
     ```math 
