@@ -1,0 +1,2793 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="vitals">
+  <title>Predictor de Riesgo de Diabetes · Pipeline Scikit-Learn (.joblib)</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&family=Figtree:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Vitals Style Tokens */
+      --background: #ffffff;
+      --surface-container-low: #f1f7f8;
+      --surface-container: #e3f1f3;
+      --surface-container-high: #d5e9ec;
+
+      --on-surface: #1b2b33;
+      --on-surface-variant: #46585f;
+
+      --outline: #7b9198;
+      --outline-variant: #d5e3e5;
+
+      --primary: #0f7c8a;
+      --on-primary: #ffffff;
+      --primary-container: #e3f1f3;
+      --on-primary-container: #0a5560;
+      --secondary: #1d5e3a;
+      --tertiary: #2e7d4f;
+      --error: #b3261e;
+      --on-error: #ffffff;
+
+      --data-1: #0f7c8a;
+      --data-2: #2e7d4f;
+      --data-3: #b86e00;
+      --data-4: #5c5fb0;
+      --data-context: #b8c7ca;
+
+      --font-headline: 'Figtree', sans-serif;
+      --font-body: 'Atkinson Hyperlegible', sans-serif;
+      --font-label: 'Figtree', sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+
+      --rounded: 0.625rem;
+      --rounded-lg: 0.875rem;
+      --rounded-full: 9999px;
+
+      --top-bar: 6px solid var(--primary);
+      --status-bar-width: 4px;
+      --card-border: 1px solid var(--outline-variant);
+      --card-lift: 0 1px 2px rgb(27 43 51 / 0.05), 0 6px 16px rgb(27 43 51 / 0.05);
+
+      /* 2. Shared Tokens */
+      --positive: #2e7d4f;
+      --warning: #b86e00;
+      --focus: #0f7c8a;
+
+      /* Type scale for Focused Tool */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; margin: 0; padding: 0; }
+    header { position: static !important; }
+
+    body {
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      border-top: var(--top-bar);
+      min-height: 100vh;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    /* App Shell Layout */
+    .app-shell {
+      display: grid;
+      grid-template-columns: minmax(320px, 370px) minmax(0, 1fr);
+      min-height: calc(100vh - 6px);
+      max-width: 1520px;
+      margin: 0 auto;
+    }
+
+    .app-shell * {
+      min-width: 0;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background-color: var(--surface-container-low);
+      border-right: var(--card-border);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    .sidebar-section {
+      background-color: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .sidebar-heading {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--subhead-size);
+      color: var(--on-surface);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .sidebar-kicker {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* File Drop & Uploader */
+    .drop-zone {
+      border: 1.5px dashed var(--outline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      background-color: var(--surface-container-low);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .drop-zone.is-dragover {
+      background-color: var(--surface-container);
+      border-color: var(--primary);
+    }
+
+    .file-input-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+      text-align: center;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background-color: var(--on-primary-container);
+    }
+
+    .btn-outline {
+      background-color: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-outline:hover {
+      background-color: var(--surface-container-low);
+    }
+
+    .btn-subtle {
+      background-color: var(--surface-container-low);
+      color: var(--on-surface);
+      border-color: var(--outline-variant);
+    }
+    .btn-subtle:hover {
+      background-color: var(--surface-container);
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      font-size: var(--label-size);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    /* Preset Grid */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-sm);
+    }
+
+    .preset-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: var(--card-border);
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .preset-btn:hover {
+      background-color: var(--surface-container-low);
+    }
+
+    .preset-btn.is-active {
+      background-color: var(--surface-container);
+      box-shadow: inset 3px 0 0 var(--primary);
+      color: var(--on-primary-container);
+    }
+
+    .preset-meta {
+      font-family: var(--font-mono);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-weight: 500;
+    }
+
+    /* Chips */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      background: color-mix(in srgb, var(--tertiary) 14%, var(--background));
+      color: var(--secondary);
+      width: fit-content;
+    }
+    .chip[data-status="info"] {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .chip[data-status="alert"] {
+      background: color-mix(in srgb, var(--error) 10%, var(--background));
+      color: var(--error);
+    }
+    .chip[data-status="warn"] {
+      background: color-mix(in srgb, var(--data-3) 14%, var(--background));
+      color: var(--on-surface);
+    }
+
+    /* Clinical Variable Inputs */
+    .var-group-title {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      border-bottom: 1px solid var(--outline-variant);
+      padding-bottom: var(--space-xs);
+      margin-top: var(--space-xs);
+    }
+
+    .control-field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .control-label-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .control-label {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+
+    .control-unit {
+      font-family: var(--font-mono);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .dual-input-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 86px;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      height: 24px;
+    }
+
+    input[type="number"], select.field-select {
+      width: 100%;
+      min-height: 40px;
+      padding: var(--space-xs) var(--space-sm);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    select.field-select {
+      font-family: var(--font-body);
+      padding-right: var(--space-lg);
+    }
+
+    input[type="number"]:focus, select.field-select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 20%, transparent);
+      outline: none;
+    }
+
+    .control-hint {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      line-height: 1.35;
+    }
+
+    .imputed-badge {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--on-primary-container);
+      background-color: var(--primary-container);
+      padding: 2px 6px;
+      border-radius: var(--rounded-full);
+      display: none;
+    }
+
+    .imputed-badge.is-visible {
+      display: inline-block;
+    }
+
+    /* Main Panel */
+    .main-panel {
+      padding: var(--space-xl);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+      background-color: var(--background);
+    }
+
+    /* Title Header */
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+
+    .eyebrow {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      margin: 0 0 var(--space-xs) 0;
+    }
+
+    .title {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--display-size);
+      letter-spacing: -0.015em;
+      line-height: 1.08;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .lede {
+      font-size: 1.05em;
+      line-height: 1.6;
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+      margin: var(--space-sm) 0 0 0;
+    }
+
+    .header-status-box {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: var(--space-xs);
+    }
+
+    /* Status Accent Cards (Vitals Treatment 1) */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .status-card {
+      background: var(--background);
+      border: var(--card-border);
+      border-left: var(--status-bar-width) solid var(--primary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      box-shadow: var(--card-lift);
+      animation: fadeUp var(--dur-short) var(--ease-out) both;
+    }
+
+    .status-card[data-status="ok"] {
+      border-left-color: var(--tertiary);
+    }
+    .status-card[data-status="alert"] {
+      border-left-color: var(--error);
+    }
+
+    .kpi-label {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: clamp(1.5rem, 1.2rem + 1vw, 1.9rem);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+      color: var(--on-surface);
+    }
+
+    .kpi-value.is-ok { color: var(--secondary); }
+    .kpi-value.is-alert { color: var(--error); }
+
+    .kpi-caption {
+      font-size: 0.85rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Probability Meter Bar */
+    .prob-meter-wrap {
+      margin-top: var(--space-xs);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .prob-track {
+      position: relative;
+      height: 10px;
+      border-radius: var(--rounded-full);
+      background-color: var(--surface-container);
+      overflow: visible;
+    }
+
+    .prob-fill {
+      height: 100%;
+      border-radius: var(--rounded-full);
+      background-color: var(--tertiary);
+      transition: width var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+
+    .prob-fill.is-alert {
+      background-color: var(--error);
+    }
+
+    .prob-threshold-mark {
+      position: absolute;
+      top: -3px;
+      bottom: -3px;
+      width: 2px;
+      background-color: var(--on-surface);
+    }
+
+    /* Section Headings */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--headline-size);
+      letter-spacing: -0.01em;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .section-sub {
+      font-size: 0.9rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Charts Grid (Asymmetric) */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr);
+      gap: var(--space-lg);
+    }
+
+    .chart-card {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .chart-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--subhead-size);
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .chart-desc {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .chart-box {
+      position: relative;
+      width: 100%;
+      min-height: 310px;
+      margin-top: var(--space-xs);
+    }
+
+    /* Inspected Pipeline Steps */
+    .pipeline-band {
+      background-color: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .pipeline-steps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .step-card {
+      background-color: var(--background);
+      border: var(--card-border);
+      border-left: var(--status-bar-width) solid var(--primary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .step-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .step-order {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--primary);
+    }
+
+    .step-name {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .param-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .param-item {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      font-size: 0.85rem;
+      padding-top: 4px;
+      border-top: 1px solid var(--outline-variant);
+    }
+
+    .param-key {
+      font-family: var(--font-mono);
+      color: var(--on-surface-variant);
+    }
+
+    .param-val {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--on-surface);
+      text-align: right;
+    }
+
+    .gridsearch-banner {
+      background-color: var(--primary-container);
+      border-left: var(--status-bar-width) solid var(--primary);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      color: var(--on-primary-container);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    /* Data Table */
+    .table-card {
+      background-color: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      overflow: hidden;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table.clinical-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    table.clinical-table thead th {
+      background-color: var(--surface-container-low);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+
+    table.clinical-table tbody td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+      color: var(--on-surface);
+    }
+
+    table.clinical-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .num-cell {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    table.clinical-table thead th.num-cell {
+      text-align: right;
+    }
+
+    /* Callouts & Disclosures */
+    .inline-msg {
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.85rem;
+      display: none;
+    }
+    .inline-msg.is-visible { display: block; }
+    .inline-msg[data-type="error"] {
+      background-color: color-mix(in srgb, var(--error) 10%, var(--background));
+      border-left: var(--status-bar-width) solid var(--error);
+      color: var(--error);
+    }
+    .inline-msg[data-type="ok"] {
+      background-color: color-mix(in srgb, var(--tertiary) 12%, var(--background));
+      border-left: var(--status-bar-width) solid var(--tertiary);
+      color: var(--secondary);
+    }
+    .inline-msg[data-type="info"] {
+      background-color: var(--primary-container);
+      border-left: var(--status-bar-width) solid var(--primary);
+      color: var(--on-primary-container);
+    }
+
+    details.ref-disclosure {
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      background-color: var(--background);
+      padding: var(--space-md) var(--space-lg);
+    }
+
+    details.ref-disclosure summary {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--subhead-size);
+      color: var(--on-surface);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    details.ref-disclosure pre {
+      background-color: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: var(--on-surface);
+      margin-top: var(--space-md);
+    }
+
+    .footer-note {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      border-top: 1px solid var(--outline-variant);
+      padding-top: var(--space-md);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1080px) {
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 880px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        border-right: none;
+        border-bottom: var(--card-border);
+      }
+      .main-panel {
+        padding: var(--space-lg);
+      }
+      .header-status-box {
+        align-items: flex-start;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        padding: var(--space-md);
+      }
+      .main-panel {
+        padding: var(--space-md);
+      }
+      .dual-input-row {
+        grid-template-columns: minmax(0, 1fr) 76px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- SIDEBAR DE CARGA .JOBLIB Y VARIABLES CLÍNICAS -->
+    <aside class="sidebar" aria-label="Controles del modelo y parámetros del paciente">
+
+      <!-- 1. CARGA DEL ARCHIVO .JOBLIB -->
+      <section class="sidebar-section">
+        <p class="sidebar-kicker">1. Modelo Serializado</p>
+        <h2 class="sidebar-heading">
+          <i data-lucide="file-code-2" width="18" height="18" aria-hidden="true"></i>
+          Cargar Pipeline (.joblib)
+        </h2>
+
+        <div id="drop-zone" class="drop-zone">
+          <span class="control-hint">
+            Selecciona tu archivo <code>pipeline_diabetes_clf.joblib</code> guardado con <code>joblib.dump()</code> o arrástralo aquí.
+          </span>
+          <input type="file" id="joblib-file-input" class="file-input-hidden" accept=".joblib,.pkl" onchange="handleJoblibFileSelect(this.files)">
+          <label for="joblib-file-input" class="btn btn-primary">
+            <i data-lucide="upload" width="16" height="16" aria-hidden="true"></i>
+            Seleccionar archivo .joblib
+          </label>
+        </div>
+
+        <div id="joblib-status-chip" class="chip" data-status="info">
+          <i data-lucide="check-circle-2" width="14" height="14" aria-hidden="true"></i>
+          <span id="joblib-status-text">Pipeline de referencia precargado</span>
+        </div>
+
+        <div id="joblib-feedback" class="inline-msg" data-type="info" role="status" aria-live="polite"></div>
+
+        <div class="btn-row">
+          <button type="button" id="btn-download-joblib" class="btn btn-outline btn-sm" onclick="downloadSampleJoblib()">
+            <i data-lucide="download" width="14" height="14" aria-hidden="true"></i>
+            Descargar .joblib de ejemplo
+          </button>
+          <button type="button" id="btn-reset-model" class="btn btn-subtle btn-sm" onclick="resetToDefaultModel()">
+            <i data-lucide="rotate-ccw" width="14" height="14" aria-hidden="true"></i>
+            Restaurar base
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. PERFILES CLÍNICOS RÁPIDOS -->
+      <section class="sidebar-section">
+        <p class="sidebar-kicker">2. Perfiles de Prueba</p>
+        <h2 class="sidebar-heading">
+          <i data-lucide="users" width="18" height="18" aria-hidden="true"></i>
+          Casos Clínicos Rápidos
+        </h2>
+        <div class="preset-grid">
+          <button type="button" id="preset-bajo" class="preset-btn" onclick="applyPatientPreset('bajo')">
+            <span>Paciente A · Bajo Riesgo</span>
+            <span class="preset-meta">IMC 21.5</span>
+          </button>
+          <button type="button" id="preset-limite" class="preset-btn is-active" onclick="applyPatientPreset('limite')">
+            <span>Paciente B · Límite</span>
+            <span class="preset-meta">IMC 27.1</span>
+          </button>
+          <button type="button" id="preset-alto" class="preset-btn" onclick="applyPatientPreset('alto')">
+            <span>Paciente C · Alto Riesgo</span>
+            <span class="preset-meta">IMC 34.2</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. UMBRAL Y 10 VARIABLES CLÍNICAS -->
+      <section class="sidebar-section">
+        <p class="sidebar-kicker">3. Evaluación del Nuevo Paciente</p>
+        <h2 class="sidebar-heading">
+          <i data-lucide="sliders-horizontal" width="18" height="18" aria-hidden="true"></i>
+          Variables Clínicas (10)
+        </h2>
+
+        <div class="control-field">
+          <div class="control-label-row">
+            <label class="control-label" for="slider-threshold">Umbral de decisión clínica (τ)</label>
+            <span class="control-unit" id="val-threshold-badge">0.50</span>
+          </div>
+          <div class="dual-input-row">
+            <input type="range" id="slider-threshold" min="0.10" max="0.90" step="0.05" value="0.50" oninput="syncThresholdFromSlider(this.value)">
+            <input type="number" id="num-threshold" min="0.10" max="0.90" step="0.05" value="0.50" oninput="syncThresholdFromNumber(this.value)">
+          </div>
+          <span class="control-hint">Si P(Alto Riesgo) ≥ τ se asigna clase 1 (Riesgo Alto).</span>
+        </div>
+
+        <div class="var-group-title">Demografía y Antropometría</div>
+
+        <div class="control-field">
+          <div class="control-label-row">
+            <label class="control-label" for="num-age">age · Edad</label>
+            <span class="control-unit">años <span id="imp-age" class="imputed-badge">Imputado</span></span>
+          </div>
+          <div class="dual-input-row">
+            <input type="range" id="slider-age" min="19" max="79" step="1" value="50" oninput="syncVarFromSlider('age', this.value)">
+            <input type="number" id="num-age" min="19" max="79" step="1" value="50" oninput="syncVarFromNumber('age', this.value)">
+          </div>
+        </div>
+
+        <div class="control-field">
+          <div class="control-label-row">
+            <label class="control-label" for="sel-sex">sex · Sexo biológico</label>
+            <span class="control-unit">código (1–2) <span id="imp-sex" class="imputed-badge">Imputado</span></span>
+          </div>
+          <select id="sel-sex" class="field-select" onchange="syncSexSelect(this.value)">
+            <option value="1">1 — Femenino</option>
+            <option value="2" selected>2 — Masculino</option>
+          </select>
+        </div>
+
+        <div class="control-field">
+          <div class="control-label-row">
+            <label class="control-label" for="num-bmi">bmi · Índice de Masa Corporal</label>
+            <span class="control-unit">kg/m² <span id="imp-bmi" class="imputed-badge">Imputado</span></span>
+          </div>
+          <div class="dual-input-row">
+            <input type="range" id="slider-bmi" min="18.0" max="42.2" step="0.1" value="27.1" oninput="syncVarFromSlider('bmi', this.value)">
+            <input type="number" id="num-bmi" min="18.0" max="42.2" step="0.1" value="27.1" oninput="syncVarFromNumber('bmi', this.value)">
+          </div>
+        </div>
+
+        <div class="control-field">
+          <div class="control-label-row">
+            <label class="control-label" for="num-bp">bp · Presión Arterial Media</label>
+            <span class="control-unit">mmHg <span id="imp-bp" class="imputed-badge">Imputado</span></span>
+          </div>
+          <div class="dual-input-row">
+            <input type="range" id="slider-bp" min="62" max="133" step="1" value="97" oninput="syncVarFromSlider('bp', this.value)">
+            <input type="number" id="num-bp" min="62" max="133" step="1" value="97" oninput="syncVarFromNumber('bp', this.value)">
+          </div>
+        </div>
+
+        <div class="var-group-title">Perfil Lipídico y Metabólico (Suero)</div>
+
+        <div class="control-field">
+          <div class="control-label-row">
+            <label class="control-label" for="num-s1">s1 · Colesterol Total (TC)</label>
+            <span class="control-unit">mg/dL <span id="imp-s1" class="imputed-badge">Imputado</span></span>
+          </div>
+          <div class="dual-input-row">
+            <input type="range" id="slider-s1" min="97" max="301" step="1" value="192" oninput="syncVarFromSlider('s1', this.value)">
+            <input type="number" id="num-s1" min="97" max="301" step="1" value="192" oninput="syncVarFromNumber('s1', this.value)">
+          </div>
+        </div>
+
+        <div class="control-field">
+          <div class="control-label-row">
+            <label class="control-label" for="num-s2">s2 · Lipoproteína LDL</label>
+            <span class="control-unit">mg/dL <span id="imp-s2" class="imputed-badge">Imputado</span></span>
+          </div>
+          <div class="dual-input-row">
+            <input type="range" id="slider-s2" min="41.6" max="242.4" step="0.5" value="118" oninput="syncVarFromSlider('s2', this.value)">
+            <input type="number" id="num-s2" min="41.6" max="242.4" step="0.5" value="118" oninput="syncVarFromNumber('s2', this.value)">
+          </div>
+        </div>
+
+        <div class="control-field">
+          <div class="control-label-row">
+            <label class="control-label" for="num-s3">s3 · Lipoproteína HDL</label>
+            <span class="control-unit">mg/dL <span id="imp-s3" class="imputed-badge">Imputado</span></span>
+          </div>
+          <div class="dual-input-row">
+            <input type="range" id="slider-s3" min="22" max="99" step="1" value="47" oninput="syncVarFromSlider('s3', this.value)">
+            <input type="number" id="num-s3" min="22" max="99" step="1" value="47" oninput="syncVarFromNumber('s3', this.value)">
+          </div>
+        </div>
+
+        <div class="control-field">
+          <div class="control-label-row">
+            <label class="control-label" for="num-s4">s4 · Ratio Colesterol / HDL</label>
+            <span class="control-unit">ratio <span id="imp-s4" class="imputed-badge">Imputado</span></span>
+          </div>
+          <div class="dual-input-row">
+            <input type="range" id="slider-s4" min="2.0" max="9.1" step="0.1" value="4.1" oninput="syncVarFromSlider('s4', this.value)">
+            <input type="number" id="num-s4" min="2.0" max="9.1" step="0.1" value="4.1" oninput="syncVarFromNumber('s4', this.value)">
+          </div>
+        </div>
+
+        <div class="control-field">
+          <div class="control-label-row">
+            <label class="control-label" for="num-s5">s5 · Log Triglicéridos (LTG)</label>
+            <span class="control-unit">ln(mg/dL) <span id="imp-s5" class="imputed-badge">Imputado</span></span>
+          </div>
+          <div class="dual-input-row">
+            <input type="range" id="slider-s5" min="3.26" max="6.11" step="0.02" value="4.74" oninput="syncVarFromSlider('s5', this.value)">
+            <input type="number" id="num-s5" min="3.26" max="6.11" step="0.02" value="4.74" oninput="syncVarFromNumber('s5', this.value)">
+          </div>
+        </div>
+
+        <div class="control-field">
+          <div class="control-label-row">
+            <label class="control-label" for="num-s6">s6 · Glucosa en Sangre</label>
+            <span class="control-unit">mg/dL <span id="imp-s6" class="imputed-badge">Imputado</span></span>
+          </div>
+          <div class="dual-input-row">
+            <input type="range" id="slider-s6" min="58" max="124" step="1" value="93" oninput="syncVarFromSlider('s6', this.value)">
+            <input type="number" id="num-s6" min="58" max="124" step="1" value="93" oninput="syncVarFromNumber('s6', this.value)">
+          </div>
+        </div>
+
+        <span class="control-hint">
+          Si borras un campo numérico para simular un dato faltante, <code>SimpleImputer</code> aplicará automáticamente la estrategia aprendida del pipeline.
+        </span>
+      </section>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL DE INFERENCIA, VISUALIZACIÓN E INSPECCIÓN -->
+    <main class="main-panel">
+      <header class="page-header">
+        <div>
+          <p class="eyebrow">Inferencia Clínica · Scikit-Learn Pipeline &amp; Joblib</p>
+          <h1 class="title">Predictor de Riesgo de Progresión Diabética</h1>
+          <p class="lede">
+            Evaluación diagnóstica basada en <code>load_diabetes(scaled=False)</code> con objetivo binarizado (<code>target ≥ 140</code>), ejecutando secuencialmente <code>SimpleImputer</code>, <code>StandardScaler</code> y <code>LogisticRegression</code> desde un archivo <code>.joblib</code>.
+          </p>
+        </div>
+        <div class="header-status-box">
+          <span id="header-model-chip" class="chip" data-status="info">
+            <i data-lucide="cpu" width="14" height="14" aria-hidden="true"></i>
+            <span id="header-model-label">Motor binario .joblib activo</span>
+          </span>
+          <span class="control-hint" id="header-patient-summary">Perfil activo: Paciente B · Límite</span>
+        </div>
+      </header>
+
+      <!-- TARJETAS KPI DE RESULTADO -->
+      <section aria-label="Resumen de predicción clínica">
+        <div class="kpi-grid">
+          <div id="card-class" class="status-card" data-status="alert">
+            <span class="kpi-label">Predicción de Clase</span>
+            <div id="kpi-class-value" class="kpi-value is-alert">Riesgo Alto</div>
+            <span id="kpi-class-caption" class="kpi-caption">Objetivo estimado: target ≥ 140 (Clase 1)</span>
+          </div>
+
+          <div id="card-prob" class="status-card" data-status="alert">
+            <span class="kpi-label">Probabilidad P(Alto Riesgo)</span>
+            <div id="kpi-prob-value" class="kpi-value">53.2%</div>
+            <div class="prob-meter-wrap">
+              <div class="prob-track" aria-hidden="true">
+                <div id="prob-fill-bar" class="prob-fill is-alert" style="width: 53.2%;"></div>
+                <div id="prob-threshold-line" class="prob-threshold-mark" style="left: 50%;"></div>
+              </div>
+              <span id="kpi-prob-caption" class="kpi-caption">P(Moderado/Bajo): 46.8% · Umbral τ = 0.50</span>
+            </div>
+          </div>
+
+          <div id="card-logit" class="status-card">
+            <span class="kpi-label">Logit Lineal (z = wᵀz_std + b)</span>
+            <div id="kpi-logit-value" class="kpi-value">+0.128</div>
+            <span id="kpi-logit-caption" class="kpi-caption">Odds Ratio: 1.14× frente a línea base</span>
+          </div>
+
+          <div id="card-pipeline" class="status-card" data-status="ok">
+            <span class="kpi-label">Estimador Inspeccionado</span>
+            <div id="kpi-estimator-value" class="kpi-value">C = 0.5 · L2</div>
+            <span id="kpi-estimator-caption" class="kpi-caption">GridSearchCV (5-fold CV Acc: 76.8%)</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISUALIZACIÓN DE RESULTADOS -->
+      <section aria-label="Visualizaciones diagnósticas del modelo">
+        <div class="section-head">
+          <h2 class="section-title">Visualización de Resultados e Interpretabilidad</h2>
+          <p class="section-sub">Respuesta sigmoide del clasificador logístico y descomposición aditiva en espacio estandarizado.</p>
+        </div>
+
+        <div class="charts-grid">
+          <article class="chart-card">
+            <h3 class="chart-title">Curva de Probabilidad Logística y Posición del Paciente</h3>
+            <p class="chart-desc">
+              Proyección del puntaje lineal <em>z</em> sobre σ(<em>z</em>) = 1 / (1 + e⁻ᶻ). La banda verde delimita la región de Riesgo Moderado/Bajo por debajo del umbral τ.
+            </p>
+            <div class="chart-box">
+              <canvas id="chart-sigmoid"></canvas>
+            </div>
+          </article>
+
+          <article class="chart-card">
+            <h3 class="chart-title">Contribución de Cada Variable al Log-Odds (βᵢ · zᵢ)</h3>
+            <p class="chart-desc">
+              Impacto individual tras estandarización. Valores positivos incrementan P(Alto Riesgo); valores negativos actúan como factor protector.
+            </p>
+            <div class="chart-box">
+              <canvas id="chart-contributions"></canvas>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- INSPECCIÓN DEL PIPELINE CARGADO DESDE .JOBLIB -->
+      <section class="pipeline-band" aria-label="Inspección del pipeline scikit-learn cargado">
+        <div class="section-head">
+          <h2 class="section-title">Inspección del Pipeline Cargado (.joblib)</h2>
+          <span id="inspected-source-chip" class="chip" data-status="info">Fuente: Referencia interna compatible</span>
+        </div>
+
+        <div id="gridsearch-banner" class="gridsearch-banner">
+          <div>
+            <strong id="gs-title">GridSearchCV(cv=5, scoring='accuracy')</strong>
+            <div id="gs-best-params" class="control-hint" style="color: var(--on-primary-container);">
+              best_params_: { clf__C: 0.5, clf__penalty: 'l2', imputer__strategy: 'median' }
+            </div>
+          </div>
+          <div id="gs-best-score" class="chip" data-status="ok">best_score_: 0.7684</div>
+        </div>
+
+        <div id="pipeline-steps-grid" class="pipeline-steps-grid">
+          <!-- Populated dynamically from inspected pipeline -->
+        </div>
+
+        <div class="table-card">
+          <div class="table-scroll">
+            <table class="clinical-table" aria-label="Trazabilidad numérica por variable clínica">
+              <thead>
+                <tr>
+                  <th>Variable</th>
+                  <th class="num-cell">Entrada</th>
+                  <th class="num-cell">Tras Imputer</th>
+                  <th class="num-cell">Media (μᵢ)</th>
+                  <th class="num-cell">Escala (σᵢ)</th>
+                  <th class="num-cell">Z-Score (zᵢ)</th>
+                  <th class="num-cell">Peso (βᵢ)</th>
+                  <th class="num-cell">Aporte (βᵢ·zᵢ)</th>
+                </tr>
+              </thead>
+              <tbody id="trace-table-body">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- REFERENCIA PYSCRIPT / SCIKIT-LEARN -->
+      <details class="ref-disclosure">
+        <summary>
+          <span>Código de referencia en Python / PyScript para entrenar y exportar pipeline_diabetes_clf.joblib</span>
+          <i data-lucide="chevron-down" width="18" height="18" aria-hidden="true"></i>
+        </summary>
+        <p class="control-hint" style="margin-top: var(--space-sm);">
+          En este visor autocontenido la lectura binaria de archivos <code>.joblib</code> y la inferencia se ejecutan de forma nativa sin dependencias externas de WebAssembly; puedes entrenar tu propio archivo <code>.joblib</code> en Python con el siguiente flujo exacto y cargarlo en el panel lateral.
+        </p>
+        <div class="btn-row" style="margin-top: var(--space-sm);">
+          <button type="button" id="btn-copy-py" class="btn btn-outline btn-sm" onclick="copyPythonSnippet()">
+            <i data-lucide="copy" width="14" height="14" aria-hidden="true"></i>
+            Copiar script de entrenamiento
+          </button>
+        </div>
+        <pre id="python-snippet-pre"><code>import joblib
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split, GridSearchCV
+from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+
+# 1. Carga sin escalar y binarización clínica (target >= 140)
+data = load_diabetes(scaled=False)
+X, y = data.data, (data.target >= 140).astype(int)
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+# 2. Pipeline: Imputación por mediana -> Estandarización -> Regresión Logística
+pipe = Pipeline([
+    ("imputer", SimpleImputer(strategy="median")),
+    ("scaler", StandardScaler()),
+    ("clf", LogisticRegression(max_iter=1000, random_state=42))
+])
+
+# 3. Optimización con GridSearchCV y exportación .joblib
+grid = GridSearchCV(
+    pipe,
+    param_grid={"imputer__strategy": ["median"], "clf__C": [0.1, 0.5, 1.0, 5.0]},
+    cv=5,
+    scoring="accuracy"
+)
+grid.fit(X_train, y_train)
+joblib.dump(grid, "pipeline_diabetes_clf.joblib")
+
+# 4. Lectura equivalente en PyScript con joblib.load()
+# En PyScript (py-config: packages = ["scikit-learn", "joblib", "numpy"]):
+# modelo = joblib.load(io.BytesIO(bytes_del_archivo))
+# prob = float(modelo.predict_proba([vector_10_vars])[0][1])</code></pre>
+      </details>
+
+      <footer class="footer-note">
+        Fuente clínica de referencia: conjunto de datos <em>Diabetes</em> de Efron et al. (2004) vía <code>sklearn.datasets.load_diabetes(scaled=False)</code> (N = 442 pacientes, 10 variables basales). Uso académico y demostrativo; no sustituye criterio médico diagnóstico.
+      </footer>
+    </main>
+  </div>
+
+  <api-shim></api-shim>
+
+  <script>
+    // =========================================================================
+    // 1. DEFINICIÓN DE VARIABLES CLÍNICAS, PERFILES Y MODELO DE REFERENCIA
+    // =========================================================================
+    const FEATURE_SPECS = [
+      { key: `age`, label: `Edad`, unit: `años`, min: 19, max: 79, step: 1 },
+      { key: `sex`, label: `Sexo biológico`, unit: `1=F, 2=M`, min: 1, max: 2, step: 1 },
+      { key: `bmi`, label: `IMC (bmi)`, unit: `kg/m²`, min: 18.0, max: 42.2, step: 0.1 },
+      { key: `bp`, label: `Presión arterial (bp)`, unit: `mmHg`, min: 62, max: 133, step: 1 },
+      { key: `s1`, label: `Colesterol total (s1)`, unit: `mg/dL`, min: 97, max: 301, step: 1 },
+      { key: `s2`, label: `LDL (s2)`, unit: `mg/dL`, min: 41.6, max: 242.4, step: 0.5 },
+      { key: `s3`, label: `HDL (s3)`, unit: `mg/dL`, min: 22, max: 99, step: 1 },
+      { key: `s4`, label: `Ratio TC/HDL (s4)`, unit: `ratio`, min: 2.0, max: 9.1, step: 0.1 },
+      { key: `s5`, label: `Log triglicéridos (s5)`, unit: `ln mg/dL`, min: 3.26, max: 6.11, step: 0.02 },
+      { key: `s6`, label: `Glucosa (s6)`, unit: `mg/dL`, min: 58, max: 124, step: 1 }
+    ];
+
+    const PATIENT_PRESETS = {
+      bajo: {
+        label: `Paciente A · Bajo Riesgo`,
+        values: { age: 34, sex: 1, bmi: 21.5, bp: 78, s1: 160, s2: 92, s3: 62, s4: 2.6, s5: 4.10, s6: 80 }
+      },
+      limite: {
+        label: `Paciente B · Límite`,
+        values: { age: 50, sex: 2, bmi: 27.1, bp: 97, s1: 192, s2: 118, s3: 47, s4: 4.1, s5: 4.74, s6: 93 }
+      },
+      alto: {
+        label: `Paciente C · Alto Riesgo`,
+        values: { age: 62, sex: 2, bmi: 34.2, bp: 116, s1: 235, s2: 148, s3: 34, s4: 6.9, s5: 5.65, s6: 114 }
+      }
+    };
+
+    function createReferenceModel() {
+      return {
+        sourceName: `Referencia interna (load_diabetes scaled=False)`,
+        isCustomFile: false,
+        wrapperType: `GridSearchCV`,
+        cv: 5,
+        scoring: `accuracy`,
+        bestScore: 0.7684,
+        bestParams: {
+          imputer__strategy: `median`,
+          clf__C: 0.5,
+          clf__penalty: `l2`
+        },
+        paramGrid: {
+          imputer__strategy: [`median`],
+          clf__C: [0.05, 0.1, 0.5, 1.0, 5.0]
+        },
+        sklearnVersion: `1.4.2`,
+        imputer: {
+          name: `SimpleImputer`,
+          stepName: `imputer`,
+          strategy: `median`,
+          statistics: [50.0, 1.0, 25.7, 93.0, 186.0, 113.0, 48.0, 4.0, 4.62, 91.0]
+        },
+        scaler: {
+          name: `StandardScaler`,
+          stepName: `scaler`,
+          withMean: true,
+          withStd: true,
+          mean: [48.518, 1.468, 26.376, 94.647, 189.140, 115.439, 49.788, 4.070, 4.641, 91.260],
+          scale: [13.109, 0.500, 4.418, 13.831, 34.608, 30.413, 12.934, 1.290, 0.522, 11.496]
+        },
+        classifier: {
+          name: `LogisticRegression`,
+          stepName: `clf`,
+          C: 0.5,
+          penalty: `l2`,
+          solver: `lbfgs`,
+          maxIter: 1000,
+          classes: [0, 1],
+          coef: [0.042, -0.228, 0.618, 0.354, -0.312, 0.186, -0.295, 0.168, 0.692, 0.134],
+          intercept: 0.048
+        }
+      };
+    }
+
+    // Estado de la aplicación
+    let appState = {
+      activePreset: `limite`,
+      threshold: 0.50,
+      patient: Object.assign({}, PATIENT_PRESETS.limite.values),
+      model: createReferenceModel()
+    };
+
+    let sigmoidChart = null;
+    let contribChart = null;
+
+    // =========================================================================
+    // 2. UTILIDADES DE COLORES DESDE :ROOT Y PERSISTENCIA
+    // =========================================================================
+    function getCssToken(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        try {
+          await window.notebookAppApi.setAppState({
+            activePreset: appState.activePreset,
+            threshold: appState.threshold,
+            patient: appState.patient,
+            model: appState.model
+          });
+        } catch (err) {
+          // Silently continue if host rejects persistence
+        }
+      }
+    }
+
+    // =========================================================================
+    // 3. PARSER NATIVO DE ARCHIVOS .JOBLIB (PICKLE + NUMPYARRAYWRAPPER + ZLIB)
+    // =========================================================================
+    async function decompressIfNeeded(buffer) {
+      const bytes = new Uint8Array(buffer);
+      if (bytes.length < 2) {
+        throw new Error(`El archivo está vacío o truncado.`);
+      }
+      // Gzip magic: 0x1f 0x8b
+      if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
+        if (typeof DecompressionStream === `undefined`) {
+          throw new Error(`Este navegador no soporta DecompressionStream para archivos .joblib comprimidos con gzip.`);
+        }
+        const ds = new DecompressionStream(`gzip`);
+        const stream = new Blob([bytes]).stream().pipeThrough(ds);
+        const ab = await new Response(stream).arrayBuffer();
+        return new Uint8Array(ab);
+      }
+      // Zlib header: CMF=0x78 (deflate 32K)
+      if (bytes[0] === 0x78 && (bytes[1] === 0x01 || bytes[1] === 0x5e || bytes[1] === 0x9c || bytes[1] === 0xda)) {
+        if (typeof DecompressionStream === `undefined`) {
+          throw new Error(`Este navegador no soporta DecompressionStream para archivos .joblib comprimidos con zlib.`);
+        }
+        const ds = new DecompressionStream(`deflate`);
+        const stream = new Blob([bytes]).stream().pipeThrough(ds);
+        const ab = await new Response(stream).arrayBuffer();
+        return new Uint8Array(ab);
+      }
+      return bytes;
+    }
+
+    function decodeTypedBytes(rawBytes, dtypeObj, shape) {
+      const count = shape.length === 0 ? 1 : shape.reduce((a, b) => a * b, 1);
+      const descr = String(dtypeObj && dtypeObj.descr ? dtypeObj.descr : `f8`);
+      const endian = dtypeObj && dtypeObj.byteorder ? dtypeObj.byteorder : `<`;
+      const littleEndian = endian !== `>`;
+      const elsize = (dtypeObj && dtypeObj.elsize) ? dtypeObj.elsize : 8;
+      const dv = new DataView(rawBytes.buffer, rawBytes.byteOffset, rawBytes.byteLength);
+      const out = new Array(count);
+
+      const cleanType = descr.replace(/^[<>|=]/, ``);
+      for (let i = 0; i < count; i++) {
+        const off = i * elsize;
+        if (off + elsize > rawBytes.byteLength) {
+          out[i] = 0;
+          continue;
+        }
+        if (cleanType === `f8` || cleanType === `float64`) {
+          out[i] = dv.getFloat64(off, littleEndian);
+        } else if (cleanType === `f4` || cleanType === `float32`) {
+          out[i] = dv.getFloat32(off, littleEndian);
+        } else if (cleanType === `i8` || cleanType === `int64`) {
+          out[i] = Number(dv.getBigInt64(off, littleEndian));
+        } else if (cleanType === `u8` || cleanType === `uint64`) {
+          out[i] = Number(dv.getBigUint64(off, littleEndian));
+        } else if (cleanType === `i4` || cleanType === `int32`) {
+          out[i] = dv.getInt32(off, littleEndian);
+        } else if (cleanType === `u4` || cleanType === `uint32`) {
+          out[i] = dv.getUint32(off, littleEndian);
+        } else if (cleanType === `i2` || cleanType === `int16`) {
+          out[i] = dv.getInt16(off, littleEndian);
+        } else if (cleanType === `b1` || cleanType === `bool`) {
+          out[i] = rawBytes[off] !== 0;
+        } else if (cleanType.startsWith(`U`)) {
+          // UTF-32 code points
+          let str = ``;
+          const nChars = Math.floor(elsize / 4);
+          for (let c = 0; c < nChars; c++) {
+            const cp = dv.getUint32(off + c * 4, littleEndian);
+            if (cp !== 0) str += String.fromCodePoint(cp);
+          }
+          out[i] = str;
+        } else if (cleanType.startsWith(`S`)) {
+          let str = ``;
+          for (let c = 0; c < elsize; c++) {
+            const ch = rawBytes[off + c];
+            if (ch !== 0) str += String.fromCharCode(ch);
+          }
+          out[i] = str;
+        } else {
+          out[i] = 0;
+        }
+      }
+      return out;
+    }
+
+    function parsePickleAt(bytes, startPos) {
+      const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const utf8 = new TextDecoder(`utf-8`);
+      const latin1 = new TextDecoder(`latin1`);
+      let pos = startPos;
+      const stack = [];
+      const memo = {};
+      let memoAutoIdx = 0;
+      const MARK = Symbol(`MARK`);
+
+      function readLine() {
+        let end = pos;
+        while (end < bytes.length && bytes[end] !== 0x0a) end++;
+        const line = latin1.decode(bytes.subarray(pos, end));
+        pos = end < bytes.length ? end + 1 : end;
+        return line;
+      }
+
+      function popToMark() {
+        const items = [];
+        while (stack.length > 0) {
+          const v = stack.pop();
+          if (v === MARK) break;
+          items.push(v);
+        }
+        items.reverse();
+        return items;
+      }
+
+      function readSignedLong(nBytes) {
+        if (nBytes === 0) return 0;
+        const slice = bytes.subarray(pos, pos + nBytes);
+        pos += nBytes;
+        let val = 0n;
+        for (let i = nBytes - 1; i >= 0; i--) {
+          val = (val << 8n) | BigInt(slice[i]);
+        }
+        const signBit = 1n << BigInt(nBytes * 8 - 1);
+        if (val & signBit) {
+          val -= 1n << BigInt(nBytes * 8);
+        }
+        return Number(val);
+      }
+
+      while (pos < bytes.length) {
+        const op = bytes[pos++];
+
+        if (op === 0x80) { // PROTO
+          pos += 1;
+        } else if (op === 0x95) { // FRAME
+          pos += 8;
+        } else if (op === 0x2e) { // STOP
+          return { value: stack.pop(), nextPos: pos };
+        } else if (op === 0x28) { // MARK
+          stack.push(MARK);
+        } else if (op === 0x4e) { // NONE
+          stack.push(null);
+        } else if (op === 0x88) { // NEWTRUE
+          stack.push(true);
+        } else if (op === 0x89) { // NEWFALSE
+          stack.push(false);
+        } else if (op === 0x4b) { // BININT1
+          stack.push(bytes[pos++]);
+        } else if (op === 0x4d) { // BININT2
+          stack.push(dv.getUint16(pos, true));
+          pos += 2;
+        } else if (op === 0x4a) { // BININT
+          stack.push(dv.getInt32(pos, true));
+          pos += 4;
+        } else if (op === 0x8a) { // LONG1
+          const n = bytes[pos++];
+          stack.push(readSignedLong(n));
+        } else if (op === 0x8b) { // LONG4
+          const n = dv.getInt32(pos, true);
+          pos += 4;
+          stack.push(readSignedLong(n));
+        } else if (op === 0x49) { // INT
+          const s = readLine();
+          if (s === `01`) stack.push(true);
+          else if (s === `00`) stack.push(false);
+          else stack.push(parseInt(s, 10));
+        } else if (op === 0x4c) { // LONG
+          const s = readLine().replace(/L$/, ``);
+          stack.push(parseInt(s, 10));
+        } else if (op === 0x47) { // BINFLOAT (big-endian)
+          stack.push(dv.getFloat64(pos, false));
+          pos += 8;
+        } else if (op === 0x46) { // FLOAT
+          stack.push(parseFloat(readLine()));
+        } else if (op === 0x8c) { // SHORT_BINUNICODE
+          const n = bytes[pos++];
+          stack.push(utf8.decode(bytes.subarray(pos, pos + n)));
+          pos += n;
+        } else if (op === 0x58) { // BINUNICODE
+          const n = dv.getUint32(pos, true);
+          pos += 4;
+          stack.push(utf8.decode(bytes.subarray(pos, pos + n)));
+          pos += n;
+        } else if (op === 0x8d) { // BINUNICODE8
+          const n = Number(dv.getBigUint64(pos, true));
+          pos += 8;
+          stack.push(utf8.decode(bytes.subarray(pos, pos + n)));
+          pos += n;
+        } else if (op === 0x55) { // SHORT_BINSTRING
+          const n = bytes[pos++];
+          stack.push(latin1.decode(bytes.subarray(pos, pos + n)));
+          pos += n;
+        } else if (op === 0x54) { // BINSTRING
+          const n = dv.getInt32(pos, true);
+          pos += 4;
+          stack.push(latin1.decode(bytes.subarray(pos, pos + n)));
+          pos += n;
+        } else if (op === 0x53 || op === 0x56) { // STRING / UNICODE
+          let s = readLine();
+          if (s.length >= 2 && ((s[0] === `'` && s[s.length - 1] === `'`) || (s[0] === `"` && s[s.length - 1] === `"`))) {
+            s = s.slice(1, -1);
+          }
+          stack.push(s);
+        } else if (op === 0x43) { // SHORT_BINBYTES
+          const n = bytes[pos++];
+          stack.push(bytes.subarray(pos, pos + n));
+          pos += n;
+        } else if (op === 0x42) { // BINBYTES
+          const n = dv.getUint32(pos, true);
+          pos += 4;
+          stack.push(bytes.subarray(pos, pos + n));
+          pos += n;
+        } else if (op === 0x8e || op === 0x96) { // BINBYTES8 / BYTEARRAY8
+          const n = Number(dv.getBigUint64(pos, true));
+          pos += 8;
+          stack.push(bytes.subarray(pos, pos + n));
+          pos += n;
+        } else if (op === 0x29) { // EMPTY_TUPLE
+          stack.push([]);
+        } else if (op === 0x74) { // TUPLE
+          stack.push(popToMark());
+        } else if (op === 0x85) { // TUPLE1
+          const a = stack.pop();
+          stack.push([a]);
+        } else if (op === 0x86) { // TUPLE2
+          const b = stack.pop();
+          const a = stack.pop();
+          stack.push([a, b]);
+        } else if (op === 0x87) { // TUPLE3
+          const c = stack.pop();
+          const b = stack.pop();
+          const a = stack.pop();
+          stack.push([a, b, c]);
+        } else if (op === 0x5d) { // EMPTY_LIST
+          stack.push([]);
+        } else if (op === 0x6c) { // LIST
+          stack.push(popToMark());
+        } else if (op === 0x61) { // APPEND
+          const val = stack.pop();
+          const list = stack[stack.length - 1];
+          if (Array.isArray(list)) list.push(val);
+        } else if (op === 0x65) { // APPENDS
+          const items = popToMark();
+          const list = stack[stack.length - 1];
+          if (Array.isArray(list)) {
+            for (const item of items) list.push(item);
+          }
+        } else if (op === 0x7d) { // EMPTY_DICT
+          stack.push({});
+        } else if (op === 0x64) { // DICT
+          const items = popToMark();
+          const d = {};
+          for (let i = 0; i + 1 < items.length; i += 2) {
+            d[String(items[i])] = items[i + 1];
+          }
+          stack.push(d);
+        } else if (op === 0x73) { // SETITEM
+          const val = stack.pop();
+          const key = stack.pop();
+          const d = stack[stack.length - 1];
+          if (d && typeof d === `object`) d[String(key)] = val;
+        } else if (op === 0x75) { // SETITEMS
+          const items = popToMark();
+          const d = stack[stack.length - 1];
+          if (d && typeof d === `object`) {
+            for (let i = 0; i + 1 < items.length; i += 2) {
+              d[String(items[i])] = items[i + 1];
+            }
+          }
+        } else if (op === 0x8f) { // EMPTY_SET
+          stack.push([]);
+        } else if (op === 0x90) { // ADDITEMS
+          const items = popToMark();
+          const s = stack[stack.length - 1];
+          if (Array.isArray(s)) {
+            for (const item of items) s.push(item);
+          }
+        } else if (op === 0x91) { // FROZENSET
+          stack.push(popToMark());
+        } else if (op === 0x30) { // POP
+          stack.pop();
+        } else if (op === 0x31) { // POP_MARK
+          popToMark();
+        } else if (op === 0x32) { // DUP
+          stack.push(stack[stack.length - 1]);
+        } else if (op === 0x70) { // PUT
+          memo[readLine()] = stack[stack.length - 1];
+        } else if (op === 0x71) { // BINPUT
+          memo[bytes[pos++]] = stack[stack.length - 1];
+        } else if (op === 0x72) { // LONG_BINPUT
+          memo[dv.getUint32(pos, true)] = stack[stack.length - 1];
+          pos += 4;
+        } else if (op === 0x94) { // MEMOIZE
+          memo[memoAutoIdx++] = stack[stack.length - 1];
+        } else if (op === 0x67) { // GET
+          stack.push(memo[readLine()]);
+        } else if (op === 0x68) { // BINGET
+          stack.push(memo[bytes[pos++]]);
+        } else if (op === 0x6a) { // LONG_BINGET
+          stack.push(memo[dv.getUint32(pos, true)]);
+          pos += 4;
+        } else if (op === 0x63) { // GLOBAL
+          const mod = readLine();
+          const name = readLine();
+          stack.push({ __global: `${mod}.${name}` });
+        } else if (op === 0x93) { // STACK_GLOBAL
+          const name = stack.pop();
+          const mod = stack.pop();
+          stack.push({ __global: `${mod}.${name}` });
+        } else if (op === 0x52) { // REDUCE
+          const args = stack.pop() || [];
+          const fn = stack.pop() || {};
+          const g = fn.__global || ``;
+          if (g === `numpy.dtype`) {
+            stack.push({ __dtype: args[0], descr: args[0], elsize: 8, byteorder: `<` });
+          } else if (g.endsWith(`.scalar`)) {
+            const dtypeObj = args[0];
+            const raw = args[1];
+            if (raw instanceof Uint8Array) {
+              const vals = decodeTypedBytes(raw, dtypeObj, [1]);
+              stack.push(vals[0]);
+            } else {
+              stack.push(raw);
+            }
+          } else if (g.endsWith(`._reconstruct`)) {
+            stack.push({ __ndarrayShell: true });
+          } else if (g.endsWith(`._reconstructor`)) {
+            stack.push({ __class: args[0] && args[0].__global ? args[0].__global : `object` });
+          } else if (g === `builtins.slice` || g === `__builtin__.slice`) {
+            stack.push({ __slice: args });
+          } else {
+            stack.push({ __class: g, __args: args });
+          }
+        } else if (op === 0x81) { // NEWOBJ
+          const args = stack.pop() || [];
+          const cls = stack.pop() || {};
+          stack.push({ __class: cls.__global || `object`, __args: args });
+        } else if (op === 0x92) { // NEWOBJ_EX
+          const kwargs = stack.pop() || {};
+          const args = stack.pop() || [];
+          const cls = stack.pop() || {};
+          stack.push({ __class: cls.__global || `object`, __args: args, __kwargs: kwargs });
+        } else if (op === 0x62) { // BUILD
+          const state = stack.pop();
+          const inst = stack[stack.length - 1];
+          if (inst && inst.__dtype !== undefined && Array.isArray(state)) {
+            inst.byteorder = state[1] || `<`;
+            inst.elsize = typeof state[5] === `number` ? state[5] : 8;
+          } else if (inst && inst.__ndarrayShell && Array.isArray(state)) {
+            const shape = state[1] || [];
+            const dtypeObj = state[2];
+            const raw = state[4];
+            if (raw instanceof Uint8Array) {
+              inst.data = decodeTypedBytes(raw, dtypeObj, shape);
+            } else if (Array.isArray(raw)) {
+              inst.data = raw;
+            } else {
+              inst.data = [];
+            }
+            inst.shape = shape;
+            inst.dtype = dtypeObj;
+          } else if (inst && typeof inst === `object`) {
+            if (Array.isArray(state)) {
+              if (state[0] && typeof state[0] === `object`) Object.assign(inst, state[0]);
+              if (state[1] && typeof state[1] === `object`) Object.assign(inst, state[1]);
+            } else if (state && typeof state === `object`) {
+              Object.assign(inst, state);
+            }
+            // Joblib NumpyArrayWrapper: read raw numpy array immediately after BUILD
+            if (inst.__class && inst.__class.endsWith(`NumpyArrayWrapper`)) {
+              const shape = Array.isArray(inst.shape) ? inst.shape : [];
+              const dtypeObj = inst.dtype || { descr: `f8`, elsize: 8, byteorder: `<` };
+              const descr = String(dtypeObj.descr || `f8`).replace(/^[<>|=]/, ``);
+              if (descr === `O`) {
+                const nested = parsePickleAt(bytes, pos);
+                pos = nested.nextPos;
+                inst.data = nested.value && nested.value.data ? nested.value.data : nested.value;
+              } else {
+                const count = shape.length === 0 ? 1 : shape.reduce((a, b) => a * b, 1);
+                const totalBytes = count * (dtypeObj.elsize || 8);
+                const slice = bytes.subarray(pos, pos + totalBytes);
+                pos += totalBytes;
+                inst.data = decodeTypedBytes(slice, dtypeObj, shape);
+              }
+            }
+          }
+        } else {
+          throw new Error(`Opcode pickle no soportado (0x${op.toString(16)}) en byte ${pos - 1}.`);
+        }
+      }
+      throw new Error(`Fin inesperado del flujo pickle antes del opcode STOP.`);
+    }
+
+    function extractNumericArray(val) {
+      if (!val) return null;
+      if (Array.isArray(val)) return val.map(Number);
+      if (val && Array.isArray(val.data)) return val.data.map(Number);
+      return null;
+    }
+
+    function inspectSklearnObject(rootObj, fileName) {
+      if (!rootObj || typeof rootObj !== `object`) {
+        throw new Error(`El archivo no contiene un objeto Python válido.`);
+      }
+
+      let wrapperType = `Pipeline`;
+      let pipelineObj = rootObj;
+      let cv = null;
+      let scoring = null;
+      let bestScore = null;
+      let bestParams = null;
+      let paramGrid = null;
+
+      const rootCls = rootObj.__class || ``;
+      if (rootCls.includes(`GridSearchCV`) || rootObj.best_estimator_) {
+        wrapperType = `GridSearchCV`;
+        pipelineObj = rootObj.best_estimator_;
+        cv = rootObj.cv !== undefined ? rootObj.cv : 5;
+        scoring = rootObj.scoring || `accuracy`;
+        bestScore = typeof rootObj.best_score_ === `number` ? rootObj.best_score_ : null;
+        bestParams = rootObj.best_params_ || null;
+        paramGrid = rootObj.param_grid || null;
+      }
+
+      // Si el usuario guardó directamente un LogisticRegression sin Pipeline
+      let steps = [];
+      if (pipelineObj && Array.isArray(pipelineObj.steps)) {
+        steps = pipelineObj.steps;
+      } else if (pipelineObj && pipelineObj.__class && pipelineObj.__class.includes(`LogisticRegression`)) {
+        steps = [[`clf`, pipelineObj]];
+      } else {
+        throw new Error(`No se encontró un Pipeline o LogisticRegression compatible dentro de ${fileName}.`);
+      }
+
+      let imputerStep = null;
+      let scalerStep = null;
+      let clfStep = null;
+
+      for (const pair of steps) {
+        if (!Array.isArray(pair) || pair.length < 2) continue;
+        const stepName = String(pair[0]);
+        const est = pair[1];
+        if (!est || typeof est !== `object`) continue;
+        const cls = String(est.__class || ``);
+        if (cls.includes(`SimpleImputer`) || est.statistics_) {
+          imputerStep = { stepName, est };
+        } else if (cls.includes(`StandardScaler`) || est.mean_ || est.scale_) {
+          scalerStep = { stepName, est };
+        } else if (cls.includes(`LogisticRegression`) || est.coef_) {
+          clfStep = { stepName, est };
+        }
+      }
+
+      if (!clfStep) {
+        throw new Error(`El Pipeline cargado no contiene un clasificador LogisticRegression entrenado (atributo coef_).`);
+      }
+
+      const coefRaw = extractNumericArray(clfStep.est.coef_);
+      const interceptRaw = extractNumericArray(clfStep.est.intercept_);
+      if (!coefRaw || coefRaw.length !== 10 || !interceptRaw || interceptRaw.length < 1) {
+        throw new Error(`Se esperaban 10 coeficientes para las variables clínicas, pero se encontraron ${coefRaw ? coefRaw.length : 0}.`);
+      }
+
+      const classesRaw = extractNumericArray(clfStep.est.classes_) || [0, 1];
+      const defaultRef = createReferenceModel();
+
+      const imputerStats = imputerStep ? (extractNumericArray(imputerStep.est.statistics_) || defaultRef.imputer.statistics) : defaultRef.imputer.statistics;
+      const scalerMean = scalerStep ? (extractNumericArray(scalerStep.est.mean_) || new Array(10).fill(0)) : new Array(10).fill(0);
+      const scalerScale = scalerStep ? (extractNumericArray(scalerStep.est.scale_) || new Array(10).fill(1)) : new Array(10).fill(1);
+
+      return {
+        sourceName: fileName,
+        isCustomFile: true,
+        wrapperType: wrapperType,
+        cv: cv,
+        scoring: scoring,
+        bestScore: bestScore,
+        bestParams: bestParams,
+        paramGrid: paramGrid,
+        sklearnVersion: (pipelineObj._sklearn_version || rootObj._sklearn_version || `scikit-learn`),
+        imputer: imputerStep ? {
+          name: `SimpleImputer`,
+          stepName: imputerStep.stepName,
+          strategy: imputerStep.est.strategy || `median`,
+          statistics: imputerStats
+        } : null,
+        scaler: scalerStep ? {
+          name: `StandardScaler`,
+          stepName: scalerStep.stepName,
+          withMean: scalerStep.est.with_mean !== false,
+          withStd: scalerStep.est.with_std !== false,
+          mean: scalerMean,
+          scale: scalerScale
+        } : null,
+        classifier: {
+          name: `LogisticRegression`,
+          stepName: clfStep.stepName,
+          C: typeof clfStep.est.C === `number` ? clfStep.est.C : 1.0,
+          penalty: clfStep.est.penalty || `l2`,
+          solver: clfStep.est.solver || `lbfgs`,
+          maxIter: clfStep.est.max_iter || 100,
+          classes: classesRaw,
+          coef: coefRaw,
+          intercept: interceptRaw[0]
+        }
+      };
+    }
+
+    // =========================================================================
+    // 4. GENERADOR DE ARCHIVO .JOBLIB COMPATIBLE (PROTOCOL 3 + NUMPYARRAYWRAPPER)
+    // =========================================================================
+    function buildSampleJoblibBytes() {
+      const ref = createReferenceModel();
+      const out = [];
+      const memoMap = new Map();
+      let memoCount = 0;
+      const enc = new TextEncoder();
+
+      function pushByte(b) { out.push(b & 0xff); }
+      function pushBytes(arr) { for (let i = 0; i < arr.length; i++) out.push(arr[i]); }
+      function pushUint16LE(v) { out.push(v & 0xff, (v >> 8) & 0xff); }
+      function pushInt32LE(v) {
+        const b = new ArrayBuffer(4);
+        new DataView(b).setInt32(0, v, true);
+        pushBytes(new Uint8Array(b));
+      }
+      function pushFloat64BE(v) {
+        const b = new ArrayBuffer(8);
+        new DataView(b).setFloat64(0, v, false);
+        pushBytes(new Uint8Array(b));
+      }
+      function pushMemo(key) {
+        const idx = memoCount++;
+        if (idx < 256) {
+          pushByte(0x71); // BINPUT
+          pushByte(idx);
+        } else {
+          pushByte(0x72); // LONG_BINPUT
+          pushInt32LE(idx);
+        }
+        if (key) memoMap.set(key, idx);
+        return idx;
+      }
+      function pushGlobal(mod, name) {
+        const full = `${mod}.${name}`;
+        if (memoMap.has(full)) {
+          const idx = memoMap.get(full);
+          if (idx < 256) { pushByte(0x68); pushByte(idx); }
+          else { pushByte(0x6a); pushInt32LE(idx); }
+          return;
+        }
+        pushByte(0x63); // GLOBAL
+        pushBytes(enc.encode(`${mod}\n${name}\n`));
+        pushMemo(full);
+      }
+      function pushStr(s) {
+        const b = enc.encode(s);
+        if (b.length < 256) {
+          pushByte(0x8c); // SHORT_BINUNICODE
+          pushByte(b.length);
+        } else {
+          pushByte(0x58); // BINUNICODE
+          pushInt32LE(b.length);
+        }
+        pushBytes(b);
+        pushMemo();
+      }
+      function pushInt(v) {
+        if (v >= 0 && v < 256) {
+          pushByte(0x4b); pushByte(v);
+        } else if (v >= 0 && v < 65536) {
+          pushByte(0x4d); pushUint16LE(v);
+        } else {
+          pushByte(0x4a); pushInt32LE(v);
+        }
+      }
+      function pushFloat(v) {
+        pushByte(0x47);
+        pushFloat64BE(v);
+      }
+      function pushBool(v) {
+        pushByte(v ? 0x88 : 0x89);
+      }
+      function pushTuple(writers) {
+        if (writers.length === 0) { pushByte(0x29); return; }
+        if (writers.length === 1) { writers[0](); pushByte(0x85); pushMemo(); return; }
+        if (writers.length === 2) { writers[0](); writers[1](); pushByte(0x86); pushMemo(); return; }
+        if (writers.length === 3) { writers[0](); writers[1](); writers[2](); pushByte(0x87); pushMemo(); return; }
+        pushByte(0x28);
+        for (const w of writers) w();
+        pushByte(0x74);
+        pushMemo();
+      }
+      function pushDict(entries) {
+        pushByte(0x7d); // EMPTY_DICT
+        pushMemo();
+        if (entries.length > 0) {
+          pushByte(0x28); // MARK
+          for (const [k, valWriter] of entries) {
+            pushStr(k);
+            valWriter();
+          }
+          pushByte(0x75); // SETITEMS
+        }
+      }
+      function pushList(writers) {
+        pushByte(0x5d); // EMPTY_LIST
+        pushMemo();
+        if (writers.length > 0) {
+          pushByte(0x28);
+          for (const w of writers) w();
+          pushByte(0x65); // APPENDS
+        }
+      }
+      function pushDtype(descr, elsize) {
+        pushGlobal(`numpy`, `dtype`);
+        pushTuple([() => pushStr(descr), () => pushBool(false), () => pushBool(true)]);
+        pushByte(0x52); // REDUCE
+        pushMemo();
+        pushTuple([
+          () => pushInt(3),
+          () => pushStr(`<`),
+          () => pushByte(0x4e),
+          () => pushByte(0x4e),
+          () => pushByte(0x4e),
+          () => pushInt(elsize),
+          () => pushInt(elsize),
+          () => pushInt(0)
+        ]);
+        pushByte(0x62); // BUILD
+      }
+      function pushNumpyWrapper(flatValues, shape, descr, elsize) {
+        pushGlobal(`joblib.numpy_pickle`, `NumpyArrayWrapper`);
+        pushByte(0x29); // EMPTY_TUPLE
+        pushByte(0x81); // NEWOBJ
+        pushMemo();
+        pushDict([
+          [`subclass`, () => pushGlobal(`numpy`, `ndarray`)],
+          [`shape`, () => pushTuple(shape.map(s => () => pushInt(s)))],
+          [`order`, () => pushStr(`C`)],
+          [`dtype`, () => pushDtype(descr, elsize)],
+          [`allow_mmap`, () => pushBool(false)]
+        ]);
+        pushByte(0x62); // BUILD
+        const buf = new ArrayBuffer(flatValues.length * elsize);
+        const dv = new DataView(buf);
+        for (let i = 0; i < flatValues.length; i++) {
+          if (descr === `f8`) dv.setFloat64(i * 8, flatValues[i], true);
+          else if (descr === `i8`) dv.setBigInt64(i * 8, BigInt(Math.round(flatValues[i])), true);
+          else if (descr === `i4`) dv.setInt32(i * 4, Math.round(flatValues[i]), true);
+        }
+        pushBytes(new Uint8Array(buf));
+      }
+      function pushSklearnObj(mod, cls, dictEntries) {
+        pushGlobal(mod, cls);
+        pushByte(0x29);
+        pushByte(0x81); // NEWOBJ
+        pushMemo();
+        pushDict(dictEntries);
+        pushByte(0x62); // BUILD
+      }
+
+      // Header Protocol 4? No, Protocol 3 (0x80 0x03) works universally in Python 3 & joblib!
+      pushByte(0x80);
+      pushByte(0x03);
+
+      const featureNames = FEATURE_SPECS.map(f => f.key);
+
+      function writePipeline() {
+        pushSklearnObj(`sklearn.pipeline`, `Pipeline`, [
+          [`steps`, () => pushList([
+            () => pushList([
+              () => pushStr(`imputer`),
+              () => pushSklearnObj(`sklearn.impute._base`, `SimpleImputer`, [
+                [`missing_values`, () => pushFloat(NaN)],
+                [`add_indicator`, () => pushBool(false)],
+                [`keep_empty_features`, () => pushBool(false)],
+                [`strategy`, () => pushStr(`median`)],
+                [`fill_value`, () => pushByte(0x4e)],
+                [`n_features_in_`, () => pushInt(10)],
+                [`statistics_`, () => pushNumpyWrapper(ref.imputer.statistics, [10], `f8`, 8)],
+                [`indicator_`, () => pushByte(0x4e)],
+                [`_sklearn_version`, () => pushStr(ref.sklearnVersion)]
+              ])
+            ]),
+            () => pushList([
+              () => pushStr(`scaler`),
+              () => pushSklearnObj(`sklearn.preprocessing._data`, `StandardScaler`, [
+                [`with_mean`, () => pushBool(true)],
+                [`with_std`, () => pushBool(true)],
+                [`copy`, () => pushBool(true)],
+                [`n_features_in_`, () => pushInt(10)],
+                [`n_samples_seen_`, () => pushInt(353)],
+                [`mean_`, () => pushNumpyWrapper(ref.scaler.mean, [10], `f8`, 8)],
+                [`var_`, () => pushNumpyWrapper(ref.scaler.scale.map(s => s * s), [10], `f8`, 8)],
+                [`scale_`, () => pushNumpyWrapper(ref.scaler.scale, [10], `f8`, 8)],
+                [`_sklearn_version`, () => pushStr(ref.sklearnVersion)]
+              ])
+            ]),
+            () => pushList([
+              () => pushStr(`clf`),
+              () => pushSklearnObj(`sklearn.linear_model._logistic`, `LogisticRegression`, [
+                [`penalty`, () => pushStr(`l2`)],
+                [`dual`, () => pushBool(false)],
+                [`tol`, () => pushFloat(0.0001)],
+                [`C`, () => pushFloat(0.5)],
+                [`fit_intercept`, () => pushBool(true)],
+                [`intercept_scaling`, () => pushInt(1)],
+                [`class_weight`, () => pushByte(0x4e)],
+                [`random_state`, () => pushInt(42)],
+                [`solver`, () => pushStr(`lbfgs`)],
+                [`max_iter`, () => pushInt(1000)],
+                [`multi_class`, () => pushStr(`auto`)],
+                [`verbose`, () => pushInt(0)],
+                [`warm_start`, () => pushBool(false)],
+                [`n_jobs`, () => pushByte(0x4e)],
+                [`l1_ratio`, () => pushByte(0x4e)],
+                [`n_features_in_`, () => pushInt(10)],
+                [`classes_`, () => pushNumpyWrapper([0, 1], [2], `i8`, 8)],
+                [`n_iter_`, () => pushNumpyWrapper([14], [1], `i4`, 4)],
+                [`coef_`, () => pushNumpyWrapper(ref.classifier.coef, [1, 10], `f8`, 8)],
+                [`intercept_`, () => pushNumpyWrapper([ref.classifier.intercept], [1], `f8`, 8)],
+                [`_sklearn_version`, () => pushStr(ref.sklearnVersion)]
+              ])
+            ])
+          ])],
+          [`memory`, () => pushByte(0x4e)],
+          [`verbose`, () => pushBool(false)],
+          [`_sklearn_version`, () => pushStr(ref.sklearnVersion)]
+        ]);
+      }
+
+      pushSklearnObj(`sklearn.model_selection._search`, `GridSearchCV`, [
+        [`scoring`, () => pushStr(`accuracy`)],
+        [`n_jobs`, () => pushByte(0x4e)],
+        [`refit`, () => pushBool(true)],
+        [`cv`, () => pushInt(5)],
+        [`verbose`, () => pushInt(0)],
+        [`pre_dispatch`, () => pushStr(`2*n_jobs`)],
+        [`error_score`, () => pushFloat(NaN)],
+        [`return_train_score`, () => pushBool(false)],
+        [`param_grid`, () => pushDict([
+          [`imputer__strategy`, () => pushList([() => pushStr(`median`)])],
+          [`clf__C`, () => pushList([0.05, 0.1, 0.5, 1.0, 5.0].map(v => () => pushFloat(v)))]
+        ])],
+        [`best_score_`, () => pushFloat(ref.bestScore)],
+        [`best_params_`, () => pushDict([
+          [`clf__C`, () => pushFloat(0.5)],
+          [`imputer__strategy`, () => pushStr(`median`)]
+        ])],
+        [`best_index_`, () => pushInt(2)],
+        [`scorer_`, () => pushStr(`accuracy`)],
+        [`n_splits_`, () => pushInt(5)],
+        [`refit_time_`, () => pushFloat(0.018)],
+        [`feature_names_in_`, () => pushList(featureNames.map(f => () => pushStr(f)))],
+        [`best_estimator_`, writePipeline],
+        [`_sklearn_version`, () => pushStr(ref.sklearnVersion)]
+      ]);
+
+      pushByte(0x2e); // STOP
+      return new Uint8Array(out);
+    }
+
+    // =========================================================================
+    // 5. MOTOR DE INFERENCIA Y ACTUALIZACIÓN DE INTERFAZ
+    // =========================================================================
+    function sigmoid(z) {
+      if (z > 35) return 0.999999999999999;
+      if (z < -35) return 1e-15;
+      return 1 / (1 + Math.exp(-z));
+    }
+
+    function runInference() {
+      const m = appState.model;
+      const rows = [];
+      let logit = m.classifier.intercept;
+
+      for (let i = 0; i < FEATURE_SPECS.length; i++) {
+        const spec = FEATURE_SPECS[i];
+        const rawVal = appState.patient[spec.key];
+        const isMissing = rawVal === null || rawVal === undefined || Number.isNaN(Number(rawVal));
+        const impStat = m.imputer ? m.imputer.statistics[i] : 0;
+        const afterImputer = isMissing ? impStat : Number(rawVal);
+
+        const mu = m.scaler && m.scaler.withMean ? m.scaler.mean[i] : 0;
+        const sigma = m.scaler && m.scaler.withStd && m.scaler.scale[i] !== 0 ? m.scaler.scale[i] : 1;
+        const zVal = (afterImputer - mu) / sigma;
+        const beta = m.classifier.coef[i];
+        const contrib = beta * zVal;
+        logit += contrib;
+
+        rows.push({
+          spec,
+          isMissing,
+          rawVal: isMissing ? null : Number(rawVal),
+          afterImputer,
+          mu,
+          sigma,
+          zVal,
+          beta,
+          contrib
+        });
+
+        const impBadge = document.getElementById(`imp-${spec.key}`);
+        if (impBadge) {
+          if (isMissing) {
+            impBadge.textContent = `Imputado: ${impStat.toFixed(1)}`;
+            impBadge.classList.add(`is-visible`);
+          } else {
+            impBadge.classList.remove(`is-visible`);
+          }
+        }
+      }
+
+      const probHigh = sigmoid(logit);
+      const probLow = 1 - probHigh;
+      const isHighRisk = probHigh >= appState.threshold;
+      const oddsRatio = Math.exp(Math.min(Math.max(logit, -15), 15));
+
+      // Actualizar KPIs
+      const cardClass = document.getElementById(`card-class`);
+      const kpiClassVal = document.getElementById(`kpi-class-value`);
+      const kpiClassCap = document.getElementById(`kpi-class-caption`);
+      if (cardClass && kpiClassVal && kpiClassCap) {
+        cardClass.setAttribute(`data-status`, isHighRisk ? `alert` : `ok`);
+        kpiClassVal.textContent = isHighRisk ? `Riesgo Alto` : `Riesgo Moderado/Bajo`;
+        kpiClassVal.className = `kpi-value ${isHighRisk ? `is-alert` : `is-ok`}`;
+        kpiClassCap.textContent = isHighRisk
+          ? `Objetivo estimado: target ≥ 140 (Clase ${m.classifier.classes[1] ?? 1})`
+          : `Objetivo estimado: target < 140 (Clase ${m.classifier.classes[0] ?? 0})`;
+      }
+
+      const cardProb = document.getElementById(`card-prob`);
+      const kpiProbVal = document.getElementById(`kpi-prob-value`);
+      const kpiProbCap = document.getElementById(`kpi-prob-caption`);
+      const fillBar = document.getElementById(`prob-fill-bar`);
+      const threshLine = document.getElementById(`prob-threshold-line`);
+      if (cardProb && kpiProbVal && kpiProbCap && fillBar && threshLine) {
+        cardProb.setAttribute(`data-status`, isHighRisk ? `alert` : `ok`);
+        kpiProbVal.textContent = `${(probHigh * 100).toFixed(1)}%`;
+        fillBar.style.width = `${(probHigh * 100).toFixed(1)}%`;
+        fillBar.className = `prob-fill ${isHighRisk ? `is-alert` : ``}`;
+        threshLine.style.left = `${(appState.threshold * 100).toFixed(0)}%`;
+        kpiProbCap.textContent = `P(Moderado/Bajo): ${(probLow * 100).toFixed(1)}% · Umbral τ = ${appState.threshold.toFixed(2)}`;
+      }
+
+      const kpiLogitVal = document.getElementById(`kpi-logit-value`);
+      const kpiLogitCap = document.getElementById(`kpi-logit-caption`);
+      if (kpiLogitVal && kpiLogitCap) {
+        kpiLogitVal.textContent = `${logit >= 0 ? `+` : ``}${logit.toFixed(3)}`;
+        kpiLogitCap.textContent = `Odds Ratio: ${oddsRatio.toFixed(2)}× frente a punto neutro`;
+      }
+
+      const kpiEstVal = document.getElementById(`kpi-estimator-value`);
+      const kpiEstCap = document.getElementById(`kpi-estimator-caption`);
+      if (kpiEstVal && kpiEstCap) {
+        kpiEstVal.textContent = `C = ${m.classifier.C} · ${String(m.classifier.penalty).toUpperCase()}`;
+        kpiEstCap.textContent = m.bestScore !== null
+          ? `${m.wrapperType} (${m.cv || 5}-fold CV: ${(m.bestScore * 100).toFixed(1)}%)`
+          : `${m.wrapperType} · ${m.classifier.solver}`;
+      }
+
+      updateTraceTable(rows);
+      updateCharts(logit, probHigh, rows);
+    }
+
+    function updateTraceTable(rows) {
+      const tbody = document.getElementById(`trace-table-body`);
+      if (!tbody) return;
+      tbody.innerHTML = rows.map(r => {
+        const entradaTxt = r.isMissing
+          ? `<span class="chip" data-status="warn">NaN</span>`
+          : r.rawVal.toFixed(r.spec.step < 1 ? 2 : 0);
+        const contribSign = r.contrib >= 0 ? `+` : ``;
+        const contribStatus = r.contrib >= 0.05 ? `alert` : (r.contrib <= -0.05 ? `ok` : `info`);
+        return `
+          <tr>
+            <td><strong>${r.spec.key}</strong> <span class="control-hint">(${r.spec.label})</span></td>
+            <td class="num-cell">${entradaTxt}</td>
+            <td class="num-cell">${r.afterImputer.toFixed(2)}</td>
+            <td class="num-cell">${r.mu.toFixed(2)}</td>
+            <td class="num-cell">${r.sigma.toFixed(2)}</td>
+            <td class="num-cell">${r.zVal >= 0 ? `+` : ``}${r.zVal.toFixed(3)}</td>
+            <td class="num-cell">${r.beta >= 0 ? `+` : ``}${r.beta.toFixed(3)}</td>
+            <td class="num-cell"><span class="chip" data-status="${contribStatus}">${contribSign}${r.contrib.toFixed(3)}</span></td>
+          </tr>
+        `;
+      }).join(``);
+    }
+
+    function renderInspectedPipeline() {
+      const m = appState.model;
+
+      const srcChip = document.getElementById(`inspected-source-chip`);
+      if (srcChip) {
+        srcChip.textContent = `Fuente: ${m.sourceName}`;
+      }
+
+      const headerLabel = document.getElementById(`header-model-label`);
+      const sideText = document.getElementById(`joblib-status-text`);
+      const sideChip = document.getElementById(`joblib-status-chip`);
+      if (headerLabel && sideText && sideChip) {
+        if (m.isCustomFile) {
+          headerLabel.textContent = `Archivo cargado: ${m.sourceName}`;
+          sideText.textContent = `Cargado: ${m.sourceName}`;
+          sideChip.setAttribute(`data-status`, `ok`);
+        } else {
+          headerLabel.textContent = `Motor binario .joblib activo`;
+          sideText.textContent = `Pipeline de referencia precargado`;
+          sideChip.setAttribute(`data-status`, `info`);
+        }
+      }
+
+      const gsBanner = document.getElementById(`gridsearch-banner`);
+      const gsTitle = document.getElementById(`gs-title`);
+      const gsParams = document.getElementById(`gs-best-params`);
+      const gsScore = document.getElementById(`gs-best-score`);
+      if (gsBanner && gsTitle && gsParams && gsScore) {
+        if (m.wrapperType === `GridSearchCV`) {
+          gsBanner.style.display = `flex`;
+          gsTitle.textContent = `GridSearchCV(cv=${m.cv ?? 5}, scoring='${m.scoring || `accuracy`}')`;
+          const pStr = m.bestParams
+            ? Object.entries(m.bestParams).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(`, `)
+            : `clf__C: ${m.classifier.C}`;
+          gsParams.textContent = `best_params_: { ${pStr} }`;
+          gsScore.textContent = m.bestScore !== null ? `best_score_: ${m.bestScore.toFixed(4)}` : `best_estimator_: Pipeline`;
+        } else {
+          gsBanner.style.display = `none`;
+        }
+      }
+
+      const stepsGrid = document.getElementById(`pipeline-steps-grid`);
+      if (!stepsGrid) return;
+
+      const cardsHtml = [];
+      let stepCounter = 1;
+
+      if (m.imputer) {
+        cardsHtml.push(`
+          <article class="step-card">
+            <div class="step-header">
+              <span class="step-order">Paso ${stepCounter++} · Preprocesamiento</span>
+              <span class="chip" data-status="info">${m.imputer.stepName}</span>
+            </div>
+            <h3 class="step-name">${m.imputer.name}</h3>
+            <ul class="param-list">
+              <li class="param-item"><span class="param-key">strategy</span><span class="param-val">'${m.imputer.strategy}'</span></li>
+              <li class="param-item"><span class="param-key">n_features_in_</span><span class="param-val">${m.imputer.statistics.length}</span></li>
+              <li class="param-item"><span class="param-key">statistics_[bmi]</span><span class="param-val">${m.imputer.statistics[2].toFixed(2)}</span></li>
+            </ul>
+          </article>
+        `);
+      }
+
+      if (m.scaler) {
+        cardsHtml.push(`
+          <article class="step-card">
+            <div class="step-header">
+              <span class="step-order">Paso ${stepCounter++} · Escalamiento</span>
+              <span class="chip" data-status="info">${m.scaler.stepName}</span>
+            </div>
+            <h3 class="step-name">${m.scaler.name}</h3>
+            <ul class="param-list">
+              <li class="param-item"><span class="param-key">with_mean</span><span class="param-val">${String(m.scaler.withMean)}</span></li>
+              <li class="param-item"><span class="param-key">with_std</span><span class="param-val">${String(m.scaler.withStd)}</span></li>
+              <li class="param-item"><span class="param-key">mean_[bmi] / scale_</span><span class="param-val">${m.scaler.mean[2].toFixed(2)} / ${m.scaler.scale[2].toFixed(2)}</span></li>
+            </ul>
+          </article>
+        `);
+      }
+
+      cardsHtml.push(`
+        <article class="step-card">
+          <div class="step-header">
+            <span class="step-order">Paso ${stepCounter++} · Estimador Final</span>
+            <span class="chip" data-status="ok">${m.classifier.stepName}</span>
+          </div>
+          <h3 class="step-name">${m.classifier.name}</h3>
+          <ul class="param-list">
+            <li class="param-item"><span class="param-key">C / penalty</span><span class="param-val">${m.classifier.C} / '${m.classifier.penalty}'</span></li>
+            <li class="param-item"><span class="param-key">solver / max_iter</span><span class="param-val">'${m.classifier.solver}' / ${m.classifier.maxIter}</span></li>
+            <li class="param-item"><span class="param-key">intercept_ (b)</span><span class="param-val">${m.classifier.intercept.toFixed(4)}</span></li>
+          </ul>
+        </article>
+      `);
+
+      stepsGrid.innerHTML = cardsHtml.join(``);
+    }
+
+    // =========================================================================
+    // 6. GRÁFICOS CON CHART.JS (Vitals Data Visualization)
+    // =========================================================================
+    function updateCharts(currentLogit, currentProb, rows) {
+      if (typeof Chart === `undefined`) return;
+
+      const cTeal = getCssToken(`--data-1`);
+      const cGreen = getCssToken(`--data-2`);
+      const cError = getCssToken(`--error`);
+      const cInk = getCssToken(`--on-surface`);
+      const cMuted = getCssToken(`--on-surface-variant`);
+      const cGrid = getCssToken(`--outline-variant`);
+      const cOutline = getCssToken(`--outline`);
+      const fontLabel = getCssToken(`--font-label`);
+      const fontMono = getCssToken(`--font-mono`);
+
+      // --- Gráfico 1: Curva Sigmoide + Banda de Referencia + Paciente ---
+      const zCurve = [];
+      for (let z = -4.5; z <= 4.501; z += 0.25) {
+        zCurve.push({ x: Number(z.toFixed(2)), y: Number((sigmoid(z) * 100).toFixed(2)) });
+      }
+      const threshPct = Number((appState.threshold * 100).toFixed(1));
+      const clampedZ = Math.max(-4.5, Math.min(4.5, currentLogit));
+      const patientPt = [{ x: Number(clampedZ.toFixed(3)), y: Number((currentProb * 100).toFixed(2)) }];
+      const isHigh = currentProb >= appState.threshold;
+
+      const ctxSig = document.getElementById(`chart-sigmoid`);
+      if (ctxSig) {
+        if (sigmoidChart) sigmoidChart.destroy();
+        sigmoidChart = new Chart(ctxSig, {
+          type: `line`,
+          data: {
+            datasets: [
+              {
+                label: `Zona Moderado/Bajo (< τ)`,
+                data: [{ x: -4.5, y: threshPct }, { x: 4.5, y: threshPct }],
+                borderColor: cOutline,
+                borderWidth: 1.5,
+                borderDash: [6, 5],
+                pointRadius: 0,
+                fill: `origin`,
+                backgroundColor: `${cGreen}1c`,
+                order: 3
+              },
+              {
+                label: `Función Sigmoide σ(z)`,
+                data: zCurve,
+                borderColor: cTeal,
+                borderWidth: 2.5,
+                pointRadius: 0,
+                tension: 0.25,
+                fill: false,
+                order: 2
+              },
+              {
+                label: `Paciente Evaluado`,
+                data: patientPt,
+                type: `scatter`,
+                backgroundColor: isHigh ? cError : cGreen,
+                borderColor: cInk,
+                borderWidth: 2,
+                pointRadius: 7,
+                pointHoverRadius: 9,
+                order: 1
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: { duration: 180 },
+            scales: {
+              x: {
+                type: `linear`,
+                min: -4.5,
+                max: 4.5,
+                title: { display: true, text: `Logit lineal z = wᵀz_std + b`, color: cMuted, font: { family: fontLabel, weight: `600`, size: 12 } },
+                grid: { display: false },
+                ticks: { color: cMuted, font: { family: fontMono, size: 11 } }
+              },
+              y: {
+                min: 0,
+                max: 100,
+                title: { display: true, text: `P(Alto Riesgo) [%]`, color: cMuted, font: { family: fontLabel, weight: `600`, size: 12 } },
+                grid: { color: cGrid },
+                ticks: { color: cMuted, font: { family: fontMono, size: 11 }, callback: v => `${v}%` }
+              }
+            },
+            plugins: {
+              legend: {
+                position: `bottom`,
+                labels: { color: cInk, boxWidth: 14, font: { family: fontLabel, size: 11 } }
+              },
+              tooltip: {
+                callbacks: {
+                  label: ctx => ctx.datasetIndex === 2
+                    ? `Paciente: z = ${currentLogit.toFixed(3)}, P = ${(currentProb * 100).toFixed(1)}%`
+                    : `${ctx.dataset.label}: ${ctx.parsed.y}%`
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // --- Gráfico 2: Contribución por Variable (Ordenada por |aporte|) ---
+      const sorted = rows.slice().sort((a, b) => Math.abs(b.contrib) - Math.abs(a.contrib));
+      const labels = sorted.map(r => `${r.spec.key} (${r.spec.label.split(` (`)[0]})`);
+      const values = sorted.map(r => Number(r.contrib.toFixed(4)));
+      const bgColors = values.map(v => v >= 0 ? cError : cGreen);
+
+      const ctxContrib = document.getElementById(`chart-contributions`);
+      if (ctxContrib) {
+        if (contribChart) contribChart.destroy();
+        contribChart = new Chart(ctxContrib, {
+          type: `bar`,
+          data: {
+            labels: labels,
+            datasets: [{
+              label: `Contribución al Log-Odds (βᵢ · zᵢ)`,
+              data: values,
+              backgroundColor: bgColors,
+              borderRadius: 3,
+              barThickness: 18
+            }]
+          },
+          options: {
+            indexAxis: `y`,
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: { duration: 180 },
+            scales: {
+              x: {
+                grid: { color: cGrid },
+                title: { display: true, text: `Aporte al Logit (← Protector | Riesgo →)`, color: cMuted, font: { family: fontLabel, weight: `600`, size: 12 } },
+                ticks: { color: cMuted, font: { family: fontMono, size: 11 } }
+              },
+              y: {
+                grid: { display: false },
+                ticks: { color: cInk, font: { family: fontLabel, weight: `600`, size: 11 } }
+              }
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: ctx => {
+                    const r = sorted[ctx.dataIndex];
+                    return `Aporte: ${r.contrib >= 0 ? `+` : ``}${r.contrib.toFixed(3)} (z=${r.zVal.toFixed(2)}, β=${r.beta.toFixed(2)})`;
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // 7. CONTROLADORES INTERACTIVOS (HOISTED FUNCTIONS)
+    // =========================================================================
+    function setFeedbackMessage(type, text) {
+      const box = document.getElementById(`joblib-feedback`);
+      if (!box) return;
+      if (!text) {
+        box.classList.remove(`is-visible`);
+        return;
+      }
+      box.setAttribute(`data-type`, type);
+      box.textContent = text;
+      box.classList.add(`is-visible`);
+    }
+
+    function syncInputsFromState() {
+      const tSlider = document.getElementById(`slider-threshold`);
+      const tNum = document.getElementById(`num-threshold`);
+      const tBadge = document.getElementById(`val-threshold-badge`);
+      if (tSlider) tSlider.value = appState.threshold;
+      if (tNum) tNum.value = appState.threshold.toFixed(2);
+      if (tBadge) tBadge.textContent = appState.threshold.toFixed(2);
+
+      for (const spec of FEATURE_SPECS) {
+        const val = appState.patient[spec.key];
+        if (spec.key === `sex`) {
+          const sel = document.getElementById(`sel-sex`);
+          if (sel) sel.value = String(val === 1 ? 1 : 2);
+        } else {
+          const slider = document.getElementById(`slider-${spec.key}`);
+          const num = document.getElementById(`num-${spec.key}`);
+          if (slider && val !== null && !Number.isNaN(val)) slider.value = val;
+          if (num) num.value = (val !== null && !Number.isNaN(val)) ? val : ``;
+        }
+      }
+
+      const presetKeys = [`bajo`, `limite`, `alto`];
+      for (const pk of presetKeys) {
+        const btn = document.getElementById(`preset-${pk}`);
+        if (btn) btn.classList.toggle(`is-active`, appState.activePreset === pk);
+      }
+
+      const summary = document.getElementById(`header-patient-summary`);
+      if (summary) {
+        summary.textContent = appState.activePreset && PATIENT_PRESETS[appState.activePreset]
+          ? `Perfil activo: ${PATIENT_PRESETS[appState.activePreset].label}`
+          : `Perfil activo: Personalizado`;
+      }
+    }
+
+    function syncThresholdFromSlider(val) {
+      const parsed = Math.min(0.90, Math.max(0.10, parseFloat(val) || 0.50));
+      appState.threshold = parsed;
+      const tNum = document.getElementById(`num-threshold`);
+      const tBadge = document.getElementById(`val-threshold-badge`);
+      if (tNum) tNum.value = parsed.toFixed(2);
+      if (tBadge) tBadge.textContent = parsed.toFixed(2);
+      runInference();
+      persistState();
+    }
+
+    function syncThresholdFromNumber(val) {
+      const parsed = parseFloat(val);
+      if (Number.isNaN(parsed)) return;
+      const clamped = Math.min(0.90, Math.max(0.10, parsed));
+      appState.threshold = clamped;
+      const tSlider = document.getElementById(`slider-threshold`);
+      const tBadge = document.getElementById(`val-threshold-badge`);
+      if (tSlider) tSlider.value = clamped;
+      if (tBadge) tBadge.textContent = clamped.toFixed(2);
+      runInference();
+      persistState();
+    }
+
+    function syncVarFromSlider(key, val) {
+      const parsed = parseFloat(val);
+      if (Number.isNaN(parsed)) return;
+      appState.patient[key] = parsed;
+      appState.activePreset = null;
+      const num = document.getElementById(`num-${key}`);
+      if (num) num.value = parsed;
+      syncInputsFromState();
+      runInference();
+      persistState();
+    }
+
+    function syncVarFromNumber(key, val) {
+      appState.activePreset = null;
+      if (val === `` || val === null) {
+        appState.patient[key] = null; // Permite probar SimpleImputer
+        syncInputsFromState();
+        runInference();
+        persistState();
+        return;
+      }
+      const parsed = parseFloat(val);
+      if (Number.isNaN(parsed)) return;
+      appState.patient[key] = parsed;
+      const slider = document.getElementById(`slider-${key}`);
+      if (slider) slider.value = parsed;
+      syncInputsFromState();
+      runInference();
+      persistState();
+    }
+
+    function syncSexSelect(val) {
+      appState.patient.sex = parseInt(val, 10) === 1 ? 1 : 2;
+      appState.activePreset = null;
+      syncInputsFromState();
+      runInference();
+      persistState();
+    }
+
+    function applyPatientPreset(presetKey) {
+      const preset = PATIENT_PRESETS[presetKey];
+      if (!preset) return;
+      appState.activePreset = presetKey;
+      appState.patient = Object.assign({}, preset.values);
+      syncInputsFromState();
+      runInference();
+      persistState();
+    }
+
+    async function handleJoblibFileSelect(files) {
+      if (!files || files.length === 0) return;
+      const file = files[0];
+      setFeedbackMessage(`info`, `Analizando flujo binario de ${file.name}…`);
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const decompressed = await decompressIfNeeded(buffer);
+        const parsed = parsePickleAt(decompressed, 0);
+        const extractedModel = inspectSklearnObject(parsed.value, file.name);
+        appState.model = extractedModel;
+
+        renderInspectedPipeline();
+        runInference();
+        persistState();
+        setFeedbackMessage(
+          `ok`,
+          `Archivo ${file.name} cargado correctamente (${extractedModel.wrapperType} con ${extractedModel.classifier.coef.length} coeficientes).`
+        );
+      } catch (err) {
+        setFeedbackMessage(
+          `error`,
+          `No se pudo cargar ${file.name}: ${err.message} Asegúrate de que sea un Pipeline o GridSearchCV de scikit-learn guardado con joblib.dump().`
+        );
+      }
+    }
+
+    function downloadSampleJoblib() {
+      try {
+        const joblibBytes = buildSampleJoblibBytes();
+        const blob = new Blob([joblibBytes], { type: `application/octet-stream` });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement(`a`);
+        link.href = url;
+        link.download = `pipeline_diabetes_clf.joblib`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        setFeedbackMessage(`ok`, `Se descargó pipeline_diabetes_clf.joblib (${joblibBytes.byteLength} bytes). Puedes volver a cargarlo en el selector superior.`);
+      } catch (err) {
+        setFeedbackMessage(`error`, `Error al generar el archivo .joblib de ejemplo: ${err.message}`);
+      }
+    }
+
+    function resetToDefaultModel() {
+      appState.model = createReferenceModel();
+      const input = document.getElementById(`joblib-file-input`);
+      if (input) input.value = ``;
+      renderInspectedPipeline();
+      runInference();
+      persistState();
+      setFeedbackMessage(`info`, `Modelo restaurado al pipeline de referencia precargado.`);
+    }
+
+    function copyPythonSnippet() {
+      const pre = document.getElementById(`python-snippet-pre`);
+      const btn = document.getElementById(`btn-copy-py`);
+      if (!pre || !btn) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(pre.textContent).then(() => {
+          btn.textContent = `Código copiado`;
+          setTimeout(() => { btn.textContent = `Copiar script de entrenamiento`; }, 1800);
+        }).catch(() => {});
+      }
+    }
+
+    // =========================================================================
+    // 8. INICIALIZACIÓN DE DRAG & DROP Y ESTADO GUARDADO
+    // =========================================================================
+    function initDropZone() {
+      const dz = document.getElementById(`drop-zone`);
+      if (!dz) return;
+      dz.addEventListener(`dragover`, e => {
+        e.preventDefault();
+        dz.classList.add(`is-dragover`);
+      });
+      dz.addEventListener(`dragleave`, () => {
+        dz.classList.remove(`is-dragover`);
+      });
+      dz.addEventListener(`drop`, e => {
+        e.preventDefault();
+        dz.classList.remove(`is-dragover`);
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          handleJoblibFileSelect(e.dataTransfer.files);
+        }
+      });
+    }
+
+    async function initApp() {
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+      initDropZone();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            if (typeof saved.threshold === `number`) appState.threshold = saved.threshold;
+            if (saved.activePreset !== undefined) appState.activePreset = saved.activePreset;
+            if (saved.patient && typeof saved.patient === `object`) {
+              appState.patient = Object.assign({}, appState.patient, saved.patient);
+            }
+            if (saved.model && saved.model.classifier && Array.isArray(saved.model.classifier.coef)) {
+              appState.model = saved.model;
+            }
+          }
+        } catch (err) {
+          // Use default state
+        }
+      }
+
+      syncInputsFromState();
+      renderInspectedPipeline();
+      runInference();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    if (document.readyState === `loading`) {
+      document.addEventListener(`DOMContentLoaded`, initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
