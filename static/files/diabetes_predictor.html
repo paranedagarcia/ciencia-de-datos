@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="artifact-type" content="tool">
   <meta name="design-style" content="vitals">
-  <title>Predictor Clínico de Riesgo de Diabetes | Pipeline Logístico</title>
+  <title>Predictor Clínico de Riesgo de Diabetes</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -115,7 +115,7 @@
     }
 
     .app-shell {
-      max-width: 1380px;
+      max-width: 1440px;
       margin: 0 auto;
       padding: var(--space-lg);
       display: grid;
@@ -381,7 +381,7 @@
       font-size: 1.04rem;
       line-height: 1.6;
       color: var(--on-surface-variant);
-      max-width: 68ch;
+      max-width: 80ch;
       margin: var(--space-xs) 0 0 0;
     }
 
@@ -910,8 +910,8 @@
             <h1 class="title">Predictor Clínico de Progresión de Diabetes</h1>
             <p class="lede">
               Evaluación interactiva de nuevos pacientes mediante el pipeline validado sobre el dataset de diabetes de scikit-learn
-              (<em>target</em> binarizado en <strong>Riesgo Alto</strong> si ≥ 140 y <strong>Riesgo Moderado/Bajo</strong> si &lt; 140):
-              <code>SimpleImputer(strategy='median')</code> → <code>StandardScaler</code> → <code>LogisticRegression(C=0.5, class_weight=None)</code>.
+              (<em>target</em> binarizado en <strong>Riesgo Alto</strong> si ≥ 140 y <strong>Riesgo Moderado/Bajo</strong> si &lt; 140).<br/>
+              Fuente de referencia: Datos clínicos <em>Diabetes Progression</em> (Efron et al., 2004; scikit-learn, N = 442). <br/><strong>Uso exclusivamente educativo y de demostración metodológica.</strong>
             </p>
           </div>
           <button type="button" class="btn btn-primary" onclick="exportPatientCsv()">
