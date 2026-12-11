@@ -5,7 +5,7 @@ sidebar_label: "📚 Ciclo de vida"
 description: "Ciclo de Vida de un Proyecto de Data Science"
 ---
 
-## Ciclo de Vida de un Proyecto de Data Science
+## Ciclo de un Proyecto
 
 El ciclo de vida de un proyecto de Data Science describe las etapas clave desde la concepción del problema hasta la entrega de soluciones accionables basadas en datos.
 
@@ -54,7 +54,7 @@ OSEMN representa cinco etapas fundamentales:
 OSEMN surge como una respuesta a la necesidad de un marco ágil y comprensible para quienes inician en la ciencia de datos, especialmente en entornos educativos, startups y bootcamps. Su enfoque es eminentemente práctico y técnico, priorizando la manipulación y análisis de datos sobre la gestión de proyectos o la alineación con objetivos de negocio. Es ampliamente utilizado para enseñar el flujo de trabajo esencial de un científico de datos y como guía rápida en proyectos de prototipado o análisis exploratorio.
 
 
-### 🔁 Comparativa entre CRISP-DM y OSEMN
+### 🔁 Comparativa
 
 | Aspecto                    | CRISP-DM                                              | OSEMN                                                   |
 |----------------------------|--------------------------------------------------------|----------------------------------------------------------|
@@ -92,7 +92,7 @@ TDSP es ampliamente utilizado en organizaciones que trabajan con Azure y buscan 
 
 ### AWS Data Science Lifecycle
 
-El **AWS Data Science Lifecycle** es el marco metodológico propuesto por Amazon Web Services para gestionar proyectos de ciencia de datos en la nube. Este ciclo de vida está diseñado para aprovechar la infraestructura escalable, los servicios gestionados y las capacidades de automatización que ofrece AWS, facilitando la implementación de soluciones de machine learning y análisis avanzado de datos.
+El **AWS Data Science Lifecycle** es el marco metodológico propuesto por **Amazon Web Services** para gestionar proyectos de ciencia de datos en la nube. Este ciclo de vida está diseñado para aprovechar la infraestructura escalable, los servicios gestionados y las capacidades de automatización que ofrece AWS, facilitando la implementación de soluciones de machine learning y análisis avanzado de datos.
 
 **Fases principales del AWS Data Science Lifecycle:**
 
@@ -128,7 +128,7 @@ El **AWS Data Science Lifecycle** es el marco metodológico propuesto por Amazon
 En resumen, el AWS Data Science Lifecycle es ideal para organizaciones que buscan aprovechar la nube para escalar, automatizar y agilizar proyectos de ciencia de datos, especialmente cuando la integración y el despliegue continuo son prioritarios. Sin embargo, puede no ser la mejor opción para equipos que requieren independencia de proveedor o una gestión de proyectos más orientada al negocio.
 
 
-## 📊 Comparativa Extendida: CRISP-DM, OSEMN, TDSP, AWS
+## 📊 Comparativa: CRISP-DM, OSEMN, TDSP, AWS
 
 | Característica                       | CRISP-DM                    | OSEMN                       | TDSP (Microsoft)              | AWS Data Science Lifecycle       |
 |-------------------------------------|-----------------------------|-----------------------------|-------------------------------|----------------------------------|

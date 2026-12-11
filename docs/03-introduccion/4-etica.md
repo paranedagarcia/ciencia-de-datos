@@ -7,7 +7,7 @@ slug: /etica
 ---
 import YouTubeVideo from '@site/src/components/YouTubeVideo';
 
-## Aspectos éticos
+## **Aspectos éticos**
 
 La implementación de sistemas de Inteligencia Artificial (IA) en el ámbito público y social no se reduce a un desafío puramente tecnológico; constituye, ante todo, un reto ético y normativo de alta complejidad. Dado que las decisiones y predicciones de estos sistemas impactan de manera directa sobre los derechos, el bienestar y las oportunidades de vida de los ciudadanos, es indispensable articular un marco ético riguroso que guíe todo el ciclo de vida del sistema (diseño, recolección de datos, desarrollo, validación y monitoreo).
 

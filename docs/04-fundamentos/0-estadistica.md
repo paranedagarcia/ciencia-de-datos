@@ -10,8 +10,8 @@ slug: /estadistica
 
 
 :::info
-Para aprender tanto los conceptos básicos como avanzados de estadística, necesarias para la Ciencia de Datos, acceda al curso:
+Para aprender tanto los conceptos básicos como avanzados de estadística, necesarias para la Ciencia de Datos, acceda directamente al curso:
 
-[**Bioestadística**](https://patricioaraneda.cl/bioestadistica/docs/intro)
+[**Bioestadística**](https://patricioaraneda.cl/bioestadistica)
 
 :::
