@@ -2,7 +2,6 @@
 id: pandas-datos
 title: "Manipulación de datos"
 sidebar_label: "💻 Manipulación de datos"
-sidebar_position: 2
 description: "Manipulación de datos"
 ---
 

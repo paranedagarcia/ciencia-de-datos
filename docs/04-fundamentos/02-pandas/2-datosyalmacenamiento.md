@@ -2,7 +2,6 @@
 id: pandas-archivos
 title: "Manejo de datos en Pandas"
 sidebar_label: "💻 Datos en pandas"
-sidebar_position: 2
 ---
 
 La manipulación de datos en **pandas** se centra en sus dos estructuras principales: **Series** (unidimensional) y el **DataFrame** (bidimensional, similar a una tabla SQL o una hoja de Excel). El detalle de el manejo de diferentes fuentes de datos con ejemplos:.
