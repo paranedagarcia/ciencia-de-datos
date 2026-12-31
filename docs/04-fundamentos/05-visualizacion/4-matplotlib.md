@@ -7,7 +7,7 @@ slug: /matplotlib
 ---
 
 <center>
-![](img/matplotlib.png)
+![logo](img/matplotlib.png)
 </center>
 
 :::info
@@ -66,7 +66,7 @@ La gran mayoría de gráficos comparten los mismos elementos:
 - Ejes, que contienen los valores, categorías y marcas, mayores y menores
 - Valores, contenidos en líneas o barras u otros
 
-![](img/plt.anatomia.png)
+![Anatomía de un gráfico](img/plt.anatomia.png)
 
 Por lo que el aprendizaje en uno de ellos facilita aprender otro nuevo.
 
@@ -103,7 +103,8 @@ Cada elección gráfica debe responder a la pregunta: ¿Para qué sirve esto al 
 ### Gráfico de líneas
 Es el tipo de gráfico por defecto. Puedes pasarle una lista de números y Matplotlib se encarga de generar los ejes y trazar la línea.
 - **Concepto**: Mostrar la tendencia de una variable continua a lo largo del tiempo. Simula los datos de pasajeros de una aerolínea.
-```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
+
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn" title="Lineas (Line chart)"
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -125,7 +126,6 @@ plt.xticks(meses) # Asegura que se muestren todos los números del 1 al 12
 plt.grid(True, linestyle=':', alpha=0.6)
 plt.show()
 ```
-![](img/plt-serie.png)
 
 
 
@@ -133,7 +133,8 @@ plt.show()
 Útil para visualizar puntos individuales y encontrar relaciones entre variables.
 - **Set de datos**: Diabetes Dataset (Estandarizado en scikit-learn).
 - **Concepto**: Evaluar si existe correlación visual entre dos variables continuas (Edad e Índice de Masa Corporal).
-```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
+
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn" title="Gráfico de dipersion"
 import matplotlib.pyplot as plt
 from sklearn.datasets import load_diabetes
 
@@ -153,12 +154,11 @@ plt.grid(True, linestyle='--', alpha=0.5)
 
 plt.show()
 ```
-![](img/plt-dispersion.png)
 
 ### Barras
 - **Concepto**: Comparar cantidades discretas entre diferentes grupos. Usaremos datos simulados de ventas por categorías de productos.
 
-```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn" title="Gráfico de barras (Bar chart)"
 import matplotlib.pyplot as plt
 
 # 1. Definir categorías y valores reales de rendimiento comercial
@@ -178,7 +178,6 @@ plt.grid(axis='y', linestyle='--', alpha=0.7) # Solo rejilla horizontal
 # 4. Mostrar resultado
 plt.show()
 ```
-![](img/plt-barras.png)
 
 
 ### Barras apiladas
@@ -205,7 +204,7 @@ En este tipo de gráfico se define una variable "bottom" para establecer la apil
     - Considerar alternativas cuando se necesite comparar subseries entre categorías: barras agrupadas, small multiples, o líneas.
     - Mantener el orden y la paleta consistentes entre múltiples gráficos para facilitar comparaciones.
 
-```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn" title="Barras apiladas"
 plt.bar(years, nivel1, label='Nivel 1', color='blue')
 plt.bar(years, nivel2, label='Nivel 2', color='orange', bottom=nivel1)
 plt.bar(years, nivel3, label='Nivel 3', color='green', bottom=nivel1+nivel2)
@@ -228,7 +227,6 @@ plt.gcf().set_size_inches(12, 8)
 plt.show()
 
 ```
-![](img/plt-barrapilada.png)
 
 **Cambio de color**
 ```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
@@ -257,13 +255,13 @@ plt.gcf().set_size_inches(12, 8)
 
 plt.show()
 ```
-![](img/plt-barrapilada-color.png)
 
 ### Histograma
 Ideal para explorar la distribución de un conjunto de datos.
 - **Set de datos**: Iris Dataset (Atributos morfológicos de flores).
 - **Concepto**: Visualizar la forma en la que se distribuye una sola variable para entender su asimetría o concentraciones.
-```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
+
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn" title="Histograma"
 import matplotlib.pyplot as plt
 from sklearn.datasets import load_iris
 
@@ -289,7 +287,6 @@ plt.grid(True, alpha=0.3)
 
 plt.show()
 ```
-![](img/plt-histograma.png)
 
 ### Torta o Pie
 
@@ -318,13 +315,12 @@ Los gráficos de torta (pie charts) muestran cómo se reparte un todo en partes;
     - Si la audiencia necesita comparar categorías, usar un gráfico de barras en su lugar.
 
 
-```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn" title="Torta (Pie chart)"
 plt.pie(nivel1, labels=years, autopct='%1.1f%%', startangle=140)
 plt.title('Distribución del Nivel 1 a lo largo de los años', fontsize=16)
 plt.gcf().set_size_inches(6,6)
 plt.show()
 ```
-![](img/plt-pie.png)
 
 
 **cambio de color**
@@ -337,11 +333,10 @@ plt.title('Distribución del Nivel 1 a lo largo de los años', fontsize=16)
 plt.gcf().set_size_inches(6,6)
 plt.show()
 ```
-![](img/plt-pie-color.png)
 
 Crear un gráfico que reune todos los niveles de puntaje en 2 columnas.
 
-```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn" title="Uso de columnas"
 fig, axs = plt.subplots(3, 2, figsize=(12, 18))
 niveles = [nivel1, nivel2, nivel3, nivel4, nivel5]
 titulos = ['Nivel 1', 'Nivel 2', 'Nivel 3', 'Nivel 4', 'Nivel 5']
@@ -358,7 +353,6 @@ axs[2, 1].axis('off')
 plt.tight_layout()
 plt.show()
 ```
-![](img/plt-piemultiple.png)
 
 ## Color
 
@@ -425,19 +419,12 @@ for cmap_category, cmap_list in cmaps:
 
 </details>
 
-![](img/color-perceptually.png)
 
-![](img/color-sequential.png)
 
-![](img/color-sequential-2.png)
 
-![](img/color-diverging.png)
 
-![](img/color-cyclic.png)
 
-![](img/color-qualitative.png)
 
-![](img/color-miscellaneous.png)
 
 ## Subplots
 
@@ -454,22 +441,20 @@ https://matplotlib.org/stable/users/explain/figure/figure_intro.html#viewing-fig
 fig, axs = plt.subplots(2, 2, figsize=(10, 6), layout='constrained')
 plt.show()
 ```
-![](img/plt-figura.png)
 
-```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn" title="Subplots"
 fig, axs = plt.subplot_mosaic([['A', 'right'], ['B', 'right']],
                             figsize=(8, 6), layout='constrained')
 for ax_name, ax in axs.items():
     ax.text(0.5, 0.5, ax_name, ha='center', va='center')
 plt.show()
 ```
-![](img/plt-figura-3.png)
 
 #### Subplots Múltiples Básicos
 
 - **Set de datos**: Iris Dataset (Comparación de múltiples variables).
 - **Concepto**: Organizar más de una gráfica en una sola ventana utilizando plt.subplots para comparar diferentes perspectivas de los datos.
-```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn" title="Subplots"
 import matplotlib.pyplot as plt
 from sklearn.datasets import load_iris
 
@@ -501,11 +486,9 @@ plt.tight_layout() # Evita el solapamiento de textos entre gráficas
 
 plt.show()
 ```
-![](img/plt-subplot.png)
 
 ## Personalización de gráficos
 
-![](img/plt-code.webp)
 
 Matplotlib permite ajustar casi cualquier elemento de la visualización para mejorar su legibilidad:
 
@@ -554,7 +537,6 @@ ax.set_title("Puntajes a lo largo de los años")  # Add a title to the Axes.
 ax.legend()  # Add a legend.
 plt.show()
 ```
-![](img/plt-personal.png)
 
 ```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 # crear un gráfico de líneas en modo implícito
@@ -568,7 +550,6 @@ plt.title("Puntajes a lo largo de los años")
 plt.legend()
 plt.show()
 ```
-![](img/plt-personal1.png)
 
 ```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 # creación de un gráfico con matplotlib
@@ -609,7 +590,6 @@ plt.tick_params(axis='x', which='minor', bottom=False, top=False)
 # mostrar el gráfico
 plt.show()
 ```
-![](img/plt-personal2.png)
 
 ### Marcadores
 El uso de marcadores permite diferenciar mayormente entre las series de un gráfico.
@@ -651,7 +631,6 @@ plt.tick_params(axis='x', which='minor', bottom=False, top=False)
 plt.show()
 
 ```
-![](img/plt-marcador.png)
 
 ```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 # definir estilo de linea para cada serie de datos
@@ -672,7 +651,6 @@ plt.legend()
 # mostrar el gráfico
 plt.show()
 ```
-![](img/plt-serielinea.png)
 
 ## Integración con Pandas
 Una de las mayores ventajas es que puedes generar gráficos directamente desde objetos de Pandas (Series o DataFrames) con una sintaxis muy simplificada.
@@ -682,7 +660,6 @@ df = pd.DataFrame(np.random.randn(10, 4).cumsum(0), columns=['A', 'B', 'C', 'D']
 df.plot() # Crea un gráfico de líneas con leyenda para las 4 columnas
 plt.show()
 ```
-![](img/plt-pandas.png)
 
 ### Visualizaciones avanzadas
 Matplotlib puede utilizarse para:
@@ -716,7 +693,6 @@ plt.ylabel('y')
 plt.legend()
 plt.show()
 ```
-![](img/plt-pyplot.png)
 
 #### Enfoque orientado a objetos 
 Este es el enfoque (`ax.plot`) **preferido para personalizaciones complejas**. Aquí se crean explícitamente objetos de tipo `Figure` (la ventana completa) y `Axes` (un trazado individual). Esto permite manipular cada gráfico de forma independiente y precisa.
@@ -1102,7 +1078,6 @@ fig.suptitle('Cuadro de Mando Exploratorio: Análisis del Dataset de Diabetes', 
 
 plt.show()
 ```
-![](img/plt-diabetes.png)
 
 
 ---
