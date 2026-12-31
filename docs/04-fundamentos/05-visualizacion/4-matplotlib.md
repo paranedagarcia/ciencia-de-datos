@@ -47,8 +47,15 @@ uv add matplotlib
 
 ## Uso básicos
 
+<PyEditor
+  env="matplotlib"
+  packages={['matplotlib', 'numpy', 'pandas', 'scikit-learn']}
+  setup
+  code={`import matplotlib\nmatplotlib.use("Agg")\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\n\nnp.random.seed(42)\nyears = ["2011", "2012", "2013", "2014", "2015", "2016", "2017", "2018", "2019", "2020"]\nnivel1 = np.random.rand(10) * 100\nnivel2 = np.random.rand(10) * 200 + 100\nnivel3 = np.random.rand(10) * 300 + 200\nnivel4 = np.random.rand(10) * 400 + 300\nnivel5 = np.random.rand(10) * 500 + 400\ntemperatura = np.random.normal(20, 5, 365)`}
+/>
+
 Para utilizarla, habitualmente se importa el módulo `pyplot` con el alias `plt`:
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 import matplotlib.pyplot as plt
 import numpy as np
 ```
@@ -96,7 +103,7 @@ Cada elección gráfica debe responder a la pregunta: ¿Para qué sirve esto al 
 ### Gráfico de líneas
 Es el tipo de gráfico por defecto. Puedes pasarle una lista de números y Matplotlib se encarga de generar los ejes y trazar la línea.
 - **Concepto**: Mostrar la tendencia de una variable continua a lo largo del tiempo. Simula los datos de pasajeros de una aerolínea.
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -126,7 +133,7 @@ plt.show()
 Útil para visualizar puntos individuales y encontrar relaciones entre variables.
 - **Set de datos**: Diabetes Dataset (Estandarizado en scikit-learn).
 - **Concepto**: Evaluar si existe correlación visual entre dos variables continuas (Edad e Índice de Masa Corporal).
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 import matplotlib.pyplot as plt
 from sklearn.datasets import load_diabetes
 
@@ -151,7 +158,7 @@ plt.show()
 ### Barras
 - **Concepto**: Comparar cantidades discretas entre diferentes grupos. Usaremos datos simulados de ventas por categorías de productos.
 
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 import matplotlib.pyplot as plt
 
 # 1. Definir categorías y valores reales de rendimiento comercial
@@ -198,7 +205,7 @@ En este tipo de gráfico se define una variable "bottom" para establecer la apil
     - Considerar alternativas cuando se necesite comparar subseries entre categorías: barras agrupadas, small multiples, o líneas.
     - Mantener el orden y la paleta consistentes entre múltiples gráficos para facilitar comparaciones.
 
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 plt.bar(years, nivel1, label='Nivel 1', color='blue')
 plt.bar(years, nivel2, label='Nivel 2', color='orange', bottom=nivel1)
 plt.bar(years, nivel3, label='Nivel 3', color='green', bottom=nivel1+nivel2)
@@ -224,7 +231,7 @@ plt.show()
 ![](img/plt-barrapilada.png)
 
 **Cambio de color**
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 import matplotlib.pyplot as plt
 # establece paleta de colores Pastel1 para las barras
 plt.rcParams['axes.prop_cycle'] = plt.cycler(color=plt.cm.Pastel1.colors)
@@ -256,7 +263,7 @@ plt.show()
 Ideal para explorar la distribución de un conjunto de datos.
 - **Set de datos**: Iris Dataset (Atributos morfológicos de flores).
 - **Concepto**: Visualizar la forma en la que se distribuye una sola variable para entender su asimetría o concentraciones.
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 import matplotlib.pyplot as plt
 from sklearn.datasets import load_iris
 
@@ -311,7 +318,7 @@ Los gráficos de torta (pie charts) muestran cómo se reparte un todo en partes;
     - Si la audiencia necesita comparar categorías, usar un gráfico de barras en su lugar.
 
 
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 plt.pie(nivel1, labels=years, autopct='%1.1f%%', startangle=140)
 plt.title('Distribución del Nivel 1 a lo largo de los años', fontsize=16)
 plt.gcf().set_size_inches(6,6)
@@ -321,7 +328,7 @@ plt.show()
 
 
 **cambio de color**
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 # color pastel para el gráfico de pastel
 plt.rcParams['axes.prop_cycle'] = plt.cycler(color=plt.cm.Pastel1.colors)
 
@@ -334,7 +341,7 @@ plt.show()
 
 Crear un gráfico que reune todos los niveles de puntaje en 2 columnas.
 
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 fig, axs = plt.subplots(3, 2, figsize=(12, 18))
 niveles = [nivel1, nivel2, nivel3, nivel4, nivel5]
 titulos = ['Nivel 1', 'Nivel 2', 'Nivel 3', 'Nivel 4', 'Nivel 5']
@@ -359,7 +366,8 @@ https://matplotlib.org/stable/gallery/color/index.html
 
 <details>
 <summary>Colores en Matplotlib ...</summary>
-```python showLineNumbers
+
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -408,11 +416,13 @@ def plot_color_gradients(cmap_category, cmap_list):
     # Turn off *all* ticks & spines, not just the ones with colormaps.
     for ax in axs:
         ax.set_axis_off()
+    plt.show()
 
 
 for cmap_category, cmap_list in cmaps:
     plot_color_gradients(cmap_category, cmap_list)
 ```
+
 </details>
 
 ![](img/color-perceptually.png)
@@ -439,17 +449,19 @@ Matplotlib ofrece amplia flexbilidad para la distribución de subplots en la for
 https://matplotlib.org/stable/users/explain/figure/figure_intro.html#viewing-figures
 :::
 
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 # establecer tamaño de figura del grafico y diseño ajustado
 fig, axs = plt.subplots(2, 2, figsize=(10, 6), layout='constrained')
+plt.show()
 ```
 ![](img/plt-figura.png)
 
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 fig, axs = plt.subplot_mosaic([['A', 'right'], ['B', 'right']],
                             figsize=(8, 6), layout='constrained')
 for ax_name, ax in axs.items():
     ax.text(0.5, 0.5, ax_name, ha='center', va='center')
+plt.show()
 ```
 ![](img/plt-figura-3.png)
 
@@ -457,7 +469,7 @@ for ax_name, ax in axs.items():
 
 - **Set de datos**: Iris Dataset (Comparación de múltiples variables).
 - **Concepto**: Organizar más de una gráfica en una sola ventana utilizando plt.subplots para comparar diferentes perspectivas de los datos.
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 import matplotlib.pyplot as plt
 from sklearn.datasets import load_iris
 
@@ -502,9 +514,9 @@ Matplotlib permite ajustar casi cualquier elemento de la visualización para mej
 *   **Estilos de línea:** Puedes cambiar el color, el grosor (`linewidth`) o el tipo de trazo (discontinuo, puntos, etc.).
 
 **Ejemplo de gráfico personalizado:**
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 fig, ax = plt.subplots()
-ax.plot(,, linewidth=3, label="Cuadrados")
+ax.plot([1, 2, 3, 4, 5], [1, 4, 9, 16, 25], linewidth=3, label="Cuadrados")
 ax.set_title("Números al cuadrado", fontsize=24)
 ax.set_xlabel("Valor", fontsize=14)
 ax.set_ylabel("Resultado", fontsize=14)
@@ -514,7 +526,7 @@ plt.show()
 
 #### Gráfico simple con personalización
 Se presentan una serie de personalizaciones respecto de los aspectos generales de un gráfico.
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -528,7 +540,7 @@ nivel3 = np.random.rand(10) * 300 +200
 nivel4 = np.random.rand(10) * 400 +300
 nivel5 = np.random.rand(10) * 500 +400
 
-plt.rcParams['font.family'] = 'arial'
+plt.rcParams['font.family'] = 'DejaVu Sans'
 
 # crear un gráfico de líneas en modo explícito
 
@@ -540,10 +552,11 @@ ax.set_xlabel('Años de examen')  # Add an x-label to the Axes.
 ax.set_ylabel('Puntajes')  # Add a y-label to the Axes.
 ax.set_title("Puntajes a lo largo de los años")  # Add a title to the Axes.
 ax.legend()  # Add a legend.
+plt.show()
 ```
 ![](img/plt-personal.png)
 
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 # crear un gráfico de líneas en modo implícito
 plt.figure(figsize=(8, 4))
 plt.plot(years, nivel1, label='Nivel 1')
@@ -557,7 +570,7 @@ plt.show()
 ```
 ![](img/plt-personal1.png)
 
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 # creación de un gráfico con matplotlib
 # crear una figura y un eje
 plt.plot(years, nivel1, label='Nivel 1')
@@ -570,7 +583,7 @@ plt.plot(years, nivel5, label='Nivel 5')
 plt.legend()
 
 # establecer el tipo de letra para todo el grafico
-plt.rcParams['font.family'] = 'Nimbus Sans'
+plt.rcParams['font.family'] = 'DejaVu Sans'
 
 # añadir etiquetas y título
 plt.xlabel('Años de examen')
@@ -602,7 +615,7 @@ plt.show()
 El uso de marcadores permite diferenciar mayormente entre las series de un gráfico.
 [Guía de marcas](https://matplotlib.org/stable/api/markers_api.html#module-matplotlib.markers)
 
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 # establecer colores y marcas para cada línea, esto sobreescribe los colores por defecto.
 plt.plot(years, nivel1, label='Nivel 1', color='blue', marker='o')
 plt.plot(years, nivel2, label='Nivel 2', color='orange', marker='s')
@@ -640,7 +653,7 @@ plt.show()
 ```
 ![](img/plt-marcador.png)
 
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 # definir estilo de linea para cada serie de datos
 plt.figure(figsize=(12, 6))
 plt.plot(years, nivel1, label='Nivel 1', color='blue', marker='o', linestyle='-')
@@ -663,7 +676,7 @@ plt.show()
 
 ## Integración con Pandas
 Una de las mayores ventajas es que puedes generar gráficos directamente desde objetos de Pandas (Series o DataFrames) con una sintaxis muy simplificada.
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 import pandas as pd
 df = pd.DataFrame(np.random.randn(10, 4).cumsum(0), columns=['A', 'B', 'C', 'D'])
 df.plot() # Crea un gráfico de líneas con leyenda para las 4 columnas
@@ -687,7 +700,7 @@ La diferencia principal entre usar **`plt.plot`** y **`ax.plot`** radica en el n
 Este método  (`plt.plot`) es el más sencillo y similar a la interfaz de MATLAB. Se utiliza el módulo `pyplot` (alias `plt`) para realizar trazados rápidos de forma implícita sobre la "figura actual" y el "eje actual".
 
 **Ejemplo de uso:**
-```python showLineNumbers title="plt.plot"
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn" title="plt.plot"
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -709,7 +722,7 @@ plt.show()
 Este es el enfoque (`ax.plot`) **preferido para personalizaciones complejas**. Aquí se crean explícitamente objetos de tipo `Figure` (la ventana completa) y `Axes` (un trazado individual). Esto permite manipular cada gráfico de forma independiente y precisa.
 
 **Ejemplo de uso:**
-```python showLineNumbers title="ax.plot"
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn" title="ax.plot"
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -732,7 +745,7 @@ plt.show()
 La mayor ventaja de `ax.plot` se hace evidente al trabajar con varias gráficas en una misma figura. Mientras que con `plt` tendrías que estar cambiando de subgráfico activo constantemente, con el enfoque orientado a objetos tienes un objeto `ax` para cada espacio.
 
 **Ejemplo con múltiples subgráficos:**
-```python showLineNumbers title="ax.plot con subgraficos"
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn" title="ax.plot con subgraficos"
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -743,12 +756,12 @@ x = np.linspace(0, 10, 100)
 fig, axes = plt.subplots(1, 2, figsize=(10, 4)) 
 
 # Acceso directo al primer objeto Axes
-axes.plot(x, np.sin(x), color='blue')
-axes.set_title('Seno')
+axes[0].plot(x, np.sin(x), color='blue')
+axes[0].set_title('Seno')
 
 # Acceso directo al segundo objeto Axes
-axes.plot(x, np.cos(x), color='green')
-axes.set_title('Coseno')
+axes[1].plot(x, np.cos(x), color='green')
+axes[1].set_title('Coseno')
 
 plt.tight_layout() # Ajusta el espacio entre subgráficos
 plt.show()
@@ -810,7 +823,7 @@ A menudo, las anotaciones se complementan con figuras geométricas para encerrar
 
 #### Ejemplo lógico de anotación
 En un gráfico de precios financieros, se podría iterar sobre una lista de fechas importantes para añadir anotaciones automáticas:
-```python showLineNumbers
+```python title="Ejemplo lógico de anotación (pseudocódigo)"
 # Basado en el ejemplo de la crisis financiera 2008-2009
 for fecha, etiqueta in datos_crisis:
     ax.annotate(etiqueta, 
@@ -833,15 +846,28 @@ Set de datos: California Housing (Precios de viviendas en California basado en g
 
 Este ejemplo avanzado combina un mapa geográfico disperso utilizando la latitud y longitud, codificando el precio de la vivienda mediante colores y la población mediante el tamaño de los puntos. Al lado y abajo, se añaden histogramas marginales para analizar la distribución de las variables clave utilizando `GridSpec` para controlar la proporción de cada panel.
 
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
-from sklearn.datasets import fetch_california_housing
+import numpy as np
 import pandas as pd
+from sklearn.datasets import fetch_california_housing
 
-# 1. Cargar el dataset real
-california = fetch_california_housing(as_frame=True)
-df = california.frame
+# 1. Cargar el dataset real (con respaldo sintético si la red/CORS bloquea la descarga en el navegador)
+try:
+    california = fetch_california_housing(as_frame=True)
+    df = california.frame
+except Exception:
+    rng = np.random.default_rng(42)
+    n = 3000
+    lon = rng.uniform(-124.3, -114.3, n)
+    lat = rng.uniform(32.5, 42.0, n)
+    df = pd.DataFrame({
+        'Longitude': lon,
+        'Latitude': lat,
+        'Population': rng.integers(50, 5000, n),
+        'MedHouseVal': np.clip(2.5 + 0.3 * np.sin((lat - 32.5) * 0.7) + rng.normal(0, 0.9, n), 0.5, 5.0),
+    })
 
 # Limitar a una muestra representativa para mejorar la velocidad del gráfico
 df_sample = df.sample(n=3000, random_state=42)
@@ -887,7 +913,7 @@ plt.setp(ax_hist_x.get_xticklabels(), visible=False)  # Ocultar etiquetas compar
 # Ajustar y mostrar el resultado
 plt.show()
 ```
-![](img/plt-houses.png)
+
 
 #### Anotaciones avanzadas... (ver código)
 
@@ -897,7 +923,7 @@ Set de datos: Iris Dataset (Medidas de flores)
 
 En el uso avanzado de Matplotlib, a menudo necesitamos realizar transformaciones de datos sobre la marcha y resaltar regiones o elementos específicos (anotaciones con flechas y cajas de texto elegantes). Este ejemplo reduce las dimensiones de las características de las flores a 2 componentes principales y destaca los "centroides" o puntos medios de cada especie usando parches y flechas indicativas.
 
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 import numpy as np
 import matplotlib.pyplot as plt
 from sklearn.datasets import load_iris
@@ -952,13 +978,13 @@ plt.ylim(X_r[:,1].min() - 1, X_r[:,1].max() + 2)
 plt.show()
 ```
 
-![](img/plt-pca.png)
+
 
 #### Matriz de Subgráficos Estructurada... (ver código)
 
 Este ejemplo crea una cuadrícula de $2 \times 2$ subgráficos para mapear los histogramas y densidades estimadas por kernel (KDE approximation) de cada característica física del dataset.
 
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 import matplotlib.pyplot as plt
 import numpy as np
 from sklearn.datasets import load_iris
@@ -1005,14 +1031,14 @@ plt.tight_layout(rect=[0, 0, 1, 0.93]) # Ajustar márgenes para que no se superp
 plt.show()
 ```
 
-![](img/plt-sub.png)
+
 
 #### Subgráficos Asimétricos y Dinámicos (ver código)
 Set de datos: Diabetes Dataset (Evolución de la enfermedad frente a factores como IMC, presión sanguínea, etc.)
 
 Este ejemplo utiliza una estructura no uniforme. El subgráfico de la izquierda abarca toda la altura de la cuadrícula y muestra una regresión lineal con intervalos simulados de confianza, mientras que la parte derecha se divide en dos subgráficos independientes para evaluar las variables asociadas a nivel estadístico (diagramas de caja y dispersión residual).
 
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
 import numpy as np
@@ -1057,7 +1083,7 @@ bp_median = df['bp'].median()
 df['bp_group'] = np.where(df['bp'] >= bp_median, 'Presión Alta', 'Presión Baja')
 
 box_data = [df[df['bp_group'] == 'Presión Baja']['target'], df[df['bp_group'] == 'Presión Alta']['target']]
-ax_top_right.boxplot(box_data, patch_artist=True, label=['Presión Baja', 'Presión Alta'],
+ax_top_right.boxplot(box_data, patch_artist=True, tick_labels=['Presión Baja', 'Presión Alta'],
                      boxprops=dict(facecolor='lightblue', color='navy'),
                      medianprops=dict(color='darkred', linewidth=2))
 ax_top_right.set_title('Distribución de Progresión según Presión Arterial', fontsize=11, fontweight='bold')
@@ -1085,7 +1111,7 @@ plt.show()
 
 Definiremos datos aleatorios de temperatura a lo largo de un año. Estarán con una distribución normal con una media de 25 grados.
 
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 import numpy as np
 import matplotlib.pyplot as plt
 # color para el gráfico
@@ -1106,13 +1132,13 @@ plt.grid()
 plt.show()
 
 ```
-![](img/plt-serie-temperatura.png)
+
 
 - grafica con temperatura diaria
 - distribucion de temperaturas
 
 
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 import matplotlib.pyplot as plt
 # set default color
 plt.rcParams['axes.prop_cycle'] = plt.cycler(color=[plt.cm.Blues(0.55), plt.cm.Blues(0.75)])
@@ -1134,7 +1160,7 @@ ax[1].set_title("Distribución")
 #plt.gcf().set_size_inches(12, 6)
 plt.show()
 ```
-![](img/plt-serie-2.png)
+
 
 ### Serie de temperatura
 Análisis de las temperaturas máximas y mínimas en Chiloé, chile, en estación Mocopulli.
@@ -1148,18 +1174,20 @@ Análisis de las temperaturas máximas y mínimas en Chiloé, chile, en estació
 
 Los datos de temperaturas máximas y mínimas están en una dirección web.
 
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+try:
+    from pyodide.http import open_url
+except ImportError:
+    open_url = lambda u: u
 
-import requests # para acceder a datos en la web
-
-url = "http://patricioaraneda.cl/public"
+url = "https://patricioaraneda.cl/public"
 
 # grafico de temperaturas maximas y minimas
-maximas = pd.read_csv(f'{url}/maximas.csv', parse_dates=['Fecha'], dayfirst=True)
-minimas = pd.read_csv(f'{url}/minimas.csv', parse_dates=['Fecha'], dayfirst=True)
+maximas = pd.read_csv(open_url(f'{url}/maximas.csv'), parse_dates=['Fecha'], dayfirst=True)
+minimas = pd.read_csv(open_url(f'{url}/minimas.csv'), parse_dates=['Fecha'], dayfirst=True)
 
 plt.figure(figsize=(12, 6))
 plt.plot(maximas['Fecha'], maximas['Temperatura'], label='Temperaturas Máximas', color='red')
@@ -1187,23 +1215,24 @@ plt.show()
 
 
 
-![](img/plt-serie-maxmin.png)
-
 
 ### Serie COVID-19
 
 #### Evolución de casos de Covid-19 (ver código)
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 import matplotlib.pyplot as plt
 import numpy as np
-import matplotlib.font_manager as fm
-import requests
+import pandas as pd
+try:
+    from pyodide.http import open_url
+except ImportError:
+    open_url = lambda u: u
 
 # origen de los datos
 url = "https://patricioaraneda.cl/public"
 
 # Cargar datos y graficar evolución acumulada hasta septiembre de 2025
-dfv = pd.read_csv(f'{url}/covid-19cases.csv')
+dfv = pd.read_csv(open_url(f'{url}/covid-19cases.csv'))
 
 # detectar columna de fecha
 date_candidates = [c for c in dfv.columns if any(k in c.lower() for k in ('date', 'fecha', 'day'))]
@@ -1258,7 +1287,7 @@ top10 = latest.sort_values('cum_cases', ascending=False).head(10)['country'].tol
 
 # preparar datos para graficar
 plot_df = dfv[dfv['country'].isin(top10)].copy()
-pivot = plot_df.pivot_table(index='date', columns='country', values='cum_cases', aggfunc='max').fillna(method='ffill').fillna(0)
+pivot = plot_df.pivot_table(index='date', columns='country', values='cum_cases', aggfunc='max').ffill().fillna(0)
 
 # graficar
 plt.figure(figsize=(14,7))
@@ -1276,15 +1305,17 @@ plt.show()
 ```
 
 
-![](img/plt-covid-evolucion.png)
 
 #### Grilla de casos acumulados (ver código)
 
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 import matplotlib.pyplot as plt
 import numpy as np
-import matplotlib.font_manager as fm
-import requests
+import pandas as pd
+try:
+    from pyodide.http import open_url
+except ImportError:
+    open_url = lambda u: u
 
 # origen de los datos
 url = "https://patricioaraneda.cl/public"
@@ -1292,7 +1323,7 @@ url = "https://patricioaraneda.cl/public"
 # Grafica una grilla de series de casos acumulados por WHO_region (un subplot por región)
 
 # Leer y normalizar la columna de fecha
-dfv = pd.read_csv('../data/covid-19cases.csv', parse_dates=['Date_reported'], dayfirst=True)
+dfv = pd.read_csv(open_url(f'{url}/covid-19cases.csv'), parse_dates=['Date_reported'], dayfirst=True)
 df_plot = dfv.copy()
 
 # Asegurar que exista una columna llamada 'date' con tipo datetime
@@ -1363,7 +1394,7 @@ plt.show()
 ```
 
 
-![](img/plt-covid-acumulados.png)
+
 
 
 ## Manejo Avanzado de Fechas
@@ -1371,7 +1402,7 @@ plt.show()
 Cuando graficamos series temporales, las etiquetas por defecto pueden superponerse o ser difíciles de leer. Veremos cómo solucionar esto comparando tres métodos: el formateador automático por defecto, el moderno y limpio ConciseFormatter, y la personalización total mediante DateFormatter.
 
 #### Manejo de fechas (ver código)
-```python showLineNumbers
+```python run env="matplotlib" packages="matplotlib,numpy,pandas,scikit-learn"
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -1465,7 +1496,7 @@ plt.setp(axs[2].get_xticklabels(), rotation=30, ha="right")
 plt.tight_layout(rect=[0, 0, 1, 0.93])
 plt.show()
 ```
-![](img/plt-fechas.png)
+
 
 - **DefaultFormatter**: Cumple su función básica, pero suele generar etiquetas redundantes que repiten constantemente el año o el mes completo, ocupando demasiado espacio horizontal.
 

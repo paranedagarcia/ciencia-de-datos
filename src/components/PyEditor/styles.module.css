@@ -1,0 +1,99 @@
+.wrapper {
+  margin: 1.25rem 0;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: var(--ifm-code-border-radius, 0.45rem);
+  overflow: hidden;
+  background-color: var(--ifm-background-surface-color);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  background-color: var(--ifm-color-emphasis-100);
+  border-bottom: 1px solid var(--ifm-color-emphasis-200);
+  font-size: 0.8rem;
+}
+
+.headerLeft {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.title {
+  font-weight: 600;
+  color: var(--ifm-font-color-base);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #3b385d;
+  background-color: rgba(59, 56, 93, 0.12);
+  border: 1px solid rgba(59, 56, 93, 0.25);
+}
+
+.pkgBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.7rem;
+  color: var(--ifm-color-emphasis-800);
+  background-color: var(--ifm-color-emphasis-200);
+}
+
+.hint {
+  font-size: 0.72rem;
+  color: var(--ifm-color-emphasis-600);
+}
+
+.editorArea {
+  width: 100%;
+}
+
+.fallbackPre {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  font-family: var(--ifm-font-family-monospace);
+  font-size: var(--ifm-code-font-size);
+  background-color: var(--ifm-code-background);
+  overflow-x: auto;
+}
+
+[data-theme='dark'] .wrapper {
+  border-color: #3a3d45;
+  background-color: #1e1f22;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+[data-theme='dark'] .header {
+  background-color: #26282e;
+  border-bottom-color: #3a3d45;
+}
+
+[data-theme='dark'] .badge {
+  color: #7ee2c6;
+  background-color: rgba(37, 194, 160, 0.15);
+  border-color: rgba(37, 194, 160, 0.35);
+}
+
+[data-theme='dark'] .pkgBadge {
+  color: #e6edf3;
+  background-color: #36393f;
+}
+
+[data-theme='dark'] .hint {
+  color: #9ba3b0;
+}

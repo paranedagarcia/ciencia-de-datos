@@ -6,7 +6,7 @@
 
 /* You can override the default Infima variables here. */
 
-@import url("https://patricioaraneda.cl/public/css/docusaurus/estilos.css");
+/* estilos.css se carga desde docusaurus.config.js con crossorigin="anonymous" para compatibilidad con COEP */
 
 :root {
   --ifm-color-primary: #3b385d;
@@ -46,4 +46,110 @@ h2 {
 
 h3, h4 {
     padding-top: 1.5rem !important;
+}
+
+/* Integración visual de PyScript (py-editor / mpy-editor) */
+.py-editor-box,
+.mpy-editor-box {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background-color: var(--ifm-background-surface-color);
+}
+
+.py-editor-box::before,
+.mpy-editor-box::before {
+  display: none !important;
+}
+
+.py-editor-box .py-editor-input,
+.mpy-editor-box .mpy-editor-input {
+  min-height: 2.75rem;
+  border-bottom: 1px solid var(--ifm-color-emphasis-200);
+}
+
+.py-editor-box .py-editor-input > div,
+.mpy-editor-box .mpy-editor-input > div {
+  background-color: #ffffff;
+}
+
+.py-editor-box .py-editor-run-button,
+.mpy-editor-box .mpy-editor-run-button {
+  opacity: 0.78;
+  background-color: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  border-radius: 6px;
+  padding: 2px;
+  cursor: pointer;
+}
+
+.py-editor-box:hover .py-editor-run-button,
+.mpy-editor-box:hover .mpy-editor-run-button,
+.py-editor-run-button:focus,
+.py-editor-run-button.running,
+.mpy-editor-run-button:focus,
+.mpy-editor-run-button.running {
+  opacity: 1;
+}
+
+.py-editor-box .py-editor-output,
+.mpy-editor-box .mpy-editor-output {
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.9em;
+  background-color: var(--ifm-background-color);
+  color: var(--ifm-font-color-base);
+  padding: 0.65rem 0.9rem;
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+
+.py-editor-box .py-editor-output:empty,
+.mpy-editor-box .mpy-editor-output:empty {
+  display: none;
+}
+
+.py-editor-box .py-editor-output img.py-editor-plot,
+.mpy-editor-box .mpy-editor-output img.py-editor-plot {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0.5rem auto;
+  border-radius: 6px;
+  background-color: #ffffff;
+  padding: 6px;
+}
+
+[data-theme='dark'] .py-editor-box,
+[data-theme='dark'] .mpy-editor-box {
+  background-color: #1c1c1c;
+}
+
+[data-theme='dark'] .py-editor-box .py-editor-input,
+[data-theme='dark'] .mpy-editor-box .mpy-editor-input {
+  border-bottom-color: #36393f;
+}
+
+/* CodeMirror vive dentro de un Shadow DOM con tema claro; invertir el host produce un tema oscuro legible y uniforme */
+[data-theme='dark'] .py-editor-box .py-editor-input > div,
+[data-theme='dark'] .mpy-editor-box .mpy-editor-input > div {
+  filter: invert(0.89) hue-rotate(180deg);
+}
+
+[data-theme='dark'] .py-editor-box .py-editor-run-button,
+[data-theme='dark'] .mpy-editor-box .mpy-editor-run-button {
+  background-color: #2b2f38;
+  border-color: #4a5060;
+}
+
+[data-theme='dark'] .py-editor-box .py-editor-run-button svg path,
+[data-theme='dark'] .mpy-editor-box .mpy-editor-run-button svg path {
+  fill: #e6edf3 !important;
+  stroke: #e6edf3;
+}
+
+[data-theme='dark'] .py-editor-box .py-editor-output,
+[data-theme='dark'] .mpy-editor-box .mpy-editor-output {
+  background-color: #141517;
+  color: #e6edf3;
 }

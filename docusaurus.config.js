@@ -49,20 +49,6 @@ const config = {
   baseUrl: '/ciencia-de-datos/',
   trailingSlash: false,
   onBrokenLinks: 'throw',
-  /*
-  stylesheets: [
-    {
-      href: 'https://pyscript.net',
-      type: 'text/css',
-    },
-  ],
-  scripts: [
-    {
-      src: 'https://pyscript.net',
-      type: 'module',
-    },
-  ],
-  */
   // Even if you don't use internationalization, you can use this field to set
   // useful metadata like html lang. For example, if your site is Chinese, you
   // may want to replace "en" with "zh-Hans".
@@ -151,8 +137,8 @@ const config = {
       footer: {
         style: 'dark',
         links: footerLinks,
-        copyright: `Copyright © ${new Date().getFullYear()} Patricio Araneda G. | Inteligencia Artificial para la Gestión Pública, Built with Docusaurus. <br /><a href="https://doi.org/10.5281/zenodo.21569010"><img src="https://zenodo.org/badge/1297925885.svg" alt="DOI"></a>
-        <br /><img src="https://patricioaraneda.cl/public/images/cc-by-nc-sa.png" alt="CC-BY-SA 4.0" width="120" />`,
+        copyright: `Copyright © ${new Date().getFullYear()} Patricio Araneda G. | Inteligencia Artificial para la Gestión Pública, Built with Docusaurus. <br /><a href="https://doi.org/10.5281/zenodo.21569010"><img src="/ciencia-de-datos/img/zenodo-doi.svg" alt="DOI" /></a>
+        <br /><img src="/ciencia-de-datos/img/cc-by-nc-sa.png" alt="CC-BY-SA 4.0" width="120" />`,
       },
       prism: {
         theme: prismThemes.github,
@@ -160,12 +146,38 @@ const config = {
         additionalLanguages: ['r', 'python', 'javascript', 'bash', 'sql']
       },
     }),
+  headTags: [
+    {
+      tagName: 'script',
+      attributes: {
+        src: '/ciencia-de-datos/mini-coi.js',
+        scope: '/ciencia-de-datos/',
+      },
+    },
+    {
+      tagName: 'script',
+      attributes: {
+        type: 'module',
+        src: 'https://pyscript.net/releases/2026.7.3/core.js',
+      },
+    },
+  ],
   stylesheets: [
     {
       href: 'https://cdn.jsdelivr.net/npm/katex@0.13.24/dist/katex.min.css',
       type: 'text/css',
       integrity:
         'sha384-odtC+0UGzzFL/6PNoE8rX/SPcQDXBJ+uRepguP4QkPCm2LBxH3FA3y+fKSiJ+AmM',
+      crossorigin: 'anonymous',
+    },
+    {
+      href: 'https://patricioaraneda.cl/public/css/docusaurus/estilos.css',
+      type: 'text/css',
+      crossorigin: 'anonymous',
+    },
+    {
+      href: 'https://pyscript.net/releases/2026.7.3/core.css',
+      type: 'text/css',
       crossorigin: 'anonymous',
     },
   ],

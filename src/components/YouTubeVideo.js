@@ -23,6 +23,7 @@ export default function YouTubeVideo({ id, title = "YouTube video player" }) {
         title={title}
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowFullScreen
+        {...{credentialless: ''}}
       />
     </div>
   );
