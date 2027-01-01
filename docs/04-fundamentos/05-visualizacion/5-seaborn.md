@@ -7,8 +7,15 @@ slug: /seaborn
 ---
 
 <div className="text--center">
-![](img/seaborn.svg)
+![logo](img/seaborn.svg)
 </div>
+
+<PyEditor
+  env="seaborn"
+  packages={['seaborn', 'numpy', 'pandas']}
+  setup
+  code={`import seaborn as sns\nimport numpy as np\nimport pandas as pd`}
+/>
 
 :::info
 [![](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1ZgoOjDX85dpbjkqUZ8H3SV9ec4eBGoll)
@@ -28,7 +35,7 @@ Para obtener más información sobre Seaborn y explorar todas sus funcionalidade
 
 ### Anatomía de un gráfico
 
-![](https://github.com/paranedagarcia/Cienciadedatos/blob/main/images/plt.anatomia.png?raw=true)
+![Anatomia](https://github.com/paranedagarcia/Cienciadedatos/blob/main/images/plt.anatomia.png?raw=true)
 
 ## Instalación
 Para instalar Seaborn, puedes usar pip. Abre tu terminal o línea de comandos y ejecuta el siguiente comando:
@@ -45,7 +52,7 @@ pip install seaborn[stats]
 ## Importación
 Para comenzar a usar Seaborn en tu proyecto de Python, primero debes importarlo. También es común importar Matplotlib adicionalmente, para personalizar los gráficos si es necesario:
 
-```python showLineNumbers
+```python run env="seaborn" packages="seaborn,numpy,pandas"
 import seaborn as sns
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -64,7 +71,8 @@ planets = sns.load_dataset("planets")
 Para entender cómo se distribuye una sola variable, podemos usar histogramas, estimaciones de densidad de kernel (KDE) o diagramas de enjambre.
 
 
-```python showLineNumbers
+
+```python run env="seaborn" packages="seaborn,numpy,pandas"
 # Ejemplo: Histograma y KDE combinado (Distplot)
 # Muestra la distribución de las cuentas totales en un restaurante
 sns.histplot(tips['total_bill'], kde=True, color="blue")
@@ -96,7 +104,7 @@ plt.show()
 Seaborn destaca en visualizar correlaciones y regresiones lineales entre múltiples dimensiones de datos.
 
 
-```python showLineNumbers
+```python run env="seaborn" packages="seaborn,numpy,pandas"
 # Ejemplo: Gráfico de Dispersión con Regresión Lineal (lmplot)
 # Evalúa la relación entre la cuenta total y la propina
 sns.lmplot(x="total_bill", y="tip", data=tips, hue="sex", markers=["o", "x"])
@@ -128,7 +136,7 @@ plt.show()
 ## Comparación de Categorías
 Para analizar datos categóricos, se utilizan frecuentemente diagramas de barras, de caja (boxplots) o de violín.
 
-```python showLineNumbers
+```python run env="seaborn" packages="seaborn,numpy,pandas"
 # Ejemplo: Boxplot (Diagrama de Caja)
 # Compara la distribución de cuentas según el día de la semana y el sexo
 sns.boxplot(x="day", y="total_bill", hue="sex", data=tips)
@@ -161,7 +169,7 @@ plt.show()
 Las herramientas como los mapas de calor o las cuadrículas de facetas permiten profundizar en estructuras de datos complejas.
 
 
-```python showLineNumbers
+```python run env="seaborn" packages="seaborn,numpy,pandas"
 # Ejemplo: Heatmap (Mapa de Calor)
 # Visualiza la matriz de correlación de las características de las flores
 corr_matrix = iris.drop(columns='species').corr()
@@ -196,7 +204,7 @@ plt.show()
 Aquí tienes un ejemplo básico de cómo crear un gráfico de dispersión utilizando Seaborn:
 
 
-```python showLineNumbers
+```python run env="seaborn" packages="seaborn,numpy,pandas"
 import seaborn as sns
 import matplotlib.pyplot as plt
 import requests
@@ -363,7 +371,7 @@ plt.show()
 - survived, sex, pclass, embarked
 
 
-```python showLineNumbers
+```python run env="seaborn" packages="seaborn,numpy,pandas"
 # crea una figura con 4 subplots por lo que define
 # una disposicion 2,2,1 (2 filas, 2 columnas, X posición)
 plt.figure(figsize=(12,8))
@@ -396,7 +404,7 @@ plt.show()
 **Tasa de supervivencia por categoría (barplot con mean)**
 
 
-```python showLineNumbers
+```python run env="seaborn" packages="seaborn,numpy,pandas"
 plt.figure(figsize=(12,4))
 plt.subplot(1,3,1)
 sns.barplot(x='Class', y='Survived', data=df, errorbar=None)
@@ -428,7 +436,7 @@ plt.show()
 - Survival por Class y Sex
 
 
-```python showLineNumbers
+```python run env="seaborn" packages="seaborn,numpy,pandas"
 plt.figure(figsize=(10,6))
 sns.catplot(x='Class', y='Survived', hue='Sex', kind='point', data=df, ci=None, height=4, aspect=1.5)
 plt.title('Survival rate por Class y Sex')
@@ -445,7 +453,7 @@ plt.show()
 
 
 
-```python showLineNumbers
+```python run env="seaborn" packages="seaborn,numpy,pandas"
 plt.figure(figsize=(10,6))
 sns.scatterplot(data=df, x='Age', y='Price', hue='Survived', alpha=0.7)
 plt.title('Age vs Price (colored by Survived)')
@@ -462,7 +470,7 @@ plt.show()
 - Si hay muchos puntos, usar kdeplot o hexbin-style con jointplot
 
 
-```python showLineNumbers
+```python run env="seaborn" packages="seaborn,numpy,pandas"
 # define tamaño de figura a 10,6
 plt.figure(figsize=(10,6))
 
@@ -477,7 +485,7 @@ plt.show()
 
 **Matriz de correlación (numéricas) y heatmap**
 
-```python showLineNumbers
+```python run env="seaborn" packages="seaborn,numpy,pandas"
 num = df.select_dtypes(include=['int64','float64'])
 corr = num.corr()
 plt.figure(figsize=(10,6))
@@ -496,7 +504,7 @@ plt.show()
 
 (filtrar columnas si hay muchas)
 
-```python showLineNumbers
+```python run env="seaborn" packages="seaborn,numpy,pandas"
 
 cols = ['Survived','Age','Price','sibsp','parch']
 sns.pairplot(df[cols].dropna(), hue='Survived', diag_kind='kde', corner=True)
@@ -514,7 +522,7 @@ plt.show()
 - Si hay columna name: extraer título y visualizar survival por título (ejemplo)
 
 
-```python showLineNumbers
+```python run env="seaborn" packages="seaborn,numpy,pandas"
 # ejemplo de ingeniería si aplica
 #df['title'] = df['name'].str.extract(',\s*([^\.]+)\.')
 plt.figure(figsize=(10,6))
@@ -537,7 +545,7 @@ plt.show()
 
 
 
-```python showLineNumbers
+```python run env="seaborn" packages="seaborn,numpy,pandas"
 
 df['family_size'] = df.get('sibsp', df.get('sibsp', 0)) + df.get('parch', df.get('parch', 0)) + 1
 plt.figure(figsize=(10,6))
