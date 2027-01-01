@@ -124,11 +124,25 @@ h3, h4 {
 .py-editor-box .py-editor-output .py-editor-plotly,
 .mpy-editor-box .py-editor-output .py-editor-plotly {
   width: 100%;
+  min-height: 460px;
   margin: 0.5rem auto;
   border-radius: 6px;
   background-color: #ffffff;
   color: #222222;
   padding: 6px;
+  overflow-x: auto;
+}
+
+.py-editor-box .py-editor-output .py-editor-vega,
+.mpy-editor-box .py-editor-output .py-editor-vega,
+.py-editor-box .py-editor-output .py-editor-bokeh,
+.mpy-editor-box .py-editor-output .py-editor-bokeh {
+  width: 100%;
+  margin: 0.5rem auto;
+  border-radius: 6px;
+  background-color: #ffffff;
+  color: #222222;
+  padding: 8px;
   overflow-x: auto;
 }
 

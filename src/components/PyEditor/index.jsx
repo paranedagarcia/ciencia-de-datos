@@ -111,6 +111,10 @@ function ensurePlotlyRendererRegistered() {
         const layout = { ...(parsed.layout || {}), autosize: true };
         // Evita desbordamiento horizontal si el usuario definió width fijo grande (p. ej. 1200)
         delete layout.width;
+        // Evita altura colapsada cuando Plotly Express no incluye height explícito en el layout
+        if (!layout.height) {
+          layout.height = 460;
+        }
         plotDiv.textContent = '';
         return Plotly.newPlot(plotDiv, parsed.data || [], layout, {
           responsive: true,
@@ -120,6 +124,121 @@ function ensurePlotlyRendererRegistered() {
         plotDiv.textContent = `Error al renderizar gráfico Plotly: ${String(err)}`;
       });
   };
+}
+
+const externalScriptPromises = new Map();
+let bokehSeq = 0;
+
+function loadExternalScript(src) {
+  if (typeof window === 'undefined') {
+    return Promise.reject(new Error('Window unavailable'));
+  }
+  if (externalScriptPromises.has(src)) {
+    return externalScriptPromises.get(src);
+  }
+  const promise = new Promise((resolve, reject) => {
+    const existing = document.querySelector(`script[src="${src}"]`);
+    if (existing) {
+      if (existing.dataset.loaded === 'true') {
+        resolve();
+        return;
+      }
+      existing.addEventListener('load', () => resolve());
+      existing.addEventListener('error', reject);
+      return;
+    }
+    const s = document.createElement('script');
+    s.src = src;
+    s.crossOrigin = 'anonymous';
+    s.async = true;
+    s.onload = () => {
+      s.dataset.loaded = 'true';
+      resolve();
+    };
+    s.onerror = (err) => {
+      externalScriptPromises.delete(src);
+      reject(err);
+    };
+    document.head.appendChild(s);
+  });
+  externalScriptPromises.set(src, promise);
+  return promise;
+}
+
+const VEGA_SCRIPTS = [
+  'https://cdn.jsdelivr.net/npm/vega@6/build/vega.min.js',
+  'https://cdn.jsdelivr.net/npm/vega-lite@6/build/vega-lite.min.js',
+  'https://cdn.jsdelivr.net/npm/vega-embed@7/build/vega-embed.min.js',
+];
+
+function ensureVegaEmbedJs() {
+  if (typeof window === 'undefined') {
+    return Promise.reject(new Error('Window unavailable'));
+  }
+  if (window.vegaEmbed) {
+    return Promise.resolve(window.vegaEmbed);
+  }
+  return VEGA_SCRIPTS.reduce(
+    (chain, src) => chain.then(() => loadExternalScript(src)),
+    Promise.resolve()
+  ).then(() => window.vegaEmbed);
+}
+
+function ensureBokehJs(version) {
+  if (typeof window === 'undefined') {
+    return Promise.reject(new Error('Window unavailable'));
+  }
+  if (window.Bokeh && window.Bokeh.embed) {
+    return Promise.resolve(window.Bokeh);
+  }
+  const src = `https://cdn.jsdelivr.net/npm/@bokeh/bokehjs@${version}/build/js/bokeh.min.js`;
+  return loadExternalScript(src).then(() => window.Bokeh);
+}
+
+function ensureVizRenderersRegistered() {
+  ensurePlotlyRendererRegistered();
+  if (typeof window === 'undefined') return;
+
+  if (!window.__pyEditorRenderVega) {
+    window.__pyEditorRenderVega = (outputId, specJson) => {
+      const out = document.getElementById(outputId);
+      if (!out) return;
+      const plotDiv = document.createElement('div');
+      plotDiv.className = 'py-editor-vega';
+      plotDiv.textContent = 'Cargando gráfico interactivo de Altair...';
+      out.appendChild(plotDiv);
+
+      ensureVegaEmbedJs()
+        .then((vegaEmbed) => {
+          plotDiv.textContent = '';
+          return vegaEmbed(plotDiv, JSON.parse(specJson), { actions: true });
+        })
+        .catch((err) => {
+          plotDiv.textContent = `Error al renderizar gráfico Altair: ${String(err)}`;
+        });
+    };
+  }
+
+  if (!window.__pyEditorRenderBokeh) {
+    window.__pyEditorRenderBokeh = (outputId, itemJson, version) => {
+      const out = document.getElementById(outputId);
+      if (!out) return;
+      const plotDiv = document.createElement('div');
+      plotDiv.id = `py-bk-${++bokehSeq}`;
+      plotDiv.className = 'py-editor-bokeh';
+      plotDiv.textContent = 'Cargando gráfico interactivo de Bokeh...';
+      out.appendChild(plotDiv);
+
+      ensureBokehJs(version)
+        .then((Bokeh) => {
+          plotDiv.textContent = '';
+          return Bokeh.embed.embed_item(JSON.parse(itemJson), plotDiv.id);
+        })
+        .catch((err) => {
+          plotDiv.textContent = `Error al renderizar gráfico Bokeh: ${String(err)}`;
+        });
+    };
+  }
 }
 
 const URLLIB_SHIM = `
@@ -235,6 +354,47 @@ try:
         _pye_pbd.BaseFigure.show = _pyeditor_plotly_show
 except ImportError:
     pass
+
+try:
+    import altair as _pye_alt
+    _pye_acls = getattr(_pye_alt, "TopLevelMixin", _pye_alt.Chart)
+    if getattr(_pye_acls.show, "__name__", "") != "_pyeditor_altair_show":
+        import json as _pye_ajson, math as _pye_amath
+        from pyscript import window as _pye_awin
+        def _pye_clean_json(val):
+            if isinstance(val, float) and (_pye_amath.isnan(val) or _pye_amath.isinf(val)):
+                return None
+            if isinstance(val, dict):
+                return {k: _pye_clean_json(v) for k, v in val.items()}
+            if isinstance(val, list):
+                return [_pye_clean_json(v) for v in val]
+            return val
+        def _pyeditor_altair_show(self, *args, **kwargs):
+            _tid = getattr(_pye_sys, "_pyeditor_output_id", None)
+            if _tid and hasattr(_pye_awin, "__pyEditorRenderVega"):
+                _spec = _pye_clean_json(_pye_ajson.loads(self.to_json()))
+                _pye_awin.__pyEditorRenderVega(_tid, _pye_ajson.dumps(_spec, allow_nan=False))
+        _pye_acls.show = _pyeditor_altair_show
+except ImportError:
+    pass
+
+try:
+    import bokeh as _pye_bk
+    import bokeh.io as _pye_bk_io
+    import bokeh.plotting as _pye_bk_plt
+    import bokeh.embed as _pye_bk_emb
+    import json as _pye_bk_json
+    if getattr(_pye_bk_io.show, "__name__", "") != "_pyeditor_bokeh_show":
+        from pyscript import window as _pye_bwin
+        def _pyeditor_bokeh_show(obj, *args, **kwargs):
+            _tid = getattr(_pye_sys, "_pyeditor_output_id", None)
+            if _tid and hasattr(_pye_bwin, "__pyEditorRenderBokeh"):
+                _item = _pye_bk_json.dumps(_pye_bk_emb.json_item(obj))
+                _pye_bwin.__pyEditorRenderBokeh(_tid, _item, _pye_bk.__version__)
+        _pye_bk_io.show = _pyeditor_bokeh_show
+        _pye_bk_plt.show = _pyeditor_bokeh_show
+except ImportError:
+    pass
 `.trim();
 }
 
@@ -242,7 +402,7 @@ function PyEditorMount({ code, runtime, env, setup, configJson }) {
   const containerRef = useRef(null);
 
   useEffect(() => {
-    ensurePlotlyRendererRegistered();
+    ensureVizRenderersRegistered();
     const container = containerRef.current;
     if (!container) return undefined;
 
@@ -267,11 +427,20 @@ function PyEditorMount({ code, runtime, env, setup, configJson }) {
 
     const envKey = env ? `${runtime}-${env}` : null;
     if (envKey) {
-      if (!envConfigOwner.has(envKey)) {
-        envConfigOwner.set(envKey, script);
+      const existingOwner = envConfigOwner.get(envKey);
+      if (!existingOwner) {
+        envConfigOwner.set(envKey, { script, configJson });
         if (configJson) {
           script.setAttribute('config', configJson);
         }
+      } else if (
+        setup &&
+        configJson &&
+        existingOwner.configJson !== configJson
+      ) {
+        envConfigOwner.set(envKey, { script, configJson });
+        script.setAttribute('config', configJson);
+        script.setAttribute('env-override', '');
       }
     } else if (configJson) {
       script.setAttribute('config', configJson);
@@ -283,7 +452,7 @@ function PyEditorMount({ code, runtime, env, setup, configJson }) {
     return () => {
       if (
         envKey &&
-        envConfigOwner.get(envKey) === script &&
+        envConfigOwner.get(envKey)?.script === script &&
         !script.type.endsWith('-active')
       ) {
         envConfigOwner.delete(envKey);
