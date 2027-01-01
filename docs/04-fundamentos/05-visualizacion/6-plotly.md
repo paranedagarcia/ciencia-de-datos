@@ -11,6 +11,11 @@ slug: /plotly
 ![](img/plotly-logo.png)
 </center>
 
+<PyEditor
+  env="plotly"
+
+/>
+
 :::info
 [![](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/17b6VnLYSreRbyP-GJobmivyPX6JKIdS1?usp=sharing)
 

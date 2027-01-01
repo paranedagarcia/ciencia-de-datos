@@ -72,6 +72,7 @@ h3, h4 {
 .py-editor-box .py-editor-input > div,
 .mpy-editor-box .mpy-editor-input > div {
   background-color: #ffffff;
+  font-size: 1rem !important;
 }
 
 .py-editor-box .py-editor-run-button,

@@ -59,6 +59,59 @@ function buildConfigJson(config, packages, files) {
 const envConfigOwner = new Map();
 let outputSeq = 0;
 
+const URLLIB_SHIM = `
+try:
+    import urllib.request as _pye_ureq
+    from pyodide.http import open_url as _pye_open_url
+    if getattr(_pye_ureq.urlopen, "__name__", "") != "_pyeditor_urlopen":
+        import io as _pye_uio, os as _pye_uos, tempfile as _pye_utmp
+        from email.message import Message as _pye_Msg
+        class _PyEditorHTTPResponse(_pye_uio.BytesIO):
+            def __init__(self, data, url):
+                super().__init__(data)
+                self.url = url
+                self.status = 200
+                self.code = 200
+                self.headers = _pye_Msg()
+            def geturl(self):
+                return self.url
+            def getcode(self):
+                return self.status
+            def info(self):
+                return self.headers
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                self.close()
+        def _pyeditor_urlopen(url, *args, **kwargs):
+            _u = url.full_url if hasattr(url, "full_url") else str(url)
+            _data = _pye_open_url(_u).getvalue().encode("utf-8")
+            return _PyEditorHTTPResponse(_data, _u)
+        def _pyeditor_urlretrieve(url, filename=None, reporthook=None, data=None):
+            _u = url.full_url if hasattr(url, "full_url") else str(url)
+            _raw = _pye_open_url(_u).getvalue().encode("utf-8")
+            if filename is None:
+                _f = _pye_utmp.NamedTemporaryFile(delete=False)
+                _f.write(_raw)
+                _f.close()
+                return _f.name, _pye_Msg()
+            _parent = _pye_uos.path.dirname(str(filename))
+            if _parent:
+                _pye_uos.makedirs(_parent, exist_ok=True)
+            with open(filename, "wb") as _fp:
+                _fp.write(_raw)
+            return filename, _pye_Msg()
+        _pye_ureq.urlopen = _pyeditor_urlopen
+        _pye_ureq.urlretrieve = _pyeditor_urlretrieve
+    import sys as _pye_usys2
+    if "seaborn.utils" in _pye_usys2.modules:
+        _pye_sutils = _pye_usys2.modules["seaborn.utils"]
+        _pye_sutils.urlopen = _pye_ureq.urlopen
+        _pye_sutils.urlretrieve = _pye_ureq.urlretrieve
+except ImportError:
+    pass
+`.trim();
+
 function buildBeforeRunShim(outputId) {
   return `
 import sys as _pye_sys
@@ -80,6 +133,8 @@ if getattr(builtins.input, "__name__", "") != "_pyeditor_input":
         print(f"{_prompt}{_val}")
         return _val
     builtins.input = _pyeditor_input
+
+${URLLIB_SHIM}
 
 try:
     import matplotlib as _pye_mpl
@@ -146,7 +201,7 @@ function PyEditorMount({ code, runtime, env, setup, configJson }) {
       script.setAttribute('config', configJson);
     }
 
-    script.textContent = code;
+    script.textContent = setup && runtime !== 'mpy' ? `${URLLIB_SHIM}\n${code}` : code;
     container.appendChild(script);
 
     return () => {

@@ -14,7 +14,7 @@ slug: /seaborn
   env="seaborn"
   packages={['seaborn', 'numpy', 'pandas']}
   setup
-  code={`import seaborn as sns\nimport numpy as np\nimport pandas as pd`}
+  code={`import matplotlib\nmatplotlib.use("Agg")\nimport matplotlib.pyplot as plt\nimport seaborn as sns\nimport numpy as np\nimport pandas as pd\n\nurl = "https://patricioaraneda.cl/public"\niris = sns.load_dataset("iris")\ntips = sns.load_dataset("tips")\ndf = pd.read_csv(f"{url}/titanic5_price_clean.csv")`}
 />
 
 :::info
@@ -35,7 +35,7 @@ Para obtener más información sobre Seaborn y explorar todas sus funcionalidade
 
 ### Anatomía de un gráfico
 
-![Anatomia](https://github.com/paranedagarcia/Cienciadedatos/blob/main/images/plt.anatomia.png?raw=true)
+![Anatomia](img/plt.anatomia.png)
 
 ## Instalación
 Para instalar Seaborn, puedes usar pip. Abre tu terminal o línea de comandos y ejecuta el siguiente comando:
@@ -207,23 +207,14 @@ Aquí tienes un ejemplo básico de cómo crear un gráfico de dispersión utiliz
 ```python run env="seaborn" packages="seaborn,numpy,pandas"
 import seaborn as sns
 import matplotlib.pyplot as plt
-import requests
 import pandas as pd
-from io import StringIO
-import urllib3
 
 # repositorio de datos publicos para los cursos
-url="https://patricioaraneda.cl/public"
+url = "https://patricioaraneda.cl/public"
 
-# Suppress insecure request warnings when using verify=False below (only for local/example use).
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
-
-# Cargar un conjunto de datos de ejemplo desde el repositorio de seaborn usando requests
-# Usamos verify=False para evitar el error de validación SSL en entornos locales.
-url = "https://raw.githubusercontent.com/mwaskom/seaborn-data/master/tips.csv"
-resp = requests.get(url, verify=False)
-resp.raise_for_status()
-tips = pd.read_csv(StringIO(resp.text))
+# Cargar el conjunto de datos de ejemplo desde el repositorio de seaborn
+tips_url = "https://raw.githubusercontent.com/mwaskom/seaborn-data/master/tips.csv"
+tips = pd.read_csv(tips_url)
 
 # Crear un gráfico de dispersión
 plt.figure(figsize=(10, 6))
@@ -237,8 +228,9 @@ En este ejemplo, cargamos un conjunto de datos de ejemplo llamado "tips" y cream
 
 
 
-```python
-sns.displot( data=tips, x='total_bill', kind='kde', hue='sex' )
+```python run env="seaborn" packages="seaborn,numpy,pandas"
+sns.displot(data=tips, x='total_bill', kind='kde', hue='sex')
+plt.show()
 ```
 
 ![png](img/4-seaborn_4_1.png)
@@ -253,15 +245,15 @@ Carga y resumen inicial
 
 
 
-```python
+```python run env="seaborn" packages="seaborn,numpy,pandas"
 import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
 
 df = pd.read_csv(f'{url}/titanic5_price_clean.csv')
-df.head()
+print(df.head())
 df.info()
-df.describe(include='all')
+print(df.describe(include='all'))
 ```
 ```raw
     <class 'pandas.core.frame.DataFrame'>
@@ -294,7 +286,7 @@ df.describe(include='all')
 
 
 
-```python
+```python run env="seaborn" packages="seaborn,numpy,pandas"
 # Configuración estética (opcional)
 sns.set_theme(style='whitegrid', palette='deep')
 ```
@@ -304,7 +296,7 @@ sns.set_theme(style='whitegrid', palette='deep')
 **1) Mapa de valores faltantes**
 
 
-```python
+```python run env="seaborn" packages="seaborn,numpy,pandas"
 plt.figure(figsize=(10,4))
 sns.heatmap(df.isnull(), cbar=False, yticklabels=False, cmap='viridis')
 plt.title('Valores faltantes')
@@ -315,7 +307,7 @@ plt.show()
 ![png](img/4-seaborn_9_0.png)
     
 
-```python
+```python run env="seaborn" packages="seaborn,numpy,pandas"
 # crea una figura con 3 subplots por lo que define
 # una disposicion 1,3,1 (1 fila, 3 columnas, X posición)
 plt.figure(figsize=(12,4))
@@ -344,7 +336,7 @@ plt.show()
 - violines para detectar outliers y comparar por grupo
 
 
-```python
+```python run env="seaborn" packages="seaborn,numpy,pandas"
 
 plt.figure(figsize=(10,4))
 plt.subplot(1,2,1)
@@ -438,7 +430,7 @@ plt.show()
 
 ```python run env="seaborn" packages="seaborn,numpy,pandas"
 plt.figure(figsize=(10,6))
-sns.catplot(x='Class', y='Survived', hue='Sex', kind='point', data=df, ci=None, height=4, aspect=1.5)
+sns.catplot(x='Class', y='Survived', hue='Sex', kind='point', data=df, errorbar=None, height=4, aspect=1.5)
 plt.title('Survival rate por Class y Sex')
 plt.show()
 
