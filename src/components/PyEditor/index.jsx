@@ -59,6 +59,69 @@ function buildConfigJson(config, packages, files) {
 const envConfigOwner = new Map();
 let outputSeq = 0;
 
+const PLOTLY_CDN_URL =
+  'https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js';
+let plotlyLoadPromise = null;
+
+function ensurePlotlyJs() {
+  if (typeof window === 'undefined') {
+    return Promise.reject(new Error('Window unavailable'));
+  }
+  if (window.Plotly) {
+    return Promise.resolve(window.Plotly);
+  }
+  if (!plotlyLoadPromise) {
+    plotlyLoadPromise = new Promise((resolve, reject) => {
+      const existing = document.querySelector(
+        `script[src="${PLOTLY_CDN_URL}"]`
+      );
+      if (existing) {
+        existing.addEventListener('load', () => resolve(window.Plotly));
+        existing.addEventListener('error', reject);
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = PLOTLY_CDN_URL;
+      s.crossOrigin = 'anonymous';
+      s.async = true;
+      s.onload = () => resolve(window.Plotly);
+      s.onerror = (err) => {
+        plotlyLoadPromise = null;
+        reject(err);
+      };
+      document.head.appendChild(s);
+    });
+  }
+  return plotlyLoadPromise;
+}
+
+function ensurePlotlyRendererRegistered() {
+  if (typeof window === 'undefined' || window.__pyEditorRenderPlotly) return;
+  window.__pyEditorRenderPlotly = (outputId, figJson) => {
+    const out = document.getElementById(outputId);
+    if (!out) return;
+    const plotDiv = document.createElement('div');
+    plotDiv.className = 'py-editor-plotly';
+    plotDiv.textContent = 'Cargando gráfico interactivo de Plotly...';
+    out.appendChild(plotDiv);
+
+    ensurePlotlyJs()
+      .then((Plotly) => {
+        const parsed = JSON.parse(figJson);
+        const layout = { ...(parsed.layout || {}), autosize: true };
+        // Evita desbordamiento horizontal si el usuario definió width fijo grande (p. ej. 1200)
+        delete layout.width;
+        plotDiv.textContent = '';
+        return Plotly.newPlot(plotDiv, parsed.data || [], layout, {
+          responsive: true,
+        });
+      })
+      .catch((err) => {
+        plotDiv.textContent = `Error al renderizar gráfico Plotly: ${String(err)}`;
+      });
+  };
+}
+
 const URLLIB_SHIM = `
 try:
     import urllib.request as _pye_ureq
@@ -160,6 +223,18 @@ try:
         _pye_plt.show = _pyeditor_plt_show
 except ImportError:
     pass
+
+try:
+    import plotly.basedatatypes as _pye_pbd
+    if getattr(_pye_pbd.BaseFigure.show, "__name__", "") != "_pyeditor_plotly_show":
+        from pyscript import window as _pye_pwin
+        def _pyeditor_plotly_show(self, *args, **kwargs):
+            _tid = getattr(_pye_sys, "_pyeditor_output_id", None)
+            if _tid and hasattr(_pye_pwin, "__pyEditorRenderPlotly"):
+                _pye_pwin.__pyEditorRenderPlotly(_tid, self.to_json())
+        _pye_pbd.BaseFigure.show = _pyeditor_plotly_show
+except ImportError:
+    pass
 `.trim();
 }
 
@@ -167,6 +242,7 @@ function PyEditorMount({ code, runtime, env, setup, configJson }) {
   const containerRef = useRef(null);
 
   useEffect(() => {
+    ensurePlotlyRendererRegistered();
     const container = containerRef.current;
     if (!container) return undefined;
 

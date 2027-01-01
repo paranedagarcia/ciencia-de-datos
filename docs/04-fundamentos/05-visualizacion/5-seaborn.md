@@ -67,6 +67,7 @@ titanic = sns.load_dataset("titanic")
 tips = sns.load_dataset("tips")
 planets = sns.load_dataset("planets")
 ```
+
 ## Visualización de Distribuciones (Univariante)
 Para entender cómo se distribuye una sola variable, podemos usar histogramas, estimaciones de densidad de kernel (KDE) o diagramas de enjambre.
 
@@ -85,20 +86,6 @@ sns.swarmplot(x="species", y="petal_length", data=iris)
 plt.title("Longitud del Pétalo por Especie (Iris)")
 plt.show()
 ```
-<center>
-<figure> 
-![png](img/seaborn_3_0.png)
-<figcaption>Histograma con KDE</figcaption>
-</figure>
-</center>
-
-<center>
-<figure> 
-![png](img/seaborn_3_2.png)
-<figcaption>Diagrama de enjambre (Swarm plot)</figcaption>
-</figure>
-</center>
-
 
 ## Relaciones entre Variables (Bivariante y Multivariante)
 Seaborn destaca en visualizar correlaciones y regresiones lineales entre múltiples dimensiones de datos.
@@ -116,21 +103,6 @@ plt.show()
 sns.pairplot(iris, hue="species", height=2.5)
 plt.show()
 ```
-    
-
-<center>
-<figure> 
-![png](img/seaborn_5_0.png)
-<figcaption>Gráfico de Dispersión con Regresión Lineal (lmplot)</figcaption>
-</figure>
-</center>
-    
-<center>
-<figure> 
-![png](img/seaborn_5_1.png)
-<figcaption>Matriz de dispersión (Pair plot)</figcaption>
-</figure>
-</center>
 
 
 ## Comparación de Categorías
@@ -149,21 +121,7 @@ sns.violinplot(x="day", y="total_bill", data=tips, palette="muted", split=True, 
 plt.title("Análisis de Densidad de Cuentas")
 plt.show()
 ```
- 
 
-<center>
-<figure> 
-![png](img/seaborn_7_0.png)
-<figcaption>Diagrama de Caja (Box plot)</figcaption>
-</figure>
-</center>
-  
-<center>
-<figure> 
-![png](img/seaborn_7_1.png)
-<figcaption>Violin plot</figcaption>
-</figure>
-</center>
 
 ## Análisis de Correlación y Grillas Complejas
 Las herramientas como los mapas de calor o las cuadrículas de facetas permiten profundizar en estructuras de datos complejas.
@@ -184,20 +142,6 @@ g.map(plt.hist, "total_bill", bins=20)
 plt.show()
 
 ```
-
-<center>
-<figure> 
-![](img/seaborn_9_0.png)
-<figcaption>Mapa de calor (Heatmap)</figcaption>
-</figure>
-</center>
-
-<center>
-<figure> 
-![](img/seaborn_9_1.png)
-<figcaption>Subgráficos automáticos (subplots)</figcaption>
-</figure>
-</center>
 
 
 ## Ejemplo básico
@@ -222,7 +166,7 @@ sns.scatterplot(data=tips, x="total_bill", y="tip", hue="day")
 plt.title("Gráfico de dispersión de propinas")
 plt.show()
 ```
-![](img/4-seaborn-propinas.png)
+
 
 En este ejemplo, cargamos un conjunto de datos de ejemplo llamado "tips" y creamos un gráfico de dispersión que muestra la relación entre la cuenta total y la propina, diferenciando los puntos por día de la semana.
 
@@ -232,8 +176,6 @@ En este ejemplo, cargamos un conjunto de datos de ejemplo llamado "tips" y cream
 sns.displot(data=tips, x='total_bill', kind='kde', hue='sex')
 plt.show()
 ```
-
-![png](img/4-seaborn_4_1.png)
 
 
 # Análisis exploratorio (EDA) — Titanic
@@ -255,34 +197,6 @@ print(df.head())
 df.info()
 print(df.describe(include='all'))
 ```
-```raw
-    <class 'pandas.core.frame.DataFrame'>
-    RangeIndex: 2208 entries, 0 to 2207
-    Data columns (total 18 columns):
-     #   Column       Non-Null Count  Dtype  
-    ---  ------       --------------  -----  
-     0   Sex          2208 non-null   int64  
-     1   Age          2154 non-null   float64
-     2   Class/Dept   2208 non-null   object 
-     3   Class        2208 non-null   object 
-     4   Ticket       1317 non-null   object 
-     5   Joined       2208 non-null   object 
-     6   Occupation   1587 non-null   object 
-     7   Boat [Body]  2208 non-null   object 
-     8   Price        2208 non-null   float64
-     9   Job          958 non-null    object 
-     10  Survived     2208 non-null   int64  
-     11  Title        2208 non-null   object 
-     12  DoB          1231 non-null   object 
-     13  Year_Birth   621 non-null    object 
-     14  Date_Death   2087 non-null   object 
-     15  DoB_Clean    1853 non-null   object 
-     16  sibsp        1309 non-null   float64
-     17  parch        1309 non-null   float64
-    dtypes: float64(4), int64(2), object(12)
-    memory usage: 310.6+ KB
-```
-
 
 
 
@@ -303,8 +217,6 @@ plt.title('Valores faltantes')
 plt.show()
 ```
 
-
-![png](img/4-seaborn_9_0.png)
     
 
 ```python run env="seaborn" packages="seaborn,numpy,pandas"
@@ -325,10 +237,6 @@ plt.title('Distribución de SibSp')
 plt.tight_layout()
 plt.show()
 ```
-
-    
-![png](img/4-seaborn_11_0.png)
-    
 
 
 
@@ -353,8 +261,6 @@ plt.show()
 ```
 
 
-    
-![png](img/4-seaborn_13_0.png)
     
 
 
@@ -388,9 +294,6 @@ plt.show()
 ```
 
 
-    
-![png](img/4-seaborn_15_0.png)
-    
 
 
 **Tasa de supervivencia por categoría (barplot con mean)**
@@ -414,13 +317,7 @@ plt.xticks(rotation=45)
 plt.tight_layout()
 plt.show()
 ```
-<center>
-<figure>   
-![png](img/4-seaborn_17_1.png)
-<figcaption>Tasa de supervivencia por categoría</figcaption>
-</figure>
-</center>
-    
+
 
 
 
@@ -435,9 +332,6 @@ plt.title('Survival rate por Class y Sex')
 plt.show()
 
 ```
-
-![png](img/4-seaborn_19_2.png)
-    
 
 
 **Relaciones numéricas bivariadas**
@@ -455,8 +349,6 @@ plt.show()
 
 
     
-![png](img/4-seaborn_21_0.png)
-    
 
 
 - Si hay muchos puntos, usar kdeplot o hexbin-style con jointplot
@@ -470,8 +362,6 @@ sns.jointplot(data=df, x='Age', y='Price', kind='kde', hue='Survived')
 plt.show()
 
 ```
-    
-![png](img/4-seaborn_23_1.png)
     
 
 
@@ -488,8 +378,7 @@ plt.show()
 
 
     
-![png](img/4-seaborn_25_0.png)
-    
+  
 
 
 **Pairplot para ver relaciones múltiples** 
@@ -505,9 +394,6 @@ plt.show()
 ```
 
 
-    
-![png](img/4-seaborn_27_0.png)
-    
 
 
 10) Análisis de títulos / familias si existen (feature engineering)
@@ -525,9 +411,6 @@ plt.show()
 
 
     
-![png](img/4-seaborn_29_0.png)
-    
-
 
 
 
@@ -549,9 +432,6 @@ plt.show()
 
 
     
-![png](img/4-seaborn_31_0.png)
-    
-
 ## Resumen de Funciones Clave:
 *   **`sns.set()`**: Configura los parámetros estéticos globales.
 *   **`sns.load_dataset()`**: Accede a datos de prueba integrados (Iris, Titanic, etc.).

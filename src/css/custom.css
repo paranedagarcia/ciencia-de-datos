@@ -64,13 +64,13 @@ h3, h4 {
 }
 
 .py-editor-box .py-editor-input,
-.mpy-editor-box .mpy-editor-input {
+.mpy-editor-box .py-editor-input {
   min-height: 2.75rem;
   border-bottom: 1px solid var(--ifm-color-emphasis-200);
 }
 
 .py-editor-box .py-editor-input > div,
-.mpy-editor-box .mpy-editor-input > div {
+.mpy-editor-box .py-editor-input > div {
   background-color: #ffffff;
   font-size: 1rem !important;
 }
@@ -95,7 +95,7 @@ h3, h4 {
 }
 
 .py-editor-box .py-editor-output,
-.mpy-editor-box .mpy-editor-output {
+.mpy-editor-box .py-editor-output {
   font-family: var(--ifm-font-family-monospace);
   font-size: 0.9em;
   background-color: var(--ifm-background-color);
@@ -111,7 +111,7 @@ h3, h4 {
 }
 
 .py-editor-box .py-editor-output img.py-editor-plot,
-.mpy-editor-box .mpy-editor-output img.py-editor-plot {
+.mpy-editor-box .py-editor-output img.py-editor-plot {
   display: block;
   max-width: 100%;
   height: auto;
@@ -119,6 +119,17 @@ h3, h4 {
   border-radius: 6px;
   background-color: #ffffff;
   padding: 6px;
+}
+
+.py-editor-box .py-editor-output .py-editor-plotly,
+.mpy-editor-box .py-editor-output .py-editor-plotly {
+  width: 100%;
+  margin: 0.5rem auto;
+  border-radius: 6px;
+  background-color: #ffffff;
+  color: #222222;
+  padding: 6px;
+  overflow-x: auto;
 }
 
 [data-theme='dark'] .py-editor-box,
@@ -150,7 +161,8 @@ h3, h4 {
 }
 
 [data-theme='dark'] .py-editor-box .py-editor-output,
-[data-theme='dark'] .mpy-editor-box .mpy-editor-output {
+[data-theme='dark'] .mpy-editor-box .py-editor-output {
   background-color: #141517;
   color: #e6edf3;
 }
+
